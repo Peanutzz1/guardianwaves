@@ -1,0 +1,246 @@
+/* Enhanced Notification Styles for GuardianWaves */
+
+.notification-item {
+  position: relative;
+  border-left: 4px solid transparent;
+  transition: all 0.3s ease;
+}
+
+/* Priority-based styling */
+.notification-item.priority-critical {
+  border-left-color: #dc3545;
+  background: linear-gradient(90deg, rgba(220, 53, 69, 0.05) 0%, transparent 100%);
+}
+
+.notification-item.priority-high {
+  border-left-color: #fd7e14;
+  background: linear-gradient(90deg, rgba(253, 126, 20, 0.05) 0%, transparent 100%);
+}
+
+.notification-item.priority-normal {
+  border-left-color: #28a745;
+  background: linear-gradient(90deg, rgba(40, 167, 69, 0.05) 0%, transparent 100%);
+}
+
+/* Priority indicators */
+.notification-item::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+
+.notification-item.priority-critical::before {
+  background: #dc3545;
+  animation: pulse-critical 2s infinite;
+}
+
+.notification-item.priority-high::before {
+  background: #fd7e14;
+  animation: pulse-high 3s infinite;
+}
+
+.notification-item.priority-normal::before {
+  background: #28a745;
+}
+
+/* Pulse animations for high priority notifications */
+@keyframes pulse-critical {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes pulse-high {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Enhanced notification content */
+.notification-content {
+  padding-right: 20px; /* Make room for priority indicator */
+}
+
+.notification-content h4 {
+  margin: 0 0 4px 0;
+  font-weight: 600;
+}
+
+.notification-item.priority-critical .notification-content h4 {
+  color: #dc3545;
+}
+
+.notification-item.priority-high .notification-content h4 {
+  color: #fd7e14;
+}
+
+.notification-item.priority-normal .notification-content h4 {
+  color: #28a745;
+}
+
+/* Enhanced time display */
+.notification-time {
+  font-size: 0.75rem;
+  color: #6c757d;
+  font-weight: 500;
+}
+
+.notification-item.priority-critical .notification-time {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+.notification-item.priority-high .notification-time {
+  color: #fd7e14;
+  font-weight: 600;
+}
+
+/* Notification metadata */
+.notification-metadata {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: #6c757d;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notification-metadata .metadata-item {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* Certificate expiry specific styling */
+.notification-item.certificate-expiry .notification-icon {
+  position: relative;
+}
+
+.notification-item.certificate-expiry.priority-critical .notification-icon::after {
+  content: '⚠️';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-size: 0.7em;
+}
+
+/* Vessel status specific styling */
+.notification-item.vessel-approved {
+  border-left-color: #28a745;
+}
+
+.notification-item.vessel-declined {
+  border-left-color: #dc3545;
+}
+
+/* Enhanced unread styling */
+.notification-item.unread {
+  background: rgba(0, 123, 255, 0.02);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.notification-item.unread .notification-content h4 {
+  font-weight: 700;
+}
+
+/* Hover effects */
+.notification-item:hover {
+  background: rgba(0, 0, 0, 0.02);
+  cursor: pointer;
+  transform: translateX(2px);
+}
+
+.notification-item.priority-critical:hover {
+  background: rgba(220, 53, 69, 0.08);
+}
+
+.notification-item.priority-high:hover {
+  background: rgba(253, 126, 20, 0.08);
+}
+
+.notification-item.priority-normal:hover {
+  background: rgba(40, 167, 69, 0.08);
+}
+
+/* Notification list enhancements */
+.notifications-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.notifications-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notifications-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.notifications-list::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.notifications-list::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Notification badge enhancements */
+.notification-badge {
+  position: relative;
+}
+
+.notification-badge.has-critical::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  background: #dc3545;
+  border-radius: 50%;
+  border: 1px solid white;
+  animation: pulse-critical 2s infinite;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .notification-item {
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  
+  .notification-content h4 {
+    font-size: 0.9rem;
+  }
+  
+  .notification-content p {
+    font-size: 0.8rem;
+  }
+  
+  .notification-time {
+    font-size: 0.7rem;
+  }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .notification-item {
+    background: rgba(255, 255, 255, 0.02);
+    color: #e9ecef;
+  }
+  
+  .notification-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  
+  .notification-metadata .metadata-item {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ced4da;
+  }
+}

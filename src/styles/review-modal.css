@@ -1,0 +1,212 @@
+/* Review Submission Modal - Dedicated Styles */
+/* This file contains specific styling for the Review Submission modal to fix layout issues */
+
+/* Modal Container - Removes any potential margin/padding issues */
+.review-modal {
+  background: white;
+  border-radius: 12px;
+  width: 95%;
+  max-width: 1000px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
+/* Modal Content - Full width, no margins */
+.modal-content {
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+
+/* Vessel Details Sections - Full width container */
+.vessel-details-sections {
+  padding: 20px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
+  overflow: visible;
+}
+
+/* Remove any margin-left from detail sections */
+.detail-section {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 15px;
+  border-left: 4px solid #007bff;
+  width: 100%;
+  box-sizing: border-box;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Detail Grid - Responsive without min-width constraints */
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 15px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
+}
+
+/* Vessel Info Grid - 2 columns only */
+.vessel-info-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Detail Items - Remove min-width constraints that cause overflow */
+.detail-section .detail-item {
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0 !important; /* Remove min-width that causes overflow */
+  box-sizing: border-box;
+  margin: 0 !important;
+}
+
+/* Ensure content fills available space */
+.detail-section .detail-item strong {
+  color: #495057;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-section .detail-item span {
+  color: #2c3e50;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Specific fixes for vessel information section */
+.vessel-info-section {
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+  border-left: 5px solid #3b82f6;
+  position: relative;
+  overflow: visible;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Remove any margin from vessel info grid items */
+.vessel-info-section .detail-item {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* General Particulars Grid - 2 columns only */
+.general-particulars-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Submission Info Grid - Fix responsive sizing */
+.submission-info-grid {
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Ensure modal-header doesn't cause issues */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 30px;
+  border-bottom: 1px solid #e9ecef;
+  background: #f8f9fa;
+  border-radius: 10px 10px 0 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Prevent horizontal overflow */
+.review-modal {
+  overflow-x: hidden !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .detail-grid,
+  .submission-info-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  
+  .vessel-info-grid,
+  .general-particulars-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  
+  .detail-section .detail-item {
+    min-width: 0 !important;
+    padding: 12px;
+  }
+  
+  .vessel-details-sections {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .detail-grid,
+  .submission-info-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+  }
+  
+  /* Keep 2 columns for vessel info and general particulars on tablets */
+  .vessel-info-grid,
+  .general-particulars-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* Remove any potential horizontal scrollbar */
+body {
+  overflow-x: hidden !important;
+}
+
+/* Fix for modal overlay */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  overflow: hidden;
+}
+

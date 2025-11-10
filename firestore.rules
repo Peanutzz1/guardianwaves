@@ -1,0 +1,190 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function for client authentication
+    function isClient() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/client/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/client/$(request.auth.uid)).data.accountStatus == 'active';
+    }
+    
+    // Helper function for admin authentication
+    function isAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Helper function for super admin authentication
+    function isSuperAdmin() {
+      return isAuthenticated() && 
+             (exists(/databases/$(database)/documents/super_admins/$(request.auth.uid)) ||
+              exists(/databases/$(database)/documents/super_admins/super_admin_start)) &&
+             (get(/databases/$(database)/documents/super_admins/$(request.auth.uid)).data.status == 'active' ||
+              exists(/databases/$(database)/documents/super_admins/super_admin_start));
+    }
+
+    // Helper function to check if user is admin or super admin
+    function isAdminOrSuperAdmin() {
+      return isAdmin() || isSuperAdmin();
+    }
+
+    // Helper function to check if user can read their own data
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Super Admins collection - allow public read for authentication only
+    match /super_admins/{userId} {
+      allow read: if true; // Needed for authentication check
+      allow write: if true; // Allow for custom auth (includes password reset)
+    }
+    
+    // System Settings collection - Allow for custom auth
+    match /system_settings/{settingId} {
+      // Allow reads/writes for custom auth compatibility
+      allow read: if true;
+      allow write: if true;
+    }
+    
+    // Users collection (Admins) - PROTECTED but allow read for authentication
+    match /users/{userId} {
+      // Allow read for authentication (needed for login)
+      allow read: if true;
+      // Write restrictions - allow for Firebase Auth users
+      allow write: if isSuperAdmin() || (isAdmin() && userId != request.auth.uid);
+      // Allow writes for custom auth compatibility (for superadmin creating admins)
+      allow write: if true;
+      // Allow password-only updates for password reset (unauthenticated)
+      // This allows password reset when user has a valid reset code
+      // Only allow updates that change password and optionally lastUpdated
+      allow update: if !isAuthenticated() && 
+                     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['password', 'lastUpdated']) &&
+                     request.resource.data.password is string &&
+                     request.resource.data.password.size() > 0;
+    }
+    
+    // Client collection - PROTECTED but allow read for authentication
+    match /client/{clientId} {
+      // Allow read for authentication (needed for custom auth login)
+      allow read: if true;
+      
+      // Allow CREATE for new registrations (unauthenticated users can register)
+      // This allows users to create their account during registration
+      allow create: if !exists(/databases/$(database)/documents/client/$(clientId)) &&
+                      request.resource.data.keys().hasAll(['email', 'password', 'username', 'role']) &&
+                      request.resource.data.role == 'client' &&
+                      request.resource.data.accountStatus == 'pending-verification';
+      
+      // Write restrictions for existing documents
+      allow write: if isAuthenticated() && (isOwner(clientId) || isAdminOrSuperAdmin());
+      
+      // Allow password-only updates for password reset (unauthenticated)
+      // This allows password reset when user has a valid reset code
+      // Only allow updates that change password and optionally lastUpdated
+      allow update: if !isAuthenticated() && 
+                     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['password', 'lastUpdated']) &&
+                     request.resource.data.password is string &&
+                     request.resource.data.password.size() > 0;
+      
+      // Allow updates for OTP verification (unauthenticated users verifying their account)
+      // This allows users to update their accountStatus and otpVerified fields after OTP verification
+      allow update: if !isAuthenticated() && 
+                     exists(/databases/$(database)/documents/client/$(clientId)) &&
+                     resource.data.accountStatus == 'pending-verification' &&
+                     request.resource.data.accountStatus == 'active' &&
+                     request.resource.data.otpVerified == true &&
+                     request.resource.data.emailVerified == true;
+    }
+    
+    // Vessels collection - Allow read for custom auth compatibility
+    match /vessels/{vesselId} {
+      // Allow read for all (needed for custom auth to work)
+      allow read: if true;
+      // Write restrictions - only authenticated Firebase Auth users or admins can write
+      allow write: if isAuthenticated() && 
+                   (resource == null || resource.data.userId == request.auth.uid || isAdminOrSuperAdmin());
+      // Also allow writes without auth (for custom auth compatibility)
+      allow write: if true;
+      
+      // Certificates subcollection - ADMIN ONLY
+      match /certificates/{certificateId} {
+        allow read: if true; // Allow all to read
+        allow write: if isAdminOrSuperAdmin();
+        // Allow for custom auth
+        allow write: if true;
+      }
+    }
+    
+    // System logs collection - Allow for custom auth
+    match /system_logs/{logId} {
+      allow read: if true; // Allow reads for custom auth
+      allow write: if true; // Allow writes for logging
+    }
+    
+    // Audit logs collection - Allow for custom auth
+    match /audit_logs/{logId} {
+      allow read: if true; // Allow reads for custom auth
+      allow write: if true; // Allow writes
+    }
+    
+    // Notifications collection - Allow for custom auth
+    match /notifications/{notificationId} {
+      // Allow reads/writes for custom auth compatibility
+      allow read: if true;
+      allow write: if true;
+    }
+    
+    // Shipping Companies collection - Allow for custom auth
+    match /shipping_companies/{companyId} {
+      // Allow reads for custom auth
+      allow read: if true;
+      // Allow writes for custom auth
+      allow write: if true;
+    }
+    
+    // Vessel access requests - Allow for custom auth
+    match /vessel_access_requests/{requestId} {
+      allow read: if true; // Allow for custom auth
+      allow write: if true; // Allow for custom auth
+    }
+    
+    // Vessel access requests (camelCase) - Allow for custom auth
+    match /vesselAccessRequests/{requestId} {
+      allow read: if true; // Allow for custom auth
+      allow write: if true; // Allow for custom auth
+    }
+    
+    // Archived Vessels collection - Allow for custom auth
+    match /archivedVessels/{archiveId} {
+      allow read: if true; // Allow reads for custom auth
+      allow write: if true; // Allow writes for custom auth
+    }
+    
+    // Admin logs collection - Allow for custom auth
+    match /admin_logs/{logId} {
+      allow read: if true; // Allow reads for custom auth
+      allow write: if true; // Allow writes for logging admin actions
+    }
+    
+    // OTP codes collection - Allow authenticated users to create/read/delete their own OTP
+    match /otp_codes/{email} {
+      // Allow authenticated users to read/write OTP codes (for OTP verification flow)
+      allow read, write: if isAuthenticated();
+      // Also allow for pending verification users (they might not have active account yet)
+      allow read, write: if true;
+    }
+    
+    // Password reset codes collection - Allow anyone to create/read/delete reset codes
+    match /password_reset_codes/{email} {
+      // Allow reads/writes for password reset flow (users may not be authenticated when requesting reset)
+      allow read, write: if true;
+    }
+  }
+}

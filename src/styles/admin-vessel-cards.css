@@ -1,0 +1,184 @@
+/* Admin Vessel Cards - Dedicated CSS for Admin Dashboard Vessel Cards */
+/* This file contains styles specifically for admin vessel cards to prevent conflicts with client-side vessel information */
+
+/* Base Stat Card Styles */
+.admin-stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.3s ease;
+  position: relative;
+  cursor: pointer;
+}
+
+.admin-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 12px 12px 0 0;
+}
+
+.admin-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+/* Admin Stat Icon */
+.admin-stat-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: white;
+  flex-shrink: 0;
+}
+
+/* Admin Stat Content */
+.admin-stat-content {
+  flex: 1;
+}
+
+.admin-stat-number {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+
+.admin-stat-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* Total Approved Card - Purple Theme */
+.admin-total-approved-card::before {
+  background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+}
+
+.admin-total-approved-card .admin-stat-icon {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.admin-total-approved-card .admin-stat-number {
+  color: #8b5cf6;
+}
+
+.admin-total-approved-card .admin-stat-label {
+  color: #8b5cf6;
+}
+
+.admin-total-approved-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(139, 92, 246, 0.2);
+}
+
+/* Valid Vessels Card - Green Theme */
+.admin-valid-vessels-card::before {
+  background: linear-gradient(90deg, #059669, #047857);
+}
+
+.admin-valid-vessels-card .admin-stat-icon {
+  background: linear-gradient(135deg, #059669, #047857);
+}
+
+.admin-valid-vessels-card .admin-stat-number {
+  color: #059669;
+}
+
+.admin-valid-vessels-card .admin-stat-label {
+  color: #059669;
+}
+
+.admin-valid-vessels-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(5, 150, 105, 0.2);
+}
+
+/* Expired Vessels Card - Red Theme */
+.admin-expired-vessels-card::before {
+  background: linear-gradient(90deg, #dc2626, #b91c1c);
+}
+
+.admin-expired-vessels-card .admin-stat-icon {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+}
+
+.admin-expired-vessels-card .admin-stat-number {
+  color: #dc2626;
+}
+
+.admin-expired-vessels-card .admin-stat-label {
+  color: #dc2626;
+}
+
+.admin-expired-vessels-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(220, 38, 38, 0.2);
+}
+
+/* Expiring Soon Card - Orange Theme */
+.admin-expiring-soon-card::before {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+.admin-expiring-soon-card .admin-stat-icon {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.admin-expiring-soon-card .admin-stat-number {
+  color: #f59e0b;
+}
+
+.admin-expiring-soon-card .admin-stat-label {
+  color: #f59e0b;
+}
+
+.admin-expiring-soon-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(245, 158, 11, 0.2);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .admin-stat-card {
+    padding: 1rem;
+  }
+
+  .admin-stat-number {
+    font-size: 1.5rem;
+  }
+
+  .admin-stat-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-stat-card {
+    padding: 0.75rem;
+  }
+
+  .admin-stat-icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.875rem;
+  }
+
+  .admin-stat-number {
+    font-size: 1.25rem;
+  }
+}

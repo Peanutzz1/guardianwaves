@@ -1,0 +1,174 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // Helper functions
+    // ============================================
+    function isSuperAdmin() {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/super_admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/super_admins/$(request.auth.uid)).data.status == 'active';
+    }
+    
+    function isAdmin() {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+    
+    function isClient() {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/client/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/client/$(request.auth.uid)).data.accountStatus == 'active';
+    }
+    
+    // ============================================
+    // SUPER ADMINS COLLECTION
+    // ============================================
+    match /super_admins/{superAdminId} {
+      // Allow reading super admin documents for login
+      allow read: if true;
+      // Only allow writing if authenticated as super admin
+      allow write: if request.auth != null && (
+        // Super admin can modify their own document
+        request.auth.uid == superAdminId ||
+        // Or if they are already a super admin
+        isSuperAdmin()
+      );
+    }
+    
+    // [Rest of the rules remain the same...]
+    // ============================================
+    // USERS COLLECTION (Admins)
+    // ============================================
+    match /users/{userId} {
+      // Users can read/write their own data
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Super Admins can access all users
+      allow read, write: if isSuperAdmin();
+      // Regular admins can read all users but only write to clients
+      allow read: if isAdmin();
+      allow write: if isAdmin() && 
+        get(/databases/$(database)/documents/users/$(userId)).data.role != 'admin' &&
+        get(/databases/$(database)/documents/users/$(userId)).data.role != 'super_admin';
+    }
+    
+    // ============================================
+    // CLIENT COLLECTION
+    // ============================================
+    match /client/{clientId} {
+      // Clients can read/write their own data
+      allow read, write: if request.auth != null && request.auth.uid == clientId;
+      // Super Admins can access all clients
+      allow read, write: if isSuperAdmin();
+      // Admins can access all clients
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // VESSELS COLLECTION
+    // ============================================
+    match /vessels/{vesselId} {
+      // Users can access their own vessels
+      allow read, write: if request.auth != null && 
+        (resource == null || resource.data.userId == request.auth.uid);
+      
+      // Super Admins can access all vessels
+      allow read, write: if isSuperAdmin();
+      
+      // Admins can access all vessels
+      allow read, write: if isAdmin();
+      
+      // Vessel certificates subcollection
+      match /certificates/{certificateId} {
+        allow read, write: if request.auth != null && 
+          get(/databases/$(database)/documents/vessels/$(vesselId)).data.userId == request.auth.uid;
+        
+        allow read, write: if isSuperAdmin();
+        allow read, write: if isAdmin();
+      }
+    }
+    
+    // ============================================
+    // SYSTEM SETTINGS COLLECTION
+    // ============================================
+    match /system_settings/{settingId} {
+      // Only Super Admins can access system settings
+      allow read, write: if isSuperAdmin();
+    }
+    
+    // ============================================
+    // SYSTEM LOGS COLLECTION
+    // ============================================
+    match /system_logs/{logId} {
+      // Super Admins can read/write all logs
+      allow read, write: if isSuperAdmin();
+      // Admins can read logs
+      allow read: if isAdmin();
+      // Users can read their own logs
+      allow read: if request.auth != null && 
+        resource.data.userId == request.auth.uid;
+      // Allow writing logs for authenticated users
+      allow write: if request.auth != null;
+    }
+    
+    // ============================================
+    // AUDIT LOGS COLLECTION
+    // ============================================
+    match /audit_logs/{logId} {
+      // Only Super Admins can access audit logs
+      allow read, write: if isSuperAdmin();
+    }
+    
+    // ============================================
+    // SHIPPING COMPANIES COLLECTION
+    // ============================================
+    match /shipping_companies/{companyId} {
+      // Super Admins can access all companies
+      allow read, write: if isSuperAdmin();
+      // Admins can access all companies
+      allow read, write: if isAdmin();
+      // Users can read companies
+      allow read: if request.auth != null;
+    }
+    
+    // ============================================
+    // VESSEL ACCESS REQUESTS COLLECTION
+    // ============================================
+    match /vessel_access_requests/{requestId} {
+      // Users can read/write their own requests
+      allow read, write: if request.auth != null && 
+        resource.data.userId == request.auth.uid;
+      
+      // Super Admins can access all requests
+      allow read, write: if isSuperAdmin();
+      
+      // Admins can access all requests
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // ARCHIVE RECORDS COLLECTION
+    // ============================================
+    match /archive_records/{recordId} {
+      // Users can read their own archive records
+      allow read: if request.auth != null && 
+        resource.data.userId == request.auth.uid;
+      
+      // Super Admins can access all archive records
+      allow read, write: if isSuperAdmin();
+      
+      // Admins can access all archive records
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // DEFAULT DENY ALL OTHER COLLECTIONS
+    // ============================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

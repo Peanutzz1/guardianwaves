@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Cleanup Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #17a2b8;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔔 Notification Cleanup Test</h1>
+        <p>This page tests the notification cleanup functionality for deleted vessels.</p>
+        
+        <div class="test-section">
+            <h3>🧪 Test 1: Manual Cleanup</h3>
+            <p>Test the manual cleanup function that removes orphaned notifications for deleted vessels.</p>
+            <button onclick="testManualCleanup()" id="manualCleanupBtn">Run Manual Cleanup</button>
+            <div id="manualCleanupResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Test 2: Check Current Notifications</h3>
+            <p>Check what notifications currently exist in the system.</p>
+            <button onclick="checkNotifications()" id="checkNotificationsBtn">Check Notifications</button>
+            <div id="checkNotificationsResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Test 3: Clean Duplicates</h3>
+            <p>Clean up any duplicate notifications that might exist.</p>
+            <button onclick="cleanDuplicates()" id="cleanDuplicatesBtn">Clean Duplicates</button>
+            <div id="cleanDuplicatesResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Test Log</h3>
+            <div id="testLog" class="log"></div>
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import Firebase and services
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getFirestore, collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        
+        // Firebase config (you'll need to replace this with your actual config)
+        const firebaseConfig = {
+            // Add your Firebase config here
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        let currentUserId = null;
+        
+        // Get current user ID from localStorage or prompt
+        function getCurrentUserId() {
+            if (currentUserId) return currentUserId;
+            
+            // Try to get from localStorage first
+            currentUserId = localStorage.getItem('currentUserId');
+            
+            if (!currentUserId) {
+                // Prompt user for their user ID
+                currentUserId = prompt('Please enter your user ID for testing:');
+                if (currentUserId) {
+                    localStorage.setItem('currentUserId', currentUserId);
+                }
+            }
+            
+            return currentUserId;
+        }
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('testLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.innerHTML = `<span class="${type}">[${timestamp}] ${message}</span>`;
+            logDiv.appendChild(logEntry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('testLog').innerHTML = '';
+        }
+        
+        async function testManualCleanup() {
+            const btn = document.getElementById('manualCleanupBtn');
+            const resultDiv = document.getElementById('manualCleanupResult');
+            
+            btn.disabled = true;
+            btn.textContent = 'Running...';
+            resultDiv.innerHTML = '';
+            
+            try {
+                log('🧹 Starting manual cleanup test...', 'info');
+                
+                const userId = getCurrentUserId();
+                if (!userId) {
+                    throw new Error('No user ID provided');
+                }
+                
+                log(`📝 Using user ID: ${userId}`, 'info');
+                
+                // Check notifications before cleanup
+                const beforeQuery = query(
+                    collection(db, 'notifications'),
+                    where('userId', '==', userId)
+                );
+                const beforeSnapshot = await getDocs(beforeQuery);
+                log(`📊 Before cleanup: ${beforeSnapshot.docs.length} notifications found`, 'info');
+                
+                // Call the manual cleanup function
+                if (window.realtimeNotificationService) {
+                    await window.realtimeNotificationService.manualCleanup();
+                    log('✅ Manual cleanup completed', 'success');
+                } else {
+                    log('⚠️ realtimeNotificationService not available in window', 'error');
+                }
+                
+                // Check notifications after cleanup
+                const afterQuery = query(
+                    collection(db, 'notifications'),
+                    where('userId', '==', userId)
+                );
+                const afterSnapshot = await getDocs(afterQuery);
+                log(`📊 After cleanup: ${afterSnapshot.docs.length} notifications found`, 'info');
+                
+                const deletedCount = beforeSnapshot.docs.length - afterSnapshot.docs.length;
+                if (deletedCount > 0) {
+                    resultDiv.innerHTML = `<div class="success">✅ Cleanup successful! Deleted ${deletedCount} notifications.</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="info">ℹ️ No notifications needed cleanup.</div>`;
+                }
+                
+            } catch (error) {
+                log(`❌ Error during manual cleanup: ${error.message}`, 'error');
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Run Manual Cleanup';
+            }
+        }
+        
+        async function checkNotifications() {
+            const btn = document.getElementById('checkNotificationsBtn');
+            const resultDiv = document.getElementById('checkNotificationsResult');
+            
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+            resultDiv.innerHTML = '';
+            
+            try {
+                log('🔍 Checking current notifications...', 'info');
+                
+                const userId = getCurrentUserId();
+                if (!userId) {
+                    throw new Error('No user ID provided');
+                }
+                
+                const notificationsQuery = query(
+                    collection(db, 'notifications'),
+                    where('userId', '==', userId)
+                );
+                const snapshot = await getDocs(notificationsQuery);
+                
+                log(`📊 Found ${snapshot.docs.length} notifications for user ${userId}`, 'info');
+                
+                if (snapshot.docs.length > 0) {
+                    let html = '<h4>Current Notifications:</h4><ul>';
+                    snapshot.docs.forEach(doc => {
+                        const data = doc.data();
+                        html += `<li><strong>${data.title || 'No title'}</strong><br>`;
+                        html += `Vessel: ${data.vesselId || 'Unknown'}<br>`;
+                        html += `Type: ${data.type || 'Unknown'}<br>`;
+                        html += `Created: ${data.createdAt?.toDate?.()?.toLocaleString() || 'Unknown'}</li>`;
+                    });
+                    html += '</ul>';
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = '<div class="info">ℹ️ No notifications found for this user.</div>';
+                }
+                
+            } catch (error) {
+                log(`❌ Error checking notifications: ${error.message}`, 'error');
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Check Notifications';
+            }
+        }
+        
+        async function cleanDuplicates() {
+            const btn = document.getElementById('cleanDuplicatesBtn');
+            const resultDiv = document.getElementById('cleanDuplicatesResult');
+            
+            btn.disabled = true;
+            btn.textContent = 'Cleaning...';
+            resultDiv.innerHTML = '';
+            
+            try {
+                log('🧹 Starting duplicate cleanup...', 'info');
+                
+                if (window.realtimeNotificationService) {
+                    await window.realtimeNotificationService.cleanupDuplicates();
+                    log('✅ Duplicate cleanup completed', 'success');
+                    resultDiv.innerHTML = '<div class="success">✅ Duplicate cleanup completed!</div>';
+                } else {
+                    log('⚠️ realtimeNotificationService not available in window', 'error');
+                    resultDiv.innerHTML = '<div class="error">❌ realtimeNotificationService not available</div>';
+                }
+                
+            } catch (error) {
+                log(`❌ Error during duplicate cleanup: ${error.message}`, 'error');
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Clean Duplicates';
+            }
+        }
+        
+        // Make functions available globally
+        window.testManualCleanup = testManualCleanup;
+        window.checkNotifications = checkNotifications;
+        window.cleanDuplicates = cleanDuplicates;
+        window.clearLog = clearLog;
+        
+        // Initial log message
+        log('🚀 Notification Cleanup Test Page Loaded', 'info');
+        log('💡 Make sure you have the GuardianWaves app open in another tab to access the services', 'info');
+    </script>
+</body>
+</html>

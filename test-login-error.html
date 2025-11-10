@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Error Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .test-scenarios {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Login Error Handling Test</h1>
+    
+    <div class="test-container">
+        <h2>Test Scenarios</h2>
+        <p>This test will verify that the login form properly displays error messages for invalid credentials instead of refreshing the page.</p>
+        
+        <div class="test-scenarios">
+            <div class="test-container">
+                <h3>Test 1: Invalid Email</h3>
+                <p><strong>Expected:</strong> Error message should appear below the email field</p>
+                <p><strong>Test:</strong> Try logging in with email "test@invalid.com" and any password</p>
+                <div class="test-result info">
+                    <strong>Manual Test Required:</strong> Open the login page and test with invalid credentials
+                </div>
+            </div>
+            
+            <div class="test-container">
+                <h3>Test 2: Invalid Password</h3>
+                <p><strong>Expected:</strong> Error message should appear below the password field</p>
+                <p><strong>Test:</strong> Try logging in with a valid email but wrong password</p>
+                <div class="test-result info">
+                    <strong>Manual Test Required:</strong> Open the login page and test with wrong password
+                </div>
+            </div>
+            
+            <div class="test-container">
+                <h3>Test 3: Both Invalid</h3>
+                <p><strong>Expected:</strong> General error message should appear at the top of the form</p>
+                <p><strong>Test:</strong> Try logging in with both invalid email and password</p>
+                <div class="test-result info">
+                    <strong>Manual Test Required:</strong> Open the login page and test with both invalid
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="test-container">
+        <h2>What Was Fixed</h2>
+        <ul>
+            <li><strong>Error State Management:</strong> Removed immediate error clearing that was causing messages to disappear</li>
+            <li><strong>Error Message Matching:</strong> Added proper handling for "Invalid email or password" message from custom auth service</li>
+            <li><strong>Visual Enhancement:</strong> Added inline styles to make error messages more prominent and visible</li>
+            <li><strong>Debug Logging:</strong> Added console logs to help debug login issues</li>
+            <li><strong>Field-Specific Errors:</strong> Enhanced individual field error display with icons and better styling</li>
+        </ul>
+    </div>
+    
+    <div class="test-container">
+        <h2>Test Instructions</h2>
+        <ol>
+            <li>Open the Guardian Waves application at <a href="http://localhost:3001/login" target="_blank">http://localhost:3001/login</a></li>
+            <li>Try logging in with invalid credentials</li>
+            <li>Verify that error messages appear instead of page refresh</li>
+            <li>Check browser console for debug logs</li>
+            <li>Test different error scenarios (invalid email, wrong password, both invalid)</li>
+        </ol>
+        
+        <div class="test-result success">
+            <strong>Expected Behavior:</strong> Error messages should be clearly visible with red styling and icons, and the page should NOT refresh.
+        </div>
+    </div>
+    
+    <script>
+        // Auto-refresh check
+        let refreshCount = 0;
+        const originalRefresh = window.location.reload;
+        
+        window.location.reload = function() {
+            refreshCount++;
+            console.log('Page refresh detected! Count:', refreshCount);
+            if (refreshCount > 1) {
+                alert('ERROR: Page is refreshing multiple times! This indicates the login error handling is not working properly.');
+            }
+            return originalRefresh.apply(this, arguments);
+        };
+        
+        console.log('Login error test page loaded. Monitoring for unexpected page refreshes.');
+    </script>
+</body>
+</html>

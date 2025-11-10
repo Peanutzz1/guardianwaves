@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSuperAdmin() {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/super_admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/super_admins/$(request.auth.uid)).data.status == 'active';
+    }
+
+    // System Settings
+    match /system_settings/{document=**} {
+      allow read: if isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+  }
+}

@@ -1,0 +1,96 @@
+// ============================================
+// FIRESTORE SECURITY RULES FOR NOTIFICATIONS
+// Add these to your Firebase Console
+// ============================================
+
+// Go to: Firebase Console > Firestore Database > Rules
+// Copy and paste these rules:
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // NOTIFICATIONS COLLECTION
+    // ============================================
+    match /notifications/{notificationId} {
+      // Users can read their own notifications
+      allow read: if request.auth != null && 
+                     request.auth.uid == resource.data.userId;
+      
+      // Admins can create notifications for any user
+      // System can also create notifications
+      allow create: if request.auth != null && 
+                       (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+                        request.auth.token.role == 'admin');
+      
+      // Users can update only to mark as read
+      allow update: if request.auth != null && 
+                       request.auth.uid == resource.data.userId &&
+                       request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['isRead', 'readAt', 'updatedAt']);
+      
+      // Only admins can delete
+      allow delete: if request.auth != null && 
+                       (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+                        request.auth.token.role == 'admin');
+    }
+    
+    // ============================================
+    // VESSELS COLLECTION (if not already configured)
+    // ============================================
+    match /vessels/{vesselId} {
+      // Users can read their own vessels
+      allow read: if request.auth != null && 
+                     (request.auth.uid == resource.data.userId || 
+                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      
+      // Users can create their own vessels
+      allow create: if request.auth != null && 
+                       request.auth.uid == request.resource.data.userId;
+      
+      // Users can update their own vessels
+      // Admins can update any vessel
+      allow update: if request.auth != null && 
+                       (request.auth.uid == resource.data.userId ||
+                        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      
+      // Admins can delete
+      allow delete: if request.auth != null && 
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // ============================================
+    // USERS COLLECTION (if not already configured)
+    // ============================================
+    match /users/{userId} {
+      // Users can read their own data
+      // Admins can read all users
+      allow read: if request.auth != null && 
+                     (request.auth.uid == userId || 
+                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      
+      // Users can create their own profile
+      allow create: if request.auth != null && 
+                       request.auth.uid == userId;
+      
+      // Users can update their own profile (except role)
+      allow update: if request.auth != null && 
+                       request.auth.uid == userId &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
+      
+      // Admins can update any user
+      allow update: if request.auth != null && 
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+  }
+}
+
+// ============================================
+// IMPORTANT NOTES:
+// ============================================
+// 1. This assumes your users have a 'role' field in the users collection
+// 2. Admin users should have role: 'admin' in their user document
+// 3. If you use custom claims for roles, the rules check request.auth.token.role
+// 4. Make sure to test these rules after deploying!
+

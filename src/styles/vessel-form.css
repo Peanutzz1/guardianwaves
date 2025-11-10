@@ -1,0 +1,7431 @@
+/* Modern Professional Vessel Form Styling - Updated 2025-01-09 18:45 */
+/* Clean, balanced design with optimal field proportions and fast, smooth animations */
+
+/* Warning Banner - For expired documents */
+.warning-banner {
+  background: #fff8e1;
+  border: 2px solid #fbbf24;
+  border-left: 6px solid #f59e0b;
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin: 1rem 0;
+  animation: slideDown 0.3s ease-out;
+}
+
+.warning-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  color: #92400e;
+  font-size: 1rem;
+}
+
+.warning-header i {
+  color: #f59e0b;
+  font-size: 1.25rem;
+}
+
+.warning-content p {
+  margin: 0 0 0.75rem 0;
+  color: #78350f;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.warning-list {
+  margin: 0;
+  padding-left: 1.5rem;
+  color: #78350f;
+}
+
+.warning-list li {
+  margin: 0.4rem 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Validation Error Styling */
+.error {
+  border: 2px solid #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+  background-color: #fef2f2 !important;
+}
+
+.error:focus {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+}
+
+/* Specific error styling for license card fields */
+.certificate-type-select.error,
+.text-input.error,
+.date-input.error,
+.numeric-input.error,
+.name-input.error,
+input.error,
+select.error {
+  border: 2px solid #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+  background-color: #fef2f2 !important;
+}
+
+.certificate-type-select.error:focus,
+.text-input.error:focus,
+.date-input.error:focus,
+.numeric-input.error:focus,
+.name-input.error:focus,
+input.error:focus,
+select.error:focus {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+}
+
+/* Define text-input class if it doesn't exist */
+.text-input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+}
+
+/* Data help text styling */
+.data-help-text {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #007bff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.data-help-text i {
+  color: #007bff;
+}
+
+/* COC Certificate Error Display */
+.certificate-error {
+  margin: 1rem 0;
+  padding: 1rem;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.certificate-error .error-icon {
+  color: #ef4444;
+  font-size: 1.25rem;
+  margin-top: 0.125rem;
+}
+
+.certificate-error .error-content h4 {
+  margin: 0 0 0.5rem 0;
+  color: #dc2626;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.certificate-error .error-content p {
+  margin: 0;
+  color: #7f1d1d;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* COC Row Highlight Animation */
+.coc-highlight-animation {
+  animation: cocHighlightPulse 3s ease-in-out;
+  border: 2px solid #10b981 !important;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.4) !important;
+  background-color: rgba(16, 185, 129, 0.05) !important;
+}
+
+@keyframes cocHighlightPulse {
+  0% {
+    border-color: #10b981;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    background-color: rgba(16, 185, 129, 0.05);
+    transform: scale(1);
+  }
+  25% {
+    border-color: #059669;
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.6);
+    background-color: rgba(16, 185, 129, 0.1);
+    transform: scale(1.02);
+  }
+  50% {
+    border-color: #10b981;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    background-color: rgba(16, 185, 129, 0.05);
+    transform: scale(1);
+  }
+  75% {
+    border-color: #059669;
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.6);
+    background-color: rgba(16, 185, 129, 0.1);
+    transform: scale(1.02);
+  }
+  100% {
+    border-color: #10b981;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    background-color: rgba(16, 185, 129, 0.05);
+    transform: scale(1);
+  }
+}
+
+.text-input:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.error-text {
+  color: #ef4444;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.error-text::before {
+  content: "▲";
+  font-size: 0.75rem;
+}
+
+.validation-error {
+  color: #ef4444;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.validation-error::before {
+  content: "⚠️";
+  font-size: 1rem;
+}
+
+/* CSS Reset for Vessel Form */
+.vessel-form-container *,
+.vessel-form-container *::before,
+.vessel-form-container *::after {
+  box-sizing: border-box;
+}
+
+/* Main Container - More balanced proportions with fast entrance animation */
+.vessel-form-container {
+  max-width: 1200px;
+  margin: 1.5rem auto;
+  padding: 2rem;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  animation: slideInUp 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transform-origin: center bottom;
+  overflow-x: auto;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Form Header - Cleaner typography with fast fade-in animation and proper alignment */
+.vessel-form-header {
+  text-align: center;
+  margin-bottom: 2rem;
+  position: relative;
+}
+
+.vessel-form-header h2 {
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+  position: relative;
+  animation: fadeInDown 0.4s ease-out 0.1s both;
+}
+
+/* Auto-fill Indicator */
+.auto-fill-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.5rem;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  animation: slideInDown 0.3s ease-out;
+}
+
+.auto-fill-indicator i.fa-file-excel {
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+.auto-fill-indicator span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.clear-auto-fill-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.75rem;
+}
+
+.clear-auto-fill-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.1);
+}
+
+.clear-auto-fill-btn:active {
+  transform: scale(0.95);
+}
+
+.vessel-form-header h2::after {
+  content: '';
+  position: absolute;
+  bottom: -0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  border-radius: 2px;
+  animation: expandWidth 0.3s ease-out 0.3s both;
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes expandWidth {
+  from { width: 0; }
+  to { width: 60px; }
+}
+
+/* Progress Bar - Enhanced design with fast staggered animations and proper alignment */
+.vessel-form-container .progress-bar {
+  margin-bottom: 2.5rem;
+  padding: 0;
+  animation: fadeIn 0.4s ease-out 0.2s both;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.vessel-form-container .progress-bar-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0;
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  padding: 0 2rem;
+}
+
+.vessel-form-container .progress-bar-steps::before {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  left: 2.5rem;
+  right: 2.5rem;
+  height: 2px;
+  background: linear-gradient(90deg, #e2e8f0 0%, #cbd5e1 100%);
+  z-index: 0;
+  border-radius: 1px;
+  animation: expandLine 0.4s ease-out 0.3s both;
+}
+
+@keyframes expandLine {
+  from { 
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  to { 
+    transform: scaleX(1);
+  }
+}
+
+.vessel-form-container .step-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+}
+
+.vessel-form-container .step-number {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.875rem;
+  position: relative;
+  z-index: 1;
+  border: 2px solid #e2e8f0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: bounceIn 0.3s ease-out both;
+  text-align: center;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.vessel-form-container .step-number .check-icon {
+  font-size: 1rem;
+  color: #10b981;
+}
+
+.step-number:nth-child(1) { animation-delay: 0.4s; }
+.step-number:nth-child(2) { animation-delay: 0.5s; }
+.step-number:nth-child(3) { animation-delay: 0.6s; }
+
+@keyframes bounceIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.vessel-form-container .step-number.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+  transform: scale(1.05);
+  animation: pulseGlow 1.5s ease-in-out infinite;
+}
+
+.vessel-form-container .step-number .check-icon {
+  color: #10b981;
+  font-size: 1rem;
+}
+
+.vessel-form-container .step-number.active .check-icon {
+  color: white;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.25);
+  }
+}
+
+.vessel-form-container .step-label {
+  font-size: 0.875rem;
+  color: #64748b;
+  font-weight: 500;
+  margin-top: 0.75rem;
+  text-align: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  animation: fadeInUp 0.3s ease-out both;
+  max-width: 140px;
+  line-height: 1.3;
+  padding: 0 0.5rem;
+}
+
+.step-label:nth-child(1) { animation-delay: 0.5s; }
+.step-label:nth-child(2) { animation-delay: 0.6s; }
+.step-label:nth-child(3) { animation-delay: 0.7s; }
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vessel-form-container .step-label.active {
+  color: #3b82f6;
+  font-weight: 600;
+  transform: translateY(-1px);
+}
+
+/* Form Section - Refined styling with fast entrance animation */
+.vessel-form-container .form-section {
+  background: linear-gradient(135deg, #fafbfc 0%, #f1f5f9 100%);
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  position: relative;
+  overflow: hidden;
+  animation: slideInRight 0.3s ease-out 0.7s both;
+  transform-origin: left center;
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-15px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.vessel-form-container .form-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  animation: slideInLeft 0.4s ease-out 0.8s both;
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.vessel-form-container .form-section-title {
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  position: relative;
+  animation: fadeIn 0.4s ease-out 0.9s both;
+  display: inline-block;
+  width: 100%;
+}
+
+.form-section-title::after {
+  content: '';
+  position: absolute;
+  bottom: -0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 2px;
+  background: #3b82f6;
+  border-radius: 1px;
+  animation: expandWidth 0.3s ease-out 1s both;
+}
+
+/* Form Layout - Better proportions with fast staggered animations */
+.vessel-form-container .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+.vessel-form-container .form-row:nth-child(1) { animation-delay: 1.1s; }
+.vessel-form-container .form-row:nth-child(2) { animation-delay: 1.2s; }
+.vessel-form-container .form-row:nth-child(3) { animation-delay: 1.3s; }
+.vessel-form-container .form-row:nth-child(4) { animation-delay: 1.4s; }
+
+.form-row:last-child {
+  margin-bottom: 0;
+}
+
+.vessel-form-container .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vessel-form-container .form-group:hover {
+  transform: translateY(-1px);
+}
+
+.vessel-form-container .form-group.full-width {
+  grid-column: span 2;
+}
+
+/* Labels - Enhanced typography with subtle animations */
+.vessel-form-container .form-group label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-bottom: 0.25rem;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.vessel-form-container .form-group:hover label {
+  color: #1e293b;
+  transform: translateX(1px);
+}
+
+.vessel-form-container .form-group label::after {
+  content: ' *';
+  color: #ef4444;
+  font-weight: 700;
+  opacity: 0.8;
+  transition: opacity 0.2s ease;
+}
+
+.vessel-form-container .form-group:hover label::after {
+  opacity: 1;
+}
+
+/* Inputs and Selects - Optimal sizing with enhanced animations */
+.vessel-form-container .form-group input,
+.vessel-form-container .form-group select {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  height: 44px;
+  box-sizing: border-box;
+  font-family: inherit;
+  position: relative;
+  transform: translateZ(0);
+}
+
+.vessel-form-container .form-group input::placeholder,
+.vessel-form-container .form-group select::placeholder {
+  color: #9ca3af;
+  font-size: 0.8rem;
+  font-weight: 400;
+  transition: all 0.2s ease;
+}
+
+/* Enhanced hover and focus states with smooth animations */
+.vessel-form-container .form-group input:hover,
+.vessel-form-container .form-group select:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px) translateZ(0);
+}
+
+.vessel-form-container .form-group input:focus,
+.vessel-form-container .form-group select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 12px rgba(59, 130, 246, 0.1);
+  transform: translateY(0) translateZ(0);
+}
+
+.vessel-form-container .form-group input:focus::placeholder,
+.vessel-form-container .form-group select:focus::placeholder {
+  color: #6b7280;
+  transform: translateX(2px);
+}
+
+/* Select Dropdown - Enhanced styling with smooth transitions */
+.vessel-form-container .form-group select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.125em 1.125em;
+  padding-right: 2.25rem;
+  cursor: pointer;
+  transition: background-image 0.2s ease;
+}
+
+.vessel-form-container .form-group select:hover {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Error States - Better visibility with enhanced animations for both Step 1 and Step 2 */
+.vessel-form-container .form-group input.error,
+.vessel-form-container .form-group select.error,
+.vessel-form-container .form-field .input-container input.error {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shake {
+  0%, 100% { 
+    transform: translateX(0) translateZ(0);
+  }
+  10%, 30%, 50%, 70%, 90% { 
+    transform: translateX(-2px) translateZ(0);
+  }
+  20%, 40%, 60%, 80% { 
+    transform: translateX(2px) translateZ(0);
+  }
+}
+
+.vessel-form-container .form-group input.error:focus,
+.vessel-form-container .form-group select.error:focus,
+.vessel-form-container .form-field .input-container input.error:focus {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+/* Error Text - Beautiful animated design for both Step 1 and Step 2 */
+.vessel-form-container .error-text {
+  color: #ef4444;
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  animation: slideInRight 0.3s ease-out both;
+  transform-origin: left center;
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-5px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.vessel-form-container .error-text::before {
+  content: "⚠";
+  font-size: 0.75rem;
+  color: #ef4444;
+  animation: bounce 0.8s ease-in-out infinite;
+}
+
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-2px);
+  }
+  60% {
+    transform: translateY(-1px);
+  }
+}
+
+/* Special Field Styling - Enhanced with animations */
+.form-group input[name="imoNumber"],
+.form-group input[name="contactNumber"] {
+  background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+  border-color: #3b82f6;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Shipping Code Field - Read-only styling */
+.form-group input[name="shippingCode"] {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+  color: #475569;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: not-allowed;
+  opacity: 0.9;
+}
+
+.form-group input[name="shippingCode"]:focus {
+  border-color: #cbd5e1;
+  box-shadow: none;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.form-group input[name="imoNumber"]::before,
+.form-group input[name="contactNumber"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  border-radius: 2px 2px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+
+.form-group input[name="imoNumber"]:focus::before,
+.form-group input[name="contactNumber"]:focus::before {
+  transform: scaleX(1);
+}
+
+.form-group input[name="imoNumber"]:focus,
+.form-group input[name="contactNumber"]:focus {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+  background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%);
+}
+
+/* Step 2 Specific Styling - General Particulars */
+.vessel-form-container .form-section {
+  background: linear-gradient(135deg, #fafbfc 0%, #f1f5f9 100%);
+}
+
+.vessel-form-container .form-section.general-particulars,
+.vessel-form-container .form-section:has(.form-section-title:contains("GENERAL PARTICULARS")) {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+}
+
+.vessel-form-container .form-section.general-particulars::before,
+.vessel-form-container .form-section:has(.form-section-title:contains("GENERAL PARTICULARS"))::before {
+  background: linear-gradient(90deg, #0ea5e9, #3b82f6);
+}
+
+.vessel-form-container .form-section.general-particulars .form-section-title::after,
+.vessel-form-container .form-section:has(.form-section-title:contains("GENERAL PARTICULARS")) .form-section-title::after {
+  background: #0ea5e9;
+  width: 100px;
+}
+
+/* Step 2 Form Layout - Match exact layout from image */
+.vessel-form-container .form-content {
+  animation: fadeIn 0.3s ease-out both;
+}
+
+/* Single field row (TYPE OF SHIP) */
+.vessel-form-container .form-field-group.single-field {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+/* Two field row (GROSS TONNAGE + NET TONNAGE) */
+.vessel-form-container .form-field-group.two-fields {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+/* Three field row (PLACE BUILT + YEAR BUILT + BUILDER) */
+.vessel-form-container .form-field-group.three-fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+/* Three field row (LENGTH + HOMEPORT + HULL MATERIAL) */
+.vessel-form-container .form-field-group.three-fields-2 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+/* Two field row (NUMBER OF ENGINE + KILOWATT) */
+.vessel-form-container .form-field-group.two-fields-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+/* Animation delays for staggered entrance */
+.vessel-form-container .form-field-group.single-field { animation-delay: 1.1s; }
+.vessel-form-container .form-field-group.two-fields { animation-delay: 1.2s; }
+.vessel-form-container .form-field-group.three-fields { animation-delay: 1.3s; }
+.vessel-form-container .form-field-group.three-fields-2 { animation-delay: 1.4s; }
+.vessel-form-container .form-field-group.two-fields-2 { animation-delay: 1.5s; }
+
+.vessel-form-container .form-field-group:last-child {
+  margin-bottom: 0;
+}
+
+.vessel-form-container .form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vessel-form-container .form-field:hover {
+  transform: translateY(-1px);
+}
+
+.vessel-form-container .form-field.full-width {
+  grid-column: span 1;
+}
+
+/* Step 2 Labels */
+.vessel-form-container .form-field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-bottom: 0.25rem;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.vessel-form-container .form-field:hover label {
+  color: #1e293b;
+  transform: translateX(1px);
+}
+
+.vessel-form-container .form-field label::after {
+  content: ' *';
+  color: #ef4444;
+  font-weight: 700;
+  opacity: 0.8;
+  transition: opacity 0.2s ease;
+}
+
+.vessel-form-container .form-field:hover label::after {
+  opacity: 1;
+}
+
+/* Step 2 Input Container */
+.vessel-form-container .form-field .input-container {
+  position: relative;
+  width: 100%;
+}
+
+.vessel-form-container .form-field .input-container input {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  height: 44px;
+  box-sizing: border-box;
+  font-family: inherit;
+  position: relative;
+  transform: translateZ(0);
+}
+
+.vessel-form-container .form-field .input-container input::placeholder {
+  color: #9ca3af;
+  font-size: 0.8rem;
+  font-weight: 400;
+  transition: all 0.2s ease;
+}
+
+/* Step 2 Input Hover and Focus States */
+.vessel-form-container .form-field .input-container input:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px) translateZ(0);
+}
+
+.vessel-form-container .form-field .input-container input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 12px rgba(59, 130, 246, 0.1);
+  transform: translateY(0) translateZ(0);
+}
+
+.vessel-form-container .form-field .input-container input:focus::placeholder {
+  color: #6b7280;
+  transform: translateX(2px);
+}
+
+/* Step 2 Special Field Styling */
+.vessel-form-container .form-field .input-container input[name="typeOfShip"],
+.vessel-form-container .form-field .input-container input[name="grossTonnage"],
+.vessel-form-container .form-field .input-container input[name="netTonnage"] {
+  background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+  border-color: #0ea5e9;
+  font-weight: 600;
+}
+
+.vessel-form-container .form-field .input-container input[name="typeOfShip"]:focus,
+.vessel-form-container .form-field .input-container input[name="grossTonnage"]:focus,
+.vessel-form-container .form-field .input-container input[name="netTonnage"]:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+  background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%);
+}
+
+/* General Date Input Styling - Make all date inputs clickable */
+.vessel-form-container input[type="date"] {
+  cursor: pointer;
+}
+
+/* Step 2 Date Input Special Styling */
+.vessel-form-container .form-field .input-container input[type="date"] {
+  background: linear-gradient(135deg, #ffffff 0%, #fef3c7 100%);
+  border-color: #f59e0b;
+  position: relative;
+  cursor: pointer;
+}
+
+.vessel-form-container .form-field .input-container input[type="date"]:focus {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  background: linear-gradient(135deg, #ffffff 0%, #fde68a 100%);
+}
+
+.vessel-form-container .form-field .input-container input[type="date"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #f59e0b, #f97316);
+  border-radius: 2px 2px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+
+.vessel-form-container .form-field .input-container input[type="date"]:focus::before {
+  transform: scaleX(1);
+}
+
+
+
+/* Form Actions - Centered buttons with fast entrance animation */
+.vessel-form-container .form-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  animation: fadeInUp 0.4s ease-out 1.5s both;
+}
+
+/* Read-Only Mode Styles */
+.vessel-form-container .read-only-mode {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+  animation: fadeInUp 0.4s ease-out 1.5s both;
+}
+
+.vessel-form-container .read-only-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #92400e;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.vessel-form-container .read-only-indicator i {
+  font-size: 1.25rem;
+  color: #d97706;
+}
+
+/* Enhanced read-only input styles */
+.vessel-form input:disabled,
+.vessel-form select:disabled,
+.vessel-form textarea:disabled {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #64748b !important;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.vessel-form input:disabled::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Read-only form sections */
+.vessel-form.read-only-mode .form-section {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-left: 4px solid #d97706;
+}
+
+.vessel-form.read-only-mode .section-title {
+  color: #d97706;
+}
+
+/* Floating Navigation for Read-Only Mode */
+.floating-navigation {
+  position: fixed;
+  top: 50%;
+  right: 2rem;
+  transform: translateY(-50%);
+  z-index: 1000;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  border: 2px solid #d97706;
+  overflow: hidden;
+}
+
+.floating-nav-content {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 80px;
+}
+
+.nav-step-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.current-step {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #d97706;
+  line-height: 1;
+}
+
+.total-steps {
+  font-size: 0.875rem;
+  color: #92400e;
+  font-weight: 500;
+}
+
+.nav-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.floating-prev, .floating-next {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  color: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.floating-prev:hover, .floating-next:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.4);
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+}
+
+/* Certificate Upload File Section - Exact match to certificate upload design */
+.upload-file-section {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.upload-file-label {
+  color: #2c3e50;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.certificate-file-name-text {
+  color: #2c3e50;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: center;
+}
+
+.certificate-action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.certificate-view-btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.3s ease;
+  min-width: 60px;
+}
+
+.certificate-view-btn:hover:not(:disabled) {
+  background: #2980b9;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+}
+
+.certificate-view-btn i {
+  font-size: 12px;
+}
+
+.certificate-delete-btn {
+  background: #e74c3c;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.3s ease;
+  min-width: 60px;
+}
+
+.certificate-delete-btn:hover:not(:disabled) {
+  background: #c0392b;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(231, 76, 60, 0.3);
+}
+
+.certificate-delete-btn i {
+  font-size: 12px;
+}
+
+/* Responsive design for certificate file display */
+@media (max-width: 768px) {
+  .certificate-action-buttons {
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .certificate-view-btn,
+  .certificate-delete-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Mobile responsive floating navigation */
+@media (max-width: 768px) {
+  .floating-navigation {
+    position: fixed;
+    bottom: 2rem;
+    right: 1rem;
+    top: auto;
+    transform: none;
+  }
+  
+  .floating-nav-content {
+    flex-direction: row;
+    padding: 0.75rem;
+    min-width: auto;
+  }
+  
+  .nav-buttons {
+    flex-direction: row;
+  }
+  
+  .floating-prev, .floating-next {
+    width: 35px;
+    height: 35px;
+  }
+}
+
+/* Read-only header layout */
+.read-only-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: rgba(217, 119, 6, 0.1);
+  border-radius: 0.75rem;
+  border: 1px solid rgba(217, 119, 6, 0.2);
+  margin-bottom: 1rem;
+}
+
+/* Read-only navigation styles */
+.read-only-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.prev-btn-readonly, .next-btn-readonly {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.875rem;
+}
+
+.prev-btn-readonly:hover, .next-btn-readonly:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+}
+
+.step-indicator {
+  background: white;
+  color: #d97706;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  border: 2px solid #d97706;
+  font-size: 0.875rem;
+}
+
+.read-only-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* Clickable progress bar ONLY in read-only mode */
+.vessel-form.read-only-mode .progress-bar .step-container.clickable {
+  transition: all 0.3s ease;
+  border-radius: 0.5rem;
+  padding: 0.25rem;
+}
+
+.vessel-form.read-only-mode .progress-bar .step-container.clickable:hover {
+  background: rgba(217, 119, 6, 0.1);
+  transform: scale(1.05);
+}
+
+.vessel-form.read-only-mode .progress-bar .step-container.current {
+  background: rgba(217, 119, 6, 0.15);
+  border-radius: 0.5rem;
+  padding: 0.25rem;
+}
+
+.vessel-form.read-only-mode .progress-bar .step-container.clickable .step-number {
+  transition: all 0.3s ease;
+}
+
+.vessel-form.read-only-mode .progress-bar .step-container.clickable:hover .step-number {
+  background: #d97706;
+  color: white;
+  transform: scale(1.1);
+}
+
+.vessel-form-container .back-to-dashboard-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  border: none;
+  padding: 0.875rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  font-size: 0.9rem;
+}
+
+.vessel-form-container .back-to-dashboard-btn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+}
+
+.vessel-form-container .back-to-dashboard-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+/* Buttons - Modern design with enhanced animations */
+.vessel-form-container .cancel-btn,
+.vessel-form-container .back-btn {
+  padding: 0.875rem 2rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  min-width: 140px;
+  transform: translateZ(0);
+}
+
+.vessel-form-container .cancel-btn::before,
+.vessel-form-container .back-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vessel-form-container .cancel-btn:hover::before,
+.vessel-form-container .back-btn:hover::before {
+  left: 100%;
+}
+
+.vessel-form-container .cancel-btn:hover,
+.vessel-form-container .back-btn:hover {
+  border-color: #9ca3af;
+  background: #f9fafb;
+  color: #374151;
+  transform: translateY(-2px) translateZ(0);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .next-btn,
+.vessel-form-container .submit-btn {
+  padding: 0.875rem 2rem;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  min-width: 140px;
+  transform: translateZ(0);
+}
+
+.vessel-form-container .next-btn::before,
+.vessel-form-container .submit-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vessel-form-container .next-btn:hover::before,
+.vessel-form-container .submit-btn:hover::before {
+  left: 100%;
+}
+
+.vessel-form-container .next-btn:hover,
+.vessel-form-container .submit-btn:hover {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  transform: translateY(-2px) translateZ(0);
+  box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
+}
+
+.vessel-form-container .next-btn:active,
+.vessel-form-container .submit-btn:active {
+  transform: translateY(0) translateZ(0);
+  transition: transform 0.1s ease;
+}
+
+.vessel-form-container .next-btn:disabled,
+.vessel-form-container .submit-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Loading state animation for buttons */
+.vessel-form-container .next-btn:disabled,
+.vessel-form-container .submit-btn:disabled {
+  position: relative;
+  overflow: hidden;
+}
+
+.vessel-form-container .next-btn:disabled::after,
+.vessel-form-container .submit-btn:disabled::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  animation: loading 1s ease-in-out infinite;
+}
+
+@keyframes loading {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+/* Responsive Design - Mobile-first approach with animations */
+@media (max-width: 768px) {
+  .vessel-form-container {
+    margin: 1rem;
+    padding: 1.5rem;
+    max-width: 100%;
+  }
+  
+  .vessel-form-container .form-section {
+    padding: 1.5rem;
+  }
+  
+  .vessel-form-container .form-row {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  
+  .vessel-form-container .form-group.full-width {
+    grid-column: span 1;
+  }
+  
+  .vessel-form-container .progress-bar-steps {
+    max-width: 100%;
+    padding: 0 1rem;
+  }
+  
+  .vessel-form-container .progress-bar-steps::before {
+    left: 1.5rem;
+    right: 1.5rem;
+  }
+  
+  .step-label {
+    max-width: 120px;
+    font-size: 0.8rem;
+    padding: 0 0.25rem;
+  }
+  
+  .vessel-form-container .form-actions {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .vessel-form-container .cancel-btn,
+  .vessel-form-container .back-btn,
+  .vessel-form-container .next-btn,
+  .vessel-form-container .submit-btn {
+    width: 100%;
+    justify-content: center;
+    min-width: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .vessel-form-header h2 {
+    font-size: 1.5rem;
+  }
+  
+  .vessel-form-container .form-section {
+    padding: 1.25rem;
+  }
+  
+  .vessel-form-container .form-group input,
+  .vessel-form-container .form-group select {
+    height: 42px;
+    padding: 0.625rem 0.75rem;
+  }
+  
+  .vessel-form-container .progress-bar-steps {
+    padding: 0 0.5rem;
+  }
+  
+  .vessel-form-container .progress-bar-steps::before {
+    left: 1rem;
+    right: 1rem;
+  }
+  
+  .vessel-form-container .step-number {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1;
+    box-sizing: border-box;
+  }
+  
+  .step-label {
+    font-size: 0.75rem;
+    max-width: 90px;
+    padding: 0 0.125rem;
+  }
+}
+
+/* Reduced motion support for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .vessel-form-container *,
+  .vessel-form-container *::before,
+  .vessel-form-container *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Responsive adjustments for Step 2 */
+@media (max-width: 768px) {
+  .vessel-form-container .form-field-group.single-field,
+  .vessel-form-container .form-field-group.two-fields,
+  .vessel-form-container .form-field-group.three-fields,
+  .vessel-form-container .form-field-group.three-fields-2,
+  .vessel-form-container .form-field-group.two-fields-2 {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  
+  .vessel-form-container .form-field-group.single-field { animation-delay: 1.1s; }
+  .vessel-form-container .form-field-group.two-fields { animation-delay: 1.2s; }
+  .vessel-form-container .form-field-group.three-fields { animation-delay: 1.3s; }
+  .vessel-form-container .form-field-group.three-fields-2 { animation-delay: 1.4s; }
+  .vessel-form-container .form-field-group.two-fields-2 { animation-delay: 1.5s; }
+}
+
+/* Step 3 Specific Styling - Manning Requirements */
+.vessel-form-container .form-section-subtitle {
+  text-align: center;
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 2rem;
+  font-style: italic;
+  animation: fadeIn 0.4s ease-out 1s both;
+}
+
+.vessel-form-container .department-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  position: relative;
+  animation: fadeIn 0.4s ease-out 1.1s both;
+  width: 100%;
+  display: block;
+  justify-content: center;
+  align-items: center;
+}
+
+.vessel-form-container .department-title::after {
+  content: '';
+  position: absolute;
+  bottom: -0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  border-radius: 1px;
+  animation: expandWidth 0.3s ease-out 1.2s both;
+}
+
+/* Ensure form sections use full width and center content */
+.vessel-form-container .form-section {
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+}
+
+.vessel-form-container .form-row.full-width {
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+}
+
+.vessel-form-container .form-group {
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Manning Table Styling */
+.vessel-form-container .manning-table {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  animation: slideInUp 0.4s ease-out 1.3s both;
+  width: 195%;
+  max-width: 195%;
+  min-width: 195%;
+  margin: 0 auto;
+  padding: 0;
+  box-sizing: border-box;
+  transform: translateX(-23.75%); /* Center the 195% width table */
+}
+
+/* PSSC Table - 2 columns (Category and Number) */
+.vessel-form-container .manning-table:has(.pssc-table) .manning-header,
+.vessel-form-container .manning-table:has(.pssc-table) .manning-row {
+  grid-template-columns: 3fr 2fr;
+}
+
+/* Alternative approach for PSSC table alignment */
+.vessel-form-container .manning-table.pssc-table .manning-header,
+.vessel-form-container .manning-table.pssc-table .manning-row {
+  grid-template-columns: 3fr 2fr;
+}
+
+.vessel-form-container .manning-table.pssc-table .manning-header > div:first-child {
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.vessel-form-container .manning-table.pssc-table .manning-header > div:last-child {
+  text-align: center;
+  justify-content: center;
+}
+
+/* NO EXPIRY table now uses standard manning table styles */
+
+/* Fix alignment issues for NO EXPIRY table */
+.vessel-form-container .manning-table .position-cell {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  padding: 0.75rem !important;
+  line-height: 1.4 !important;
+}
+
+.vessel-form-container .manning-table .number-cell {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+  padding: 0.75rem !important;
+}
+
+.vessel-form-container .manning-table .file-info {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  width: 100% !important;
+  padding: 0.5rem !important;
+}
+
+.vessel-form-container .manning-table .file-name {
+  font-size: 0.75rem !important;
+  color: #374151 !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  word-break: break-word !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  margin-bottom: 0.75rem !important;
+  padding: 0.5rem !important;
+  background: #f8fafc !important;
+  border-radius: 4px !important;
+  border: 1px solid #e2e8f0 !important;
+  min-height: 2rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.vessel-form-container .manning-table .file-actions {
+  display: flex !important;
+  gap: 0.5rem !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin-top: 0.5rem !important;
+  flex-wrap: wrap !important;
+}
+
+.vessel-form-container .manning-table .upload-btn {
+  min-width: 120px !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.8rem !important;
+  height: auto !important;
+  white-space: nowrap !important;
+}
+
+.vessel-form-container .manning-table .view-file-link,
+.vessel-form-container .manning-table .delete-file-btn {
+  font-size: 0.8rem !important;
+  padding: 0.5rem 1rem !important;
+  min-width: 70px !important;
+  height: auto !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  cursor: pointer !important;
+  border: 2px solid transparent !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.375rem !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.vessel-form-container .manning-table .view-file-link {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+  color: white !important;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2) !important;
+}
+
+.vessel-form-container .manning-table .view-file-link::before {
+  content: '👁️' !important;
+  font-size: 0.75rem !important;
+  opacity: 0.9 !important;
+}
+
+.vessel-form-container .manning-table .view-file-link:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4) !important;
+  border-color: #1d4ed8 !important;
+}
+
+.vessel-form-container .manning-table .view-file-link:active {
+  transform: translateY(0) !important;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3) !important;
+}
+
+.vessel-form-container .manning-table .delete-file-btn {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+  color: white !important;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2) !important;
+}
+
+.vessel-form-container .manning-table .delete-file-btn::before {
+  content: '🗑️' !important;
+  font-size: 0.75rem !important;
+  opacity: 0.9 !important;
+}
+
+.vessel-form-container .manning-table .delete-file-btn:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4) !important;
+  border-color: #b91c1c !important;
+}
+
+.vessel-form-container .manning-table .delete-file-btn:active {
+  transform: translateY(0) !important;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3) !important;
+}
+
+/* Enhanced status badge styling */
+.vessel-form-container .manning-table .status-badge {
+  padding: 0.375rem 0.75rem !important;
+  border-radius: 12px !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 80px !important;
+  transition: all 0.2s ease !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+.vessel-form-container .manning-table .status-badge.active {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: white !important;
+  border: 1px solid #10b981 !important;
+}
+
+.vessel-form-container .manning-table .status-badge.active:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3) !important;
+}
+
+.vessel-form-container .manning-table .status-badge.pending {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  color: white !important;
+  border: 1px solid #f59e0b !important;
+}
+
+.vessel-form-container .manning-table .status-badge.pending:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3) !important;
+}
+
+/* Force override for base manning styles */
+.vessel-form-container .manning-table.no-expiry-table .manning-header {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+}
+
+.vessel-form-container .manning-table.no-expiry-table .manning-row {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+}
+
+/* Additional specific override to beat the base .manning-header style */
+.vessel-form-container .manning-table.no-expiry-table .manning-header {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+}
+
+/* Ultra-specific override to ensure NO EXPIRY table shows all 4 columns */
+.vessel-form-container .manning-table.no-expiry-table .manning-header,
+.vessel-form-container .manning-table.no-expiry-table .manning-row {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+}
+
+/* Override any base manning-header styles that might interfere */
+.vessel-form-container .manning-table.no-expiry-table .manning-header {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+}
+
+/* Final override with maximum specificity */
+.vessel-form-container .form-group .manning-table.no-expiry-table .manning-header,
+.vessel-form-container .form-group .manning-table.no-expiry-table .manning-row {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+}
+
+/* EMERGENCY OVERRIDE - Force 4 columns for NO EXPIRY table */
+.vessel-form-container .manning-table.no-expiry-table .manning-header {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.vessel-form-container .manning-table.no-expiry-table .manning-row {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  gap: 1rem !important;
+  padding: 1rem !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: all 0.2s ease !important;
+  align-items: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Force all child divs to be visible */
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div,
+.vessel-form-container .manning-table.no-expiry-table .manning-row > div {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* NUCLEAR OPTION - Override everything for NO EXPIRY table */
+div.manning-table.no-expiry-table {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  margin: 0 auto !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+div.manning-table.no-expiry-table div.manning-header {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+div.manning-table.no-expiry-table div.manning-row {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  gap: 1rem !important;
+  padding: 1rem !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: all 0.2s ease !important;
+  align-items: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Match the WITH EXPIRY table width and centering exactly */
+.vessel-form-container .manning-table.no-expiry-table {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  margin: 0 auto !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+/* Override the base manning table grid columns for NO EXPIRY */
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div,
+.vessel-form-container .manning-table.no-expiry-table .manning-row > div {
+  text-align: center !important;
+  padding: 0.5rem !important;
+}
+
+/* First column (Certificate Type) should be left-aligned and allow text wrapping */
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div:first-child,
+.vessel-form-container .manning-table.no-expiry-table .manning-row > div:first-child {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-wrap: break-word !important;
+  min-width: 200px !important;
+}
+
+/* Other columns should be center-aligned */
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div:not(:first-child),
+.vessel-form-container .manning-table.no-expiry-table .manning-row > div:not(:first-child) {
+  text-align: center !important;
+  justify-content: center !important;
+}
+
+/* Additional override to ensure base styles don't interfere */
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div:first-child {
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div:nth-child(2),
+.vessel-form-container .manning-table.no-expiry-table .manning-header > div:nth-child(3) {
+  text-align: center !important;
+  justify-content: center !important;
+}
+
+/* Responsive adjustments for NO EXPIRY table - same as WITH EXPIRY */
+@media (max-width: 768px) {
+  .vessel-form-container .manning-table.no-expiry-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    transform: none !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .manning-header,
+  .vessel-form-container .manning-table.no-expiry-table .manning-row {
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .manning-header > div,
+  .vessel-form-container .manning-table.no-expiry-table .manning-row > div {
+    text-align: center !important;
+    padding: 0.5rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .position-cell {
+    text-align: center !important;
+    justify-content: center !important;
+    font-weight: 600 !important;
+    background: #f8fafc !important;
+    border-radius: 6px !important;
+    margin-bottom: 0.5rem !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .file-info {
+    margin-top: 0.25rem !important;
+    padding: 0.25rem !important;
+    gap: 0.5rem !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .file-name {
+    margin-bottom: 0.75rem !important;
+    padding: 0.5rem !important;
+    background: #f8fafc !important;
+    border-radius: 4px !important;
+    border: 1px solid #e2e8f0 !important;
+    min-height: 2rem !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .file-actions {
+    flex-direction: column !important;
+    gap: 0.5rem !important;
+    margin-top: 0.5rem !important;
+    flex-wrap: wrap !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .view-file-link,
+  .vessel-form-container .manning-table.no-expiry-table .delete-file-btn {
+    width: 100% !important;
+    text-align: center !important;
+  }
+  
+  .vessel-form-container .manning-table.no-expiry-table .summary-text {
+    font-size: 0.75rem !important;
+    padding: 0.25rem !important;
+    margin: 0.25rem 0 !important;
+  }
+}
+
+/* Alternative approach for PSSC table alignment */
+.vessel-form-container .manning-table.pssc-table .manning-header,
+.vessel-form-container .manning-table.pssc-table .manning-row {
+  grid-template-columns: 3fr 2fr;
+}
+
+.vessel-form-container .manning-table.pssc-table .manning-header > div:first-child {
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.vessel-form-container .manning-table.pssc-table .manning-header > div:last-child {
+  text-align: center;
+  justify-content: center;
+}
+
+/* Responsive adjustments for manning tables */
+@media (max-width: 768px) {
+  .vessel-form-container .manning-header,
+  .vessel-form-container .manning-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .vessel-form-container .manning-table {
+    width: 100%;
+    max-width: 100%;
+    min-width: 100%;
+    transform: none;
+  }
+
+  .vessel-form-container .position-cell,
+  .vessel-form-container .license-cell,
+  .vessel-form-container .number-cell {
+    text-align: center;
+    padding: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .vessel-form-container .manning-row {
+    padding: 0.5rem;
+  }
+}
+
+.vessel-form-container .manning-header {
+  display: grid;
+  grid-template-columns: 5fr 5fr 5fr 2fr;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 1rem;
+  gap: 1rem;
+}
+
+/* Ensure header text is white and fully visible */
+.vessel-form-container .manning-header .position-cell {
+  color: #ffffff;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  min-width: 0;
+  padding: 0.25rem;
+}
+
+.vessel-form-container .manning-header > div {
+  text-align: center;
+  padding: 0.5rem;
+}
+
+.vessel-form-container .manning-row {
+  display: grid;
+  grid-template-columns: 5fr 5fr 5fr 2fr;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.2s ease;
+  align-items: center;
+}
+
+.vessel-form-container .manning-row:last-child {
+  border-bottom: none;
+}
+
+.vessel-form-container .manning-row:hover {
+  background: #f8fafc;
+  transform: translateX(2px);
+}
+
+.vessel-form-container .manning-row.total-row {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-top: 2px solid #0ea5e9;
+  font-weight: 700;
+  color: #0c4a6e;
+}
+
+.vessel-form-container .manning-row.total-row:hover {
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  transform: translateX(0);
+}
+
+/* Cell Styling */
+.vessel-form-container .position-cell {
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  min-width: 0;
+  word-wrap: break-word;
+}
+
+/* NO EXPIRY table position cell specific styling */
+.no-expiry-table .position-cell {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-wrap: break-word !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  min-width: 200px !important;
+  max-width: none !important;
+}
+
+.vessel-form-container .license-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.vessel-form-container .license-cell select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1em 1em;
+  padding-right: 2rem;
+  min-width: 0;
+}
+
+.vessel-form-container .license-cell select:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .license-cell select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .number-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.vessel-form-container .number-cell input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  background: #ffffff;
+  color: #1f2937;
+  text-align: center;
+  transition: all 0.2s ease;
+  height: 36px;
+  min-width: 0;
+}
+
+/* Remarks cell styling */
+.vessel-form-container .remarks-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.vessel-form-container .remarks-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  min-width: 60px;
+  text-align: center;
+}
+
+.vessel-form-container .remarks-badge.valid {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.vessel-form-container .remarks-badge.invalid {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.vessel-form-container .number-cell input:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .number-cell input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .total-cell {
+  font-weight: 700;
+  color: #0c4a6e;
+  font-size: 1rem;
+  background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 0.5rem;
+  text-align: center;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* Special styling for N.A cells */
+.vessel-form-container .license-cell:has(div:contains("N.A")) {
+  color: #6b7280;
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Error message styling within manning table */
+.vessel-form-container .manning-table .error-text {
+  font-size: 0.7rem;
+  margin-top: 0.125rem;
+  text-align: center;
+  max-width: 100%;
+  word-wrap: break-word;
+}
+
+/* Date cell styling for certificates table */
+.vessel-form-container .date-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  gap: 0.25rem;
+}
+
+.vessel-form-container .date-cell input[type="date"] {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  height: 36px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.vessel-form-container .date-cell input[type="date"]:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .date-cell input[type="date"]:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .date-cell input[type="date"].error {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Upload cell styling for certificates table */
+.vessel-form-container .upload-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  gap: 0.25rem;
+}
+
+.vessel-form-container .file-input {
+  display: none;
+}
+
+.vessel-form-container .upload-btn {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #3b82f6;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: #ffffff;
+  transition: all 0.2s ease;
+  height: 36px;
+  cursor: pointer;
+  font-weight: 500;
+  min-width: 0;
+}
+
+.vessel-form-container .upload-btn:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.vessel-form-container .upload-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Professional expiry calculation display */
+.vessel-form-container .expiry-cell {
+  min-width: 180px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vessel-form-container .expiry-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  min-height: 60px;
+  justify-content: center;
+  background: #f8fafc;
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  position: relative;
+}
+
+/* Status indicator */
+.vessel-form-container .expiry-info::before {
+  content: attr(data-status);
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e293b;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+/* Status-specific colors */
+.vessel-form-container .expiry-info[data-status="VALID"]::before {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.vessel-form-container .expiry-info[data-status="EXPIRING SOON"]::before {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+}
+
+.vessel-form-container .expiry-info[data-status="EXPIRED"]::before {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+}
+
+.vessel-form-container .expiry-info[data-status="NOT SET"]::before {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+}
+
+.vessel-form-container .expiry-info .days,
+.vessel-form-container .expiry-info .months,
+.vessel-form-container .expiry-info .years {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 3rem;
+  padding: 0.5rem 0.25rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  position: relative;
+}
+
+.vessel-form-container .expiry-info .days {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  border: 1px solid #fbbf24;
+}
+
+.vessel-form-container .expiry-info .months {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #1e40af;
+  border: 1px solid #60a5fa;
+}
+
+.vessel-form-container .expiry-info .years {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #166534;
+  border: 1px solid #4ade80;
+}
+
+/* Add labels above the values */
+.vessel-form-container .expiry-info .days::before {
+  content: "DAYS LEFT";
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.vessel-form-container .expiry-info .months::before {
+  content: "MONTHS LEFT";
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.vessel-form-container .expiry-info .years::before {
+  content: "YEARS LEFT";
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+/* New expiry label and values layout */
+.vessel-form-container .expiry-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+
+.vessel-form-container .expiry-values {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Positive values (valid certificates) */
+.vessel-form-container .expiry-info .days.positive,
+.vessel-form-container .expiry-info .months.positive,
+.vessel-form-container .expiry-info .years.positive {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #166534;
+  border-color: #4ade80;
+}
+
+/* Negative values (expired certificates) */
+.vessel-form-container .expiry-info .days.negative,
+.vessel-form-container .expiry-info .months.negative,
+.vessel-form-container .expiry-info .years.negative {
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  color: #dc2626;
+  border-color: #f87171;
+}
+
+/* Zero values */
+.vessel-form-container .expiry-info .days.zero,
+.vessel-form-container .expiry-info .months.zero,
+.vessel-form-container .expiry-info .years.zero {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #d97706;
+  border-color: #fbbf24;
+}
+
+/* Step 4 - Certificates Table Specific Styling */
+.vessel-form-container .certificate-group {
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 1rem;
+  padding-bottom: 0;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .certificate-group:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 768px) {
+  .vessel-form-container .manning-header,
+  .vessel-form-container .manning-row,
+  .vessel-form-container .horizontal-expiry-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  
+  .vessel-form-container .manning-header .position-cell {
+    display: none;
+  }
+  
+  .vessel-form-container .manning-row .position-cell,
+  .vessel-form-container .manning-row .date-cell,
+  .vessel-form-container .manning-row .expiry-cell,
+  .vessel-form-container .manning-row .upload-cell {
+    justify-content: center;
+    min-height: auto;
+    padding: 0.25rem 0;
+  }
+  
+  .vessel-form-container .horizontal-expiry-row .expiry-info {
+    min-width: auto;
+    width: 100%;
+  }
+  
+  .vessel-form-container .horizontal-expiry-row {
+    padding: 0.75rem;
+    min-height: auto;
+  }
+  
+  .vessel-form-container .date-cell input[type="date"] {
+    min-width: auto;
+    width: 100%;
+  }
+  
+  .vessel-form-container .position-cell select {
+    min-width: auto;
+    width: 100%;
+  }
+}
+
+.vessel-form-container .certificate-group:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+
+
+
+
+/* ===== NEW VERTICAL EXPIRY CERTIFICATES LAYOUT ===== */
+
+/* License cards container - 1-column layout (Officers & Crew section) */
+.vessel-form-container .expiry-certificates-vertical {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  animation: slideInUp 0.4s ease-out 1.3s both;
+  width: 190%;
+  max-width: 190%;
+  min-width: 190%;
+  margin: 0 auto;
+  padding: 1rem;
+  box-sizing: border-box;
+  transform: translateX(-23%);
+}
+
+/* WITH EXPIRY certificates container - 1-column layout (Certificates step) */
+.vessel-form-container .expiry-certificates-vertical.with-expiry-table {
+  width: 195%;
+  max-width: 195%;
+  min-width: 195%;
+  transform: translateX(-23.75%);
+}
+
+/* Responsive adjustments for expiry certificates table */
+@media (max-width: 768px) {
+  .vessel-form-container .expiry-certificates-vertical {
+    width: 100%;
+    max-width: 100%;
+    min-width: 100%;
+    transform: none;
+    padding: 0.75rem;
+  }
+  
+  .vessel-form-container .expiry-certificates-vertical.with-expiry-table {
+    width: 100%;
+    max-width: 100%;
+    min-width: 100%;
+    transform: none;
+  }
+}
+
+/* Individual certificate card */
+.vessel-form-container .expiry-certificate-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.vessel-form-container .expiry-certificate-card:hover {
+  background: #f8fafc;
+  transform: translateX(2px);
+}
+
+.vessel-form-container .expiry-certificate-card:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Certificate card header - Enhanced design */
+.vessel-form-container .certificate-card-header {
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1.25rem;
+  border-bottom: 3px solid #3b82f6;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 2px 8px rgba(30, 64, 175, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.vessel-form-container .certificate-card-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6, #06b6d4, #10b981);
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+.vessel-form-container .certificate-header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.vessel-form-container .certificate-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Certificate action buttons container */
+.vessel-form-container .certificate-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Reset certificate button */
+.vessel-form-container .reset-certificate-btn {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(243, 156, 18, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.vessel-form-container .reset-certificate-btn:hover {
+  background: linear-gradient(135deg, #e67e22, #d35400);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(243, 156, 18, 0.4);
+}
+
+.vessel-form-container .reset-certificate-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(243, 156, 18, 0.3);
+}
+
+.vessel-form-container .reset-certificate-btn:disabled {
+  background: #bdc3c7;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.vessel-form-container .certificate-number {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: left;
+  word-wrap: break-word;
+  line-height: 1.3;
+  transition: all 0.3s ease;
+  padding: 0.5rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  flex: 1;
+}
+
+.vessel-form-container .certificate-status-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+}
+
+.vessel-form-container .status-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  font-weight: 700;
+  transition: all 0.3s ease;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+  border: 3px solid #ffffff;
+  position: relative;
+  z-index: 2;
+}
+
+.vessel-form-container .status-dot.complete {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.4);
+}
+
+.vessel-form-container .status-dot.incomplete {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  box-shadow: 0 3px 8px rgba(245, 158, 11, 0.4);
+}
+
+.vessel-form-container .status-dot.incomplete:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.6);
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+
+
+/* Delete Certificate Text Button */
+.vessel-form-container .delete-certificate-text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: 2px solid #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+  white-space: nowrap;
+}
+
+.vessel-form-container .delete-certificate-text-btn:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(239, 68, 68, 0.4);
+}
+
+.vessel-form-container .delete-certificate-text-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Disabled Add Certificate Button */
+.vessel-form-container .expiry-add-btn.disabled {
+  background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+  color: #d1d5db;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.vessel-form-container .expiry-add-btn.disabled:hover {
+  background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+  transform: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Certificate Progress Summary */
+.vessel-form-container .certificate-progress-summary {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  max-width: 650px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.vessel-form-container .progress-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
+}
+
+.vessel-form-container .stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 8px;
+  padding: 0.75rem 0.5rem;
+  transition: all 0.2s ease-in-out;
+  backdrop-filter: blur(10px);
+  flex: 1;
+  min-width: 90px;
+}
+
+.vessel-form-container .stat-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px -8px rgba(0, 0, 0, 0.15);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.vessel-form-container .stat-number {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e40af;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+
+/* Special styling for Valid/Expired stats */
+.vessel-form-container .stat-valid {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.vessel-form-container .stat-expired {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.05) 100%);
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.vessel-form-container .stat-valid:hover {
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 8px 25px -8px rgba(16, 185, 129, 0.2);
+}
+
+.vessel-form-container .stat-expired:hover {
+  border-color: rgba(239, 68, 68, 0.4);
+  box-shadow: 0 8px 25px -8px rgba(239, 68, 68, 0.2);
+}
+
+/* Officers & Crew Filter Controls */
+.officers-crew-controls {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.search-control {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.75rem 2.5rem 0.75rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: white;
+  transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.search-icon {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 1.1rem;
+}
+
+.filter-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.filter-group label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.toggle-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.toggle-btn {
+  padding: 0.5rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.toggle-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.toggle-btn.active {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: white;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.toggle-btn.valid.active {
+  background: #10b981;
+  border-color: #10b981;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.toggle-btn.expired.active {
+  background: #ef4444;
+  border-color: #ef4444;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+}
+
+/* Responsive design for filter controls */
+@media (min-width: 768px) {
+  .filter-controls {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  
+  .filter-group {
+    flex: 1;
+    max-width: 300px;
+  }
+}
+
+/* Section Spacing for Officers & Crew */
+.form-row.full-width {
+  margin-bottom: 3rem;
+}
+
+.form-row.full-width:not(:last-child) {
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 2rem;
+}
+
+/* License Section Spacing */
+.expiry-certificates-vertical {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 2px solid #e2e8f0;
+}
+
+/* Certificate Tracker */
+.vessel-form-container .certificate-tracker {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vessel-form-container .tracker-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.vessel-form-container .tracker-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: #f1f5f9;
+  border-radius: 50%;
+  border: 2px solid #e2e8f0;
+}
+
+.vessel-form-container .tracker-number {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.vessel-form-container .tracker-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.vessel-form-container .tracker-cards {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.vessel-form-container .tracker-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  border: 1px solid #ffffff;
+  cursor: pointer;
+}
+
+.vessel-form-container .tracker-card.complete {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.vessel-form-container .tracker-card.incomplete.has-type {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+}
+
+.vessel-form-container .tracker-card.incomplete.empty {
+  background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+  color: #6b7280;
+  border-color: #d1d5db;
+}
+
+.vessel-form-container .tracker-card:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Certificate form fields container - Compact vertical layout */
+.vessel-form-container .certificate-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+/* Form field groups - Compact vertical layout */
+.vessel-form-container .form-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.25rem;
+}
+
+/* Full-width field group */
+.vessel-form-container .form-field-group.full-width {
+  width: 100%;
+}
+
+.vessel-form-container .field-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-bottom: 0.25rem;
+  text-align: left;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Certificate type select - Compact vertical layout */
+.vessel-form-container .certificate-type-select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1em 1em;
+  padding-right: 2rem;
+  height: 38px;
+}
+
+.vessel-form-container .certificate-type-select:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .certificate-type-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .certificate-type-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Date inputs row - Side by side */
+.vessel-form-container .form-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+/* Special layout for the second row with 3 elements */
+.vessel-form-container .form-field-row:has(.expiry-status-section) {
+  grid-template-columns: 1fr 2fr;
+  gap: 1.5rem;
+}
+
+.vessel-form-container .date-input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  height: 38px;
+}
+
+.vessel-form-container .date-input:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .date-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Expiry status section - Side by side with upload file */
+.vessel-form-container .expiry-status-section {
+  background: #f8fafc;
+  padding: 1rem;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.vessel-form-container .expiry-status-display {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  width: auto;
+  min-width: 220px;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+/* Expiry Status Badge */
+.vessel-form-container .expiry-status-badge {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.vessel-form-container .status-indicator {
+  padding: 0.375rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  text-align: center;
+  min-width: 80px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.vessel-form-container .status-indicator.valid {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border-color: #10b981;
+}
+
+.vessel-form-container .status-indicator.valid:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);
+}
+
+.vessel-form-container .status-indicator.expiring-soon {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border-color: #f59e0b;
+}
+
+.vessel-form-container .status-indicator.expiring-soon:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
+}
+
+.vessel-form-container .status-indicator.valid-warning {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: white;
+  border-color: #fbbf24;
+}
+
+.vessel-form-container .status-indicator.valid-warning:hover {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(251, 191, 36, 0.3);
+}
+
+.vessel-form-container .status-indicator.expired {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border-color: #ef4444;
+  animation: pulse 2s infinite;
+}
+
+.vessel-form-container .status-indicator.expired:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+}
+
+.vessel-form-container .status-indicator.expires-today {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border-color: #f59e0b;
+  animation: pulse 1.5s infinite;
+}
+
+.vessel-form-container .status-indicator.expires-today:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
+}
+
+.vessel-form-container .status-indicator.not-set {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+  color: white;
+  border-color: #6b7280;
+}
+
+.vessel-form-container .status-indicator.not-set:hover {
+  background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(107, 114, 128, 0.3);
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  50% {
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+  }
+  100% {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.vessel-form-container .expiry-status-values {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 0.5rem;
+  width: 100%;
+  justify-items: center;
+}
+
+.vessel-form-container .expiry-value-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  min-width: 70px;
+}
+
+.vessel-form-container .expiry-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.vessel-form-container .expiry-days,
+.vessel-form-container .expiry-months,
+.vessel-form-container .expiry-years {
+  padding: 0.5rem 0.75rem;
+  min-width: 3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  display: inline-block;
+}
+
+/* Expiry value styling */
+.vessel-form-container .expiry-days.positive,
+.vessel-form-container .expiry-months.positive,
+.vessel-form-container .expiry-years.positive {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #166534;
+  border-color: #4ade80;
+}
+
+.vessel-form-container .expiry-days.negative,
+.vessel-form-container .expiry-months.negative,
+.vessel-form-container .expiry-years.negative {
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  color: #dc2626;
+  border-color: #f87171;
+}
+
+.vessel-form-container .expiry-days.zero,
+.vessel-form-container .expiry-months.zero,
+.vessel-form-container .expiry-years.zero {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #d97706;
+  border-color: #fbbf24;
+}
+
+/* File upload section - Right side of expiry status */
+.vessel-form-container .file-upload-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: auto;
+  min-width: 160px;
+  max-width: 200px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.vessel-form-container .expiry-file-input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.vessel-form-container .expiry-upload-btn {
+  width: 100%;
+  max-width: 140px;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid #3b82f6;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  height: 36px;
+  margin-top: 1.5rem;
+}
+
+.vessel-form-container .expiry-upload-btn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+/* File upload buttons container */
+.vessel-form-container .file-upload-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/* Scan Certificate Button */
+.vessel-form-container .scan-certificate-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  flex: 1;
+  justify-content: center;
+}
+
+.vessel-form-container .scan-certificate-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.vessel-form-container .scan-certificate-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.vessel-form-container .scan-certificate-btn i {
+  font-size: 0.875rem;
+}
+
+/* Scan Results Display */
+.vessel-form-container .scan-results {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.vessel-form-container .scan-results h6 {
+  margin: 0 0 0.75rem 0;
+  color: #1e293b;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.vessel-form-container .scan-success {
+  color: #166534;
+}
+
+.vessel-form-container .scan-success p {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+}
+
+.vessel-form-container .scan-error {
+  color: #991b1b;
+}
+
+.vessel-form-container .scan-error p {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+}
+
+.vessel-form-container .btn-close-scan {
+  background: #6b7280;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  margin-top: 0.5rem;
+}
+
+.vessel-form-container .btn-close-scan:hover {
+  background: #4b5563;
+}
+
+/* Add certificate button section - Compact vertical layout */
+.vessel-form-container .expiry-add-section {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-top: 2px solid #0ea5e9;
+  transition: all 0.2s ease;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.vessel-form-container .expiry-add-section:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.vessel-form-container .expiry-add-btn {
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vessel-form-container .expiry-add-btn:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+}
+
+.vessel-form-container .expiry-add-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* License form compact layout - expiry status and upload side by side */
+.vessel-form-container .expiry-status-row {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.vessel-form-container .expiry-status-column {
+  flex: 1;
+  min-width: 0;
+}
+
+.vessel-form-container .file-upload-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Responsive design for vertical layout */
+@media (max-width: 768px) {
+  
+  .vessel-form-container .form-field-row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .vessel-form-container .form-field-row:has(.expiry-status-section) {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .vessel-form-container .expiry-status-values {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  
+  .vessel-form-container .expiry-status-row {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .vessel-form-container .expiry-value-item {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem;
+    background: #f9fafb;
+    border-radius: 6px;
+  }
+  
+  .vessel-form-container .expiry-label {
+    font-size: 0.7rem;
+  }
+  
+  .vessel-form-container .expiry-days,
+  .vessel-form-container .expiry-months,
+  .vessel-form-container .expiry-years {
+    min-width: 2.5rem;
+    font-size: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+/* Expiry row styling (keeping for backward compatibility) */
+.vessel-form-container .expiry-row {
+  background: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+  padding: 0.75rem 1rem;
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.vessel-form-container .expiry-display {
+  width: 100%;
+  max-width: 400px;
+}
+
+.vessel-form-container .certificate-details-row {
+  background: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+  margin-top: 0.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0 0 6px 6px;
+}
+
+.vessel-form-container .certificate-details-row .expiry-cell {
+  grid-column: 1 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vessel-form-container .certificate-details-row .upload-cell {
+  grid-column: 2 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Make the table more compact */
+.vessel-form-container .manning-table {
+  margin-bottom: 1rem;
+}
+
+.vessel-form-container .manning-header {
+  padding: 0.75rem 1rem;
+  font-size: 0.8rem;
+}
+
+.vessel-form-container .manning-row {
+  padding: 0.5rem 1rem;
+  gap: 0.75rem;
+}
+
+
+
+/* Compact date inputs */
+.vessel-form-container .date-cell input[type="date"] {
+  padding: 0.75rem;
+  height: 40px;
+  font-size: 0.8rem;
+  width: 100%;
+  min-width: 130px;
+  border: 2px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.vessel-form-container .date-cell input[type="date"]:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Compact expiry info */
+.vessel-form-container .expiry-info {
+  gap: 0.125rem;
+  font-size: 0.7rem;
+}
+
+.vessel-form-container .expiry-info .days,
+.vessel-form-container .expiry-info .months,
+.vessel-form-container .expiry-info .years {
+  padding: 0.125rem 0.375rem;
+  min-width: 1.5rem;
+  font-size: 0.7rem;
+}
+
+/* Compact upload button */
+.vessel-form-container .upload-btn {
+  padding: 0.75rem 1rem;
+  height: 40px;
+  font-size: 0.8rem;
+  min-width: 120px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.vessel-form-container .upload-btn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.vessel-form-container .upload-cell {
+  position: relative;
+  grid-column: 5;
+}
+
+.vessel-form-container .horizontal-expiry-row .upload-cell {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  grid-column: 5;
+}
+
+.vessel-form-container .upload-cell .file-input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Certificate type dropdown styling */
+.vessel-form-container .position-cell select {
+  width: 100%;
+  min-width: 220px;
+  max-width: 100%;
+  font-size: 0.85rem;
+  padding: 0.875rem;
+  height: 40px;
+  border: 2px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.875rem center;
+  background-repeat: no-repeat;
+  background-size: 1em 1em;
+  padding-right: 2.5rem;
+  font-weight: 500;
+}
+
+.vessel-form-container .position-cell select option {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ensure certificate names are fully visible */
+.vessel-form-container .position-cell select option {
+  white-space: normal;
+  word-wrap: break-word;
+  padding: 0.5rem;
+}
+
+.vessel-form-container .position-cell select:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .position-cell select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .position-cell select.error {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Ensure expiry calculation is visible */
+.vessel-form-container .expiry-cell {
+  min-width: 100px;
+  text-align: center;
+}
+
+.vessel-form-container .expiry-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  min-height: 40px;
+  justify-content: center;
+}
+
+/* Add certificate button styling */
+.vessel-form-container .add-row {
+  border-bottom: none;
+  justify-content: center;
+}
+
+.vessel-form-container .add-certificate-btn-container {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.vessel-form-container .add-certificate-btn {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.vessel-form-container .add-certificate-btn:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+}
+
+.vessel-form-container .add-certificate-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Responsive adjustments for Step 3 */
+@media (max-width: 768px) {
+  .vessel-form-container .manning-header,
+  .vessel-form-container .manning-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  
+  .vessel-form-container .manning-header > div,
+  .vessel-form-container .position-cell,
+  .vessel-form-container .license-cell,
+  .vessel-form-container .number-cell {
+    text-align: center;
+    justify-content: center;
+  }
+  
+  .vessel-form-container .manning-table {
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* Step 4 Specific Styling - Certificates */
+.vessel-form-container .certificates-table {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  animation: slideInUp 0.4s ease-out 1.4s both;
+  width: 195%;
+  max-width: 195%;
+  min-width: 195%;
+  margin: 0 auto;
+  padding: 0;
+  box-sizing: border-box;
+  transform: translateX(-23.75%); /* Center the 195% width table */
+}
+
+.vessel-form-container .certificates-header {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1.5fr 1.5fr 2fr;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 1rem;
+  gap: 1rem;
+}
+
+.vessel-form-container .certificates-header > div {
+  text-align: center;
+  padding: 0.5rem;
+}
+
+.vessel-form-container .certificates-row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1.5fr 1.5fr 2fr;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.2s ease;
+  align-items: center;
+}
+
+.vessel-form-container .certificates-row:last-child {
+  border-bottom: none;
+}
+
+.vessel-form-container .certificates-row:hover {
+  background: #f8fafc;
+  transform: translateX(2px);
+}
+
+.vessel-form-container .certificate-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  font-weight: 500;
+  color: #374151;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.vessel-form-container .certificate-cell:first-child {
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 600;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.vessel-form-container .certificate-cell input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: #ffffff;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  text-align: center;
+  height: 36px;
+  min-width: 0;
+}
+
+.vessel-form-container .certificate-cell input[type="date"] {
+  background: linear-gradient(135deg, #ffffff 0%, #fef3c7 100%);
+  border-color: #f59e0b;
+  position: relative;
+  cursor: pointer;
+}
+
+.vessel-form-container .certificate-cell input[type="date"]:focus {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  background: linear-gradient(135deg, #ffffff 0%, #fde68a 100%);
+}
+
+.vessel-form-container .certificate-cell input:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.vessel-form-container .certificate-cell input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Responsive adjustments for certificates tables */
+@media (max-width: 768px) {
+  .vessel-form-container .certificates-header,
+  .vessel-form-container .certificates-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .vessel-form-container .certificates-table {
+    width: 100%;
+    max-width: 100%;
+    min-width: 100%;
+    transform: none;
+  }
+
+  .vessel-form-container .certificate-cell {
+    text-align: center;
+    padding: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .vessel-form-container .certificate-cell:first-child {
+    text-align: center;
+    justify-content: center;
+  }
+
+  .vessel-form-container .certificates-row {
+    padding: 0.5rem;
+  }
+}
+
+/* FINAL OVERRIDE FOR NO EXPIRY TABLE - FORCE 4 COLUMNS */
+.no-expiry-table .manning-header {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+}
+
+.no-expiry-table .manning-row {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+}
+
+/* Additional styling for NO EXPIRY table file info */
+.no-expiry-table .file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.5rem;
+}
+
+/* Make remarks column more compact */
+.no-expiry-table .remarks-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.25rem !important;
+  min-width: 60px;
+}
+
+.no-expiry-table .remarks-badge {
+  font-size: 0.7rem !important;
+  padding: 0.2rem 0.4rem !important;
+  white-space: nowrap;
+}
+
+.no-expiry-table .file-name {
+  font-size: 0.75rem;
+  color: #374151;
+  font-weight: 500;
+  text-align: center;
+  word-break: break-word;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  background: #f8fafc;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.no-expiry-table .file-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.no-expiry-table .view-file-link,
+.no-expiry-table .delete-file-btn {
+  min-width: 60px;
+  max-width: 80px;
+  font-size: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  white-space: nowrap;
+}
+
+.no-expiry-table .summary-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  text-align: center;
+  padding: 0.5rem;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+/* Status cell styling for NO EXPIRY table */
+.no-expiry-table .status-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+}
+
+.no-expiry-table .status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.no-expiry-table .status-badge.active {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+}
+
+.no-expiry-table .status-badge.pending {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+}
+
+.no-expiry-table .view-file-link {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border: 2px solid transparent;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+  position: relative;
+  overflow: hidden;
+  min-width: 70px;
+}
+
+.no-expiry-table .view-file-link::before {
+  content: '👁️';
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.no-expiry-table .view-file-link:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  border-color: #1d4ed8;
+}
+
+.no-expiry-table .view-file-link:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.no-expiry-table .delete-file-btn {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: 2px solid transparent;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+  position: relative;
+  overflow: hidden;
+  min-width: 70px;
+}
+
+.no-expiry-table .delete-file-btn::before {
+  content: '🗑️';
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.no-expiry-table .delete-file-btn:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  border-color: #b91c1c;
+}
+
+.no-expiry-table .delete-file-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+}
+
+/* WITH EXPIRY Certificate File Upload Styling */
+.vessel-form-container .expiry-certificate-card .file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  align-items: center;
+  width: 100%;
+}
+
+.vessel-form-container .expiry-certificate-card .file-name {
+  font-size: 0.75rem;
+  color: #374151;
+  font-weight: 500;
+  text-align: center;
+  word-break: break-word;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vessel-form-container .expiry-certificate-card .file-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.vessel-form-container .expiry-certificate-card .view-file-link {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border: 2px solid transparent;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+  position: relative;
+  overflow: hidden;
+  min-width: 70px;
+}
+
+.vessel-form-container .expiry-certificate-card .view-file-link::before {
+  content: '👁️';
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.vessel-form-container .expiry-certificate-card .view-file-link:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  border-color: #1d4ed8;
+}
+
+.vessel-form-container .expiry-certificate-card .view-file-link:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.vessel-form-container .expiry-certificate-card .delete-file-btn {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: 2px solid transparent;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+  position: relative;
+  overflow: hidden;
+  min-width: 70px;
+}
+
+.vessel-form-container .expiry-certificate-card .delete-file-btn::before {
+  content: '🗑️';
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.vessel-form-container .expiry-certificate-card .delete-file-btn:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  border-color: #b91c1c;
+}
+
+.vessel-form-container .expiry-certificate-card .delete-file-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+}
+
+/* Section titles styling */
+.section-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 1rem;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.certificate-number h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+/* Certificates container styling */
+.certificates-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0;
+  margin: 0;
+}
+
+.certificate-section {
+  width: 100%;
+  margin-bottom: 2rem;
+  overflow-x: visible;
+}
+
+/* ULTIMATE OVERRIDE - Target the exact structure */
+div[class*="manning-table"][class*="no-expiry-table"] div[class*="manning-header"] {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+}
+
+div[class*="manning-table"][class*="no-expiry-table"] div[class*="manning-row"] {
+  grid-template-columns: 4fr 4fr 2fr 3fr !important;
+  display: grid !important;
+  gap: 1rem !important;
+  padding: 1rem !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: all 0.2s ease !important;
+  align-items: center !important;
+}
+
+/* Officers & Crew Table Styling - 7 columns (matching certificate design) */
+.vessel-form-container .manning-table .table-header {
+  display: grid !important;
+  grid-template-columns: 2fr 2fr 2fr 1fr 1fr 1fr 1.5fr !important;
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+  border-bottom: 2px solid #1e3a8a !important;
+  box-shadow: 0 2px 4px rgba(30, 64, 175, 0.2) !important;
+}
+
+/* General expiry time container layout for all tables */
+.vessel-form-container .manning-table .expiry-time-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 60px;
+}
+
+.vessel-form-container .manning-table .expiry-time-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.125rem;
+}
+
+.vessel-form-container .manning-table .expiry-status {
+  min-width: 50px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+}
+
+/* General status container for all tables */
+.vessel-form-container .manning-table .expiry-status-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  width: 100%;
+}
+
+/* General status badge styling for all tables */
+.vessel-form-container .manning-table .expiry-status-badge-above {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.vessel-form-container .manning-table .status-indicator-above {
+  padding: 0.375rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s ease;
+  min-width: 80px;
+  text-align: center;
+}
+
+/* General status color variations for all tables */
+.vessel-form-container .manning-table .status-indicator-above.valid {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: 1px solid #10b981;
+}
+
+.vessel-form-container .manning-table .status-indicator-above.expiring-soon {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border: 1px solid #f59e0b;
+}
+
+.vessel-form-container .manning-table .status-indicator-above.expiring-in-3-months {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: white;
+  border: 1px solid #f97316;
+}
+
+.vessel-form-container .manning-table .status-indicator-above.expired {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: 1px solid #ef4444;
+}
+
+.vessel-form-container .manning-table .status-indicator-above.expires-today {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: white;
+  border: 1px solid #8b5cf6;
+}
+
+.vessel-form-container .manning-table .status-indicator-above.not-set {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+  color: white;
+  border: 1px solid #6b7280;
+}
+
+.vessel-form-container .manning-table .table-header > div {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+.vessel-form-container .manning-table .table-row {
+  display: grid !important;
+  grid-template-columns: 2fr 2fr 2fr 1fr 1fr 1fr 1.5fr !important;
+  gap: 1rem !important;
+  padding: 1rem !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  align-items: center !important;
+  background: #ffffff !important;
+  transition: all 0.2s ease !important;
+}
+
+.vessel-form-container .manning-table .table-row:hover {
+  background: #f8fafc !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+.vessel-form-container .manning-table .table-row:last-child {
+  border-bottom: none !important;
+}
+
+/* Officers & Crew Table Cell Styling */
+.vessel-form-container .manning-table .table-header > div,
+.vessel-form-container .manning-table .table-row > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.5rem !important;
+  min-height: 40px !important;
+}
+
+.vessel-form-container .manning-table .table-header .position-cell,
+.vessel-form-container .manning-table .table-row .position-cell {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+.vessel-form-container .manning-table .table-header .date-cell,
+.vessel-form-container .manning-table .table-row .date-cell {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+.vessel-form-container .manning-table .table-header .number-cell,
+.vessel-form-container .manning-table .table-row .number-cell {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Name Display Container for Officer Numbering */
+.vessel-form-container .name-display-container {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  width: 100% !important;
+}
+
+.vessel-form-container .officer-number {
+  font-weight: 700 !important;
+  color: #1e40af !important;
+  font-size: 0.875rem !important;
+  min-width: 1.5rem !important;
+  text-align: center !important;
+  background: #eff6ff !important;
+  border-radius: 4px !important;
+  padding: 0.25rem 0.5rem !important;
+  border: 1px solid #dbeafe !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Officers & Crew Input Styling (matching certificate design) */
+.vessel-form-container .manning-table .table-row input[type="text"],
+.vessel-form-container .manning-table .table-row input[type="date"],
+.vessel-form-container .manning-table .table-row select {
+  width: 100% !important;
+  min-width: 140px !important;
+  padding: 0.75rem 1rem !important;
+  border: 2px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  background: #ffffff !important;
+  transition: all 0.3s ease !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+
+.vessel-form-container .manning-table .table-row input[type="text"]:focus,
+.vessel-form-container .manning-table .table-row input[type="date"]:focus,
+.vessel-form-container .manning-table .table-row select:focus {
+  outline: none !important;
+  border-color: #1e40af !important;
+  box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1), 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  transform: translateY(-1px) !important;
+}
+
+.vessel-form-container .manning-table .table-row input[type="text"]:hover,
+.vessel-form-container .manning-table .table-row input[type="date"]:hover,
+.vessel-form-container .manning-table .table-row select:hover {
+  border-color: #1e40af !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Specific styling for select/dropdown fields */
+.vessel-form-container .manning-table .table-row select {
+  min-height: 44px !important;
+  padding: 0.75rem 1rem !important;
+  font-size: 0.875rem !important;
+  line-height: 1.4 !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 1rem !important;
+  padding-right: 2.5rem !important;
+}
+
+.vessel-form-container .manning-table .table-row select option {
+  padding: 0.5rem !important;
+  font-size: 0.875rem !important;
+  line-height: 1.4 !important;
+  background: #ffffff !important;
+  color: #1f2937 !important;
+}
+
+/* Special styling for number inputs (DAYS, MONTHS, YEARS) */
+.vessel-form-container .manning-table .table-row .number-cell input[type="text"] {
+  min-width: 80px !important;
+  max-width: 100px !important;
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+  text-align: center !important;
+}
+
+/* Officers & Crew Expiry Status Styling (exact match with certificate design) */
+.vessel-form-container .manning-table .expiry-status {
+  padding: 0.5rem 0.75rem !important;
+  min-width: 3rem !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+  border: 1px solid !important;
+  text-align: center !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+  display: inline-block !important;
+  transition: all 0.2s ease !important;
+}
+
+.vessel-form-container .manning-table .expiry-status.positive {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%) !important;
+  color: #166534 !important;
+  border-color: #4ade80 !important;
+}
+
+.vessel-form-container .manning-table .expiry-status.negative {
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%) !important;
+  color: #dc2626 !important;
+  border-color: #f87171 !important;
+}
+
+.vessel-form-container .manning-table .expiry-status.zero {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
+  color: #d97706 !important;
+  border-color: #fbbf24 !important;
+}
+
+.vessel-form-container .manning-table .expiry-status:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Officers & Crew Table Styling */
+.vessel-form-container .manning-table.officers-crew-table {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin: 2rem auto;
+  width: 195%;
+  max-width: 195%;
+  min-width: 195%;
+  padding: 0;
+  box-sizing: border-box;
+  transform: translateX(-24%);
+}
+
+/* Competency Certificates Table Styling */
+.vessel-form-container .manning-table.competency-certificate-table {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Competency Certificate Table Grid Layout - Match Officers Crew Table */
+.vessel-form-container .manning-table.competency-certificate-table .table-header {
+  display: grid !important;
+  grid-template-columns: 3.5fr 2fr 2fr 1fr 1fr 1fr 1fr 0.5fr !important;
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-row {
+  display: grid !important;
+  grid-template-columns: 3.5fr 2fr 2fr 1fr 1fr 1fr 1fr 0.5fr !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: all 0.2s ease !important;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-row:last-child {
+  border-bottom: none !important;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-header > div,
+.vessel-form-container .manning-table.competency-certificate-table .table-row > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.5rem !important;
+  min-height: 40px !important;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-header .position-cell,
+.vessel-form-container .manning-table.competency-certificate-table .table-row .position-cell {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-header .date-cell,
+.vessel-form-container .manning-table.competency-certificate-table .table-row .date-cell {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-header .number-cell,
+.vessel-form-container .manning-table.competency-certificate-table .table-row .number-cell {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Competency Certificate Table Name Input Styling - Match Officers Crew Table */
+.vessel-form-container .manning-table.competency-certificate-table .table-row .position-cell input.name-input {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: white;
+  color: #374151;
+  transition: all 0.2s ease;
+  width: 100%;
+  min-height: 36px;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-row .position-cell input.name-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-row .position-cell input.name-input:hover {
+  border-color: #9ca3af;
+}
+
+.vessel-form-container .manning-table.competency-certificate-table .table-row .position-cell input.name-input.error {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+/* Specific styling for competency certificates table */
+.vessel-form-container .manning-table.competency-certificates-table {
+  background: #ffffff !important;
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  margin-top: 1rem !important;
+  width: 195% !important;
+  max-width: 195% !important;
+  min-width: 195% !important;
+  margin: 1rem auto !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  transform: translateX(-23.75%) !important; /* Center the 195% width table */
+}
+
+/* Specific styling for competency certificates table to match officers-crew-table */
+.vessel-form-container .manning-table.officers-crew-table .table-header {
+  display: grid !important;
+  grid-template-columns: 3.5fr 2fr 2fr 1fr 1fr 1fr 1fr 0.5fr !important;
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  font-size: 0.75rem !important;
+  padding: 1rem !important;
+  gap: 1rem !important;
+  border-bottom: 2px solid #1e3a8a !important;
+  box-shadow: 0 2px 4px rgba(30, 64, 175, 0.2) !important;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row {
+  display: grid !important;
+  grid-template-columns: 3.5fr 2fr 2fr 1fr 1fr 1fr 1fr 0.5fr !important;
+  gap: 1rem !important;
+  padding: 1rem !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  align-items: center !important;
+  background: #ffffff !important;
+  transition: all 0.2s ease !important;
+}
+
+/* Responsive design for competency certificates table */
+@media (max-width: 768px) {
+  .vessel-form-container .manning-table.officers-crew-table .table-header,
+  .vessel-form-container .manning-table.officers-crew-table .table-row {
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem !important;
+  }
+  
+  .vessel-form-container .manning-table.officers-crew-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    transform: none !important;
+    margin: 1rem 0 !important;
+  }
+  
+  .vessel-form-container .manning-table.competency-certificates-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    transform: none !important;
+    margin: 1rem 0 !important;
+  }
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row:hover {
+  background: #f8fafc !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row:last-child {
+  border-bottom: none !important;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-header > div,
+.vessel-form-container .manning-table.officers-crew-table .table-row > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.5rem !important;
+  min-height: 40px !important;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-header .position-cell,
+.vessel-form-container .manning-table.officers-crew-table .table-row .position-cell {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-header .date-cell,
+.vessel-form-container .manning-table.officers-crew-table .table-row .date-cell {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-header .number-cell,
+.vessel-form-container .manning-table.officers-crew-table .table-row .number-cell {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Improved expiry time container layout */
+.vessel-form-container .manning-table.officers-crew-table .expiry-time-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 60px;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .expiry-time-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.125rem;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .expiry-status {
+  min-width: 50px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+}
+
+/* Status container for the new STATUS column */
+.vessel-form-container .manning-table.officers-crew-table .expiry-status-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  width: 100%;
+}
+
+/* Status badge above layout */
+.vessel-form-container .manning-table.officers-crew-table .expiry-status-badge-above {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above {
+  padding: 0.375rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s ease;
+  min-width: 80px;
+  text-align: center;
+}
+
+/* Status color variations for above badge */
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above.valid {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: 1px solid #10b981;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above.expiring-soon {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border: 1px solid #f59e0b;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above.expiring-in-3-months {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: white;
+  border: 1px solid #f97316;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above.expired {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: 1px solid #ef4444;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above.expires-today {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: white;
+  border: 1px solid #8b5cf6;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .status-indicator-above.not-set {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+  color: white;
+  border: 1px solid #6b7280;
+}
+
+/* Officers & Crew Add Buttons (matching certificate design) */
+.vessel-form-container .expiry-add-btn {
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 0.875rem 2rem !important;
+  border-radius: 8px !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  cursor: pointer !important;
+  transition: all 0.3s ease !important;
+  box-shadow: 0 2px 6px rgba(30, 64, 175, 0.3) !important;
+  border: 2px solid #1e40af !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.vessel-form-container .expiry-add-btn:hover {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 12px rgba(30, 64, 175, 0.4) !important;
+  border-color: #1e3a8a !important;
+}
+
+.vessel-form-container .expiry-add-btn:active {
+  transform: translateY(0) !important;
+  box-shadow: 0 2px 6px rgba(30, 64, 175, 0.3) !important;
+}
+
+.vessel-form-container .expiry-add-btn.disabled {
+  background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%) !important;
+  color: #ffffff !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  border-color: #9ca3af !important;
+  opacity: 0.6 !important;
+}
+
+.vessel-form-container .expiry-add-btn.disabled:hover {
+  background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%) !important;
+  transform: none !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Dynamic Manning Requirements Styles - Matching existing table design */
+.manning-row.dynamic-row {
+  display: grid;
+  grid-template-columns: 5fr 5fr 5fr 2fr;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  transition: all 0.2s ease;
+  gap: 1rem;
+}
+
+.manning-row.dynamic-row:hover {
+  background: #f8fafc;
+  transform: translateX(2px);
+}
+
+.manning-row.dynamic-row .position-cell {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  color: #374151;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.manning-row.dynamic-row .license-cell {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+}
+
+.manning-row.dynamic-row .number-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.manning-row.dynamic-row .action-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.manning-row.add-row {
+  display: grid;
+  grid-template-columns: 5fr 5fr 5fr 2fr;
+  align-items: center;
+  padding: 1rem;
+  border-top: 2px dashed #d1d5db;
+  margin-top: 0.5rem;
+  background: transparent;
+  transition: all 0.2s ease;
+  gap: 1rem;
+}
+
+.manning-row.add-row:hover {
+  border-color: #3b82f6;
+  background: #f8fafc;
+}
+
+.manning-row.add-row .position-cell {
+  display: flex;
+  align-items: center;
+}
+
+.manning-row.add-row .license-cell,
+.manning-row.add-row .number-cell,
+.manning-row.add-row .action-cell {
+  display: flex;
+  align-items: center;
+}
+
+.position-input,
+.license-input,
+.number-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: white;
+  transition: all 0.2s ease;
+  color: #374151;
+}
+
+/* Specific styling for select dropdowns in dynamic manning */
+.license-input {
+  cursor: pointer;
+}
+
+.license-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  background: white;
+}
+
+.position-input {
+  font-weight: 500;
+  background: #f9fafb;
+}
+
+.license-input::placeholder {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.position-input:focus,
+.license-input:focus,
+.number-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  background: white;
+}
+
+.add-position-btn {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.add-position-btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.add-position-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.remove-btn {
+  background: #ef4444;
+  color: white;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.remove-btn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
+
+.remove-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Responsive adjustments for dynamic manning */
+@media (max-width: 768px) {
+  .manning-row.dynamic-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .manning-row.dynamic-row .position-cell,
+  .manning-row.dynamic-row .license-cell,
+  .manning-row.dynamic-row .number-cell {
+    width: 100%;
+  }
+  
+  .manning-row.dynamic-row .number-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .add-position-btn {
+    width: 100%;
+    padding: 1rem;
+  }
+}
+
+/* Certificate Scanner Styles - Matching existing vessel form button styles */
+
+.certificate-scan-btn {
+  background: linear-gradient(135deg, #3498db, #2980b9);
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  min-width: 140px;
+  justify-content: center;
+}
+
+.certificate-scan-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.certificate-scan-btn:disabled {
+  background: #bdc3c7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.certificate-scan-btn i {
+  font-size: 14px;
+}
+
+.scan-help-text {
+  display: block;
+  margin-top: 0;
+  color: #7f8c8d;
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* Certificate Scanner Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideInScale 0.3s ease;
+}
+
+.certificate-scanner-modal {
+  width: 800px;
+  max-width: 90vw;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Responsive Certificate Scanner */
+@media (max-width: 768px) {
+  
+  .certificate-scan-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 20px;
+  }
+  
+  .certificate-scanner-modal {
+    width: 95vw;
+    margin: 10px;
+  }
+  
+  .modal-overlay {
+    padding: 10px;
+  }
+}
+
+/* Expiry Certificates Table Styling */
+.expiry-certificates-table {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.expiry-cert-row {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1.5rem;
+  transition: all 0.2s ease;
+}
+
+.expiry-cert-row:hover {
+  border-color: #3b82f6;
+  background: #f0f9ff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+}
+
+.cert-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+}
+
+.cert-details h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.cert-metadata {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cert-metadata span {
+  font-size: 0.875rem;
+  color: #64748b;
+  background: #ffffff;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+}
+
+.cert-status {
+  font-weight: 600 !important;
+  text-transform: uppercase;
+}
+
+.cert-status.valid {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  border-color: #10b981 !important;
+}
+
+.cert-status.expired {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border-color: #ef4444 !important;
+}
+
+.cert-upload {
+  min-width: 300px;
+}
+
+.upload-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.upload-area:hover {
+  border-color: #3b82f6;
+  background: #f8faff;
+}
+
+.file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.upload-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.upload-label:hover {
+  color: #3b82f6;
+}
+
+.file-uploaded {
+  background: #f0fdf4;
+  border: 1px solid #16a34a;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.file-info i {
+  color: #16a34a;
+  font-size: 1.125rem;
+}
+
+.file-info span {
+  font-size: 0.875rem;
+  color: #166534;
+  font-weight: 500;
+}
+
+.file-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.view-file-btn,
+.delete-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.view-file-btn {
+  background: #3b82f6;
+  color: white;
+}
+
+.view-file-btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+
+.delete-file-btn {
+  background: #ef4444;
+  color: white;
+}
+
+.delete-file-btn:hover:not(:disabled) {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+.delete-file-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.no-expiry-certs {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: #64748b;
+  font-style: italic;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+/* Review Mode File Upload Styles */
+.review-mode-file-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.uploaded-file-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 200px;
+}
+
+.uploaded-file-display i {
+  color: #3b82f6;
+  font-size: 1rem;
+}
+
+.uploaded-file-display .file-name {
+  font-size: 0.875rem;
+  color: #1e293b;
+  font-weight: 500;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uploaded-file-display .file-size {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-left: auto;
+}
+
+.view-uploaded-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  max-width: 200px;
+  justify-content: center;
+}
+
+.view-uploaded-file-btn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.view-uploaded-file-btn:active {
+  transform: translateY(0);
+}
+
+.view-uploaded-file-btn i {
+  font-size: 0.875rem;
+}
+
+.no-file-uploaded {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: #64748b;
+  font-style: italic;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 200px;
+}
+
+.no-file-uploaded i {
+  font-size: 1.5rem;
+  color: #94a3b8;
+}
+
+.no-file-uploaded span {
+  font-size: 0.875rem;
+}
+
+/* Review Mode Scan Certificate Styles */
+.review-mode-scan-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.scanned-file-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.scanned-file-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 200px;
+}
+
+.scanned-file-display i {
+  color: #0ea5e9;
+  font-size: 1rem;
+}
+
+.scanned-file-display .scanned-file-name {
+  font-size: 0.875rem;
+  color: #0c4a6e;
+  font-weight: 500;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.view-scanned-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #0ea5e9;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  max-width: 200px;
+  justify-content: center;
+}
+
+.view-scanned-file-btn:hover {
+  background: #0284c7;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+}
+
+.view-scanned-file-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(14, 165, 233, 0.3);
+}
+
+.view-scanned-file-btn i {
+  font-size: 0.875rem;
+}
+
+.no-scanned-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: #64748b;
+  font-style: italic;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 200px;
+}
+
+.no-scanned-file i {
+  font-size: 1.5rem;
+  color: #94a3b8;
+}
+
+.no-scanned-file span {
+  font-size: 0.875rem;
+}
+
+/* Modern Scanned File Indicator Styles */
+.scanned-file-indicator {
+  margin-top: 0;
+  padding: 0;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(20px) scale(0.95);
+  transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.scanned-file-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.scanned-file-label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.scanned-file-label i {
+  color: white;
+  font-size: 1.125rem;
+  animation: checkPulse 0.6s ease-out;
+}
+
+@keyframes checkPulse {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.scanned-file-text {
+  font-size: 0.875rem;
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.scanned-file-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: white;
+}
+
+.file-type-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.file-type-indicator i {
+  color: white;
+  font-size: 0.75rem;
+}
+
+.file-type-indicator span {
+  font-size: 0.75rem;
+  color: white;
+  font-weight: 700;
+}
+
+.view-scanned-file-btn-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.3);
+}
+
+.view-scanned-file-btn-inline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.view-scanned-file-btn-inline:hover {
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px -3px rgba(99, 102, 241, 0.4);
+}
+
+.view-scanned-file-btn-inline:hover::before {
+  left: 100%;
+}
+
+.view-scanned-file-btn-inline:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.3);
+}
+
+.view-scanned-file-btn-inline i {
+  font-size: 0.875rem;
+  transition: transform 0.3s ease;
+}
+
+.view-scanned-file-btn-inline:hover i {
+  transform: scale(1.1);
+}
+
+/* Modern Scan Success Animation */
+@keyframes scanSuccess {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  25% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.4);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 16px rgba(16, 185, 129, 0.2);
+  }
+  75% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 24px rgba(16, 185, 129, 0.1);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 32px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes scanSuccessGlow {
+  0% {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  }
+  50% {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  }
+  100% {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  }
+}
+
+.scan-success-animation {
+  animation: scanSuccess 2.5s cubic-bezier(0.68, -0.55, 0.265, 1.55), scanSuccessGlow 2.5s ease-in-out;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: white !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.scan-success-animation::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: successShimmer 1s ease-in-out;
+}
+
+@keyframes successShimmer {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.scan-success-animation i {
+  color: white !important;
+  animation: iconBounce 0.6s ease-out;
+}
+
+@keyframes iconBounce {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px); }
+  60% { transform: translateY(-4px); }
+}
+
+/* Modern Success Message Animation */
+.show-scan-success-message::after {
+  content: "✨ Certificate scanned successfully!";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 1000;
+  animation: modernSuccessMessage 2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.4), 0 4px 6px -2px rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+@keyframes modernSuccessMessage {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-20px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1.05);
+  }
+  40% {
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px) scale(0.95);
+  }
+}
+
+/* Show scan result with modern transition */
+.show-scan-result .scanned-file-indicator {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Additional Scanned File View Section */
+.scanned-file-view-section {
+  margin-top: 0;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+}
+
+.scanned-file-view-section:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  border-color: #cbd5e1;
+}
+
+.scanned-file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.file-details {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.file-name {
+  font-weight: 500;
+  color: #1e293b;
+  font-size: 0.8rem;
+}
+
+.file-type {
+  font-size: 0.75rem;
+  color: #64748b;
+  background: #e2e8f0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.view-scanned-file-btn-below {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px -1px rgba(59, 130, 246, 0.3);
+  min-width: 160px;
+  justify-content: center;
+}
+
+.view-scanned-file-btn-below:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px -1px rgba(59, 130, 246, 0.4);
+}
+
+.view-scanned-file-btn-below:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px -1px rgba(59, 130, 246, 0.3);
+}
+
+.view-scanned-file-btn-below i {
+  font-size: 0.875rem;
+}
+
+/* Scanned Certificate Info Section */
+.scanned-certificate-info {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f0f9ff;
+  border: 2px solid #0ea5e9;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.view-scanned-cert-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.3), 0 2px 4px -1px rgba(16, 185, 129, 0.2);
+}
+
+.view-scanned-cert-btn:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px -3px rgba(16, 185, 129, 0.4), 0 4px 6px -2px rgba(16, 185, 129, 0.2);
+}
+
+.view-scanned-cert-btn:active {
+  transform: translateY(0);
+}
+
+.view-scanned-cert-btn i {
+  font-size: 1rem;
+}
+
+/* Certificate File Display in Table */
+.certificate-file-display {
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.certificate-filename {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid #0ea5e9;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.certificate-filename-clickable {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid #0ea5e9;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  width: 100%;
+}
+
+.certificate-filename-clickable:hover {
+  background: #0ea5e9;
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(14, 165, 233, 0.3);
+}
+
+.certificate-filename-clickable:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(14, 165, 233, 0.3);
+}
+
+.no-certificate {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+/* Dynamic Font Sizing for Name Input */
+.name-input {
+  transition: font-size 0.2s ease;
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 0.5rem;
+  font-family: inherit;
+  background: white;
+}
+
+.name-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.name-input.error {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+}
+
+/* Compact column styling for better space utilization */
+.vessel-form-container .manning-table.officers-crew-table .table-row .position-cell select {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: white;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  min-height: 36px;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .position-cell select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .position-cell select:hover {
+  border-color: #9ca3af;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .position-cell select.error {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .date-cell input {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .number-cell {
+  font-size: 0.8rem;
+  padding: 0.3rem;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .certificate-file-display {
+  padding: 0.3rem;
+}
+
+.vessel-form-container .manning-table.officers-crew-table .table-row .certificate-filename-clickable {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.4rem;
+}
+
+/* View Certificate Button */
+.view-certificate-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-content: center;
+  min-width: 60px;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.view-certificate-btn:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.view-certificate-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+/* Certificate scanner section positioning */
+.certificate-scanner-section {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+/* Modern Certificate Scan Button */
+.certificate-scan-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3), 0 2px 4px -1px rgba(59, 130, 246, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: center;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+.certificate-scan-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.certificate-scan-btn:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px -3px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(59, 130, 246, 0.2);
+}
+
+.certificate-scan-btn:hover::before {
+  left: 100%;
+}
+
+.certificate-scan-btn:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+}
+
+.certificate-scan-btn i {
+  font-size: 1rem;
+  transition: transform 0.3s ease;
+}
+
+.certificate-scan-btn:hover i {
+  transform: scale(1.1);
+}
+
+.certificate-scan-btn:disabled {
+  background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.certificate-scan-btn:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.scan-help-text {
+  color: #6b7280;
+  font-size: 0.75rem;
+  text-align: center;
+  margin-top: 0;
+  font-style: italic;
+}
+
+/* Action buttons for officer certificates */
+.action-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.scan-cert-btn, .view-cert-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.scan-cert-btn {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.scan-cert-btn:hover {
+  background-color: #2563eb;
+  transform: translateY(-1px);
+}
+
+.view-cert-btn {
+  background-color: #10b981;
+  color: white;
+}
+
+.view-cert-btn:hover {
+  background-color: #059669;
+  transform: translateY(-1px);
+}
+
+.scan-cert-btn:active, .view-cert-btn:active {
+  transform: translateY(0);
+}
+
+/* Vessel Registration Restriction Styles */
+.vessel-restriction-notice {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  margin: 20px 0;
+  padding: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.restriction-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.restriction-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  background: #f59e0b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.restriction-text {
+  flex: 1;
+}
+
+.restriction-text h3 {
+  margin: 0 0 8px 0;
+  color: #92400e;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.restriction-text p {
+  margin: 0 0 12px 0;
+  color: #78350f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.existing-vessel-info {
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+
+.existing-vessel-info p {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+  color: #78350f;
+}
+
+.existing-vessel-info p:last-child {
+  margin-bottom: 0;
+}
+
+.restriction-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.restriction-actions .btn-primary,
+.restriction-actions .btn-secondary {
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.restriction-actions .btn-primary {
+  background: #3b82f6;
+  color: white;
+}
+
+.restriction-actions .btn-primary:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+
+.restriction-actions .btn-secondary {
+  background: #6b7280;
+  color: white;
+}
+
+.restriction-actions .btn-secondary:hover {
+  background: #4b5563;
+  transform: translateY(-1px);
+}
+
+.vessel-restriction-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.vessel-restriction-loading .loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e5e7eb;
+  border-top: 3px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
+
+.vessel-restriction-loading p {
+  color: #6b7280;
+  font-size: 14px;
+  margin: 0;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Certificate Highlight Animation */
+.certificate-highlight {
+  animation: certificateHighlight 3s ease-in-out;
+  border: 3px solid #3b82f6 !important;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.5) !important;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+}
+
+@keyframes certificateHighlight {
+  0% {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  }
+  50% {
+    border-color: #2563eb;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  }
+  100% {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  }
+}
+
+/* Upload Photo Styles */
+.upload-photo-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  justify-content: center;
+}
+
+.upload-photo-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.upload-photo-btn:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+}
+
+.upload-photo-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.uploaded-photo-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f0f9ff;
+  border: 1px solid #0ea5e9;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  max-width: 100%;
+}
+
+.photo-name {
+  color: #0c4a6e;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.remove-photo-btn {
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.remove-photo-btn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
+
+.remove-photo-btn:active {
+  transform: scale(0.95);
+}
+
+/* Officer Remove Button - X button for removing extra officers/crew */
+.officer-remove-btn {
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+}
+
+/* X Button Cell - container for the X button */
+.x-button-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  min-height: 40px;
+}
+
+/* Ensure table rows have relative positioning for X button */
+.vessel-form-container .manning-table.officers-crew-table .table-row {
+  position: relative;
+}
+
+.officer-remove-btn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+  box-shadow: 0 4px 8px rgba(239, 68, 68, 0.4);
+}
+
+.officer-remove-btn:active {
+  transform: scale(0.95);
+}
+
+.officer-remove-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Responsive adjustments for upload photo column */
+@media (max-width: 1024px) {
+  .upload-photo-btn {
+    font-size: 0.7rem;
+    padding: 6px 10px;
+  }
+  
+  .photo-name {
+    max-width: 100px;
+  }
+}
+
+@media (max-width: 768px) {
+  .upload-photo-display {
+    min-height: 50px;
+  }
+  
+  .upload-photo-btn {
+    font-size: 0.65rem;
+    padding: 5px 8px;
+  }
+  
+  .uploaded-photo-info {
+    padding: 4px 8px;
+  }
+  
+  .photo-name {
+    max-width: 80px;
+    font-size: 0.7rem;
+  }
+}
+
+/* Vessel Validation Styles */
+.input-with-validation {
+  position: relative;
+  display: block; /* Changed from flex to block */
+  width: 100%; /* Ensure full width */
+}
+
+.input-with-validation input {
+  padding-right: 2.5rem; /* Make room for validation indicator */
+  width: 100%; /* Ensure full width */
+  box-sizing: border-box; /* Include padding in width calculation */
+}
+
+.validation-indicator {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  z-index: 10;
+}
+
+.validation-indicator.validating {
+  color: #3b82f6;
+}
+
+.validation-indicator.valid {
+  color: #10b981;
+}
+
+.validation-indicator.invalid {
+  color: #ef4444;
+}
+
+.validation-details {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  border-left: 4px solid #ef4444;
+}
+
+.validation-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  color: #dc2626;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.validation-message i {
+  margin-top: 0.125rem;
+  flex-shrink: 0;
+}
+
+.existing-vessel-details {
+  background: #f9fafb;
+  padding: 0.75rem;
+  border-radius: 4px;
+  border: 1px solid #e5e7eb;
+}
+
+.existing-vessel-details p {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  color: #374151;
+}
+
+.existing-vessel-details p:first-child {
+  margin-top: 0;
+}
+
+.existing-vessel-details p:last-child {
+  margin-bottom: 0;
+}
+
+/* Input states for validation */
+input.validating {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 1px #3b82f6;
+}
+
+input.validating:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Floating Validation Notification Styles */
+.floating-validation-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+  max-width: 400px;
+  animation: slideInFromRight 0.3s ease-out;
+}
+
+.notification-content {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-left: 4px solid;
+  overflow: hidden;
+}
+
+.notification-content.error {
+  border-left-color: #ef4444;
+}
+
+.notification-content.success {
+  border-left-color: #10b981;
+}
+
+.notification-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.notification-icon {
+  margin-right: 8px;
+  font-size: 16px;
+}
+
+.notification-content.error .notification-icon {
+  color: #ef4444;
+}
+
+.notification-content.success .notification-icon {
+  color: #10b981;
+}
+
+.notification-title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 14px;
+  color: #374151;
+}
+
+.notification-close {
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.notification-close:hover {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.notification-message {
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.notification-details {
+  padding: 0 16px 12px 16px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+
+.detail-item {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 4px 0;
+  line-height: 1.4;
+}
+
+.detail-item strong {
+  color: #374151;
+}
+
+.notification-actions {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.btn-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.access-request-modal {
+  max-width: 900px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.access-request-modal .modal-body {
+  padding: 0;
+}
+
+@keyframes slideInFromRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .floating-validation-notification {
+    top: 10px;
+    right: 10px;
+    left: 10px;
+    max-width: none;
+  }
+}
+
+/* Enhanced Officer Row Highlight Animations */
+.officer-highlight-animation {
+  animation: officerHighlightPulse 3s ease-in-out;
+}
+
+@keyframes officerHighlightPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(255, 193, 7, 0);
+  }
+  15% {
+    transform: scale(1.02);
+    box-shadow: 0 0 20px rgba(255, 193, 7, 0.6);
+  }
+  30% {
+    transform: scale(1.01);
+    box-shadow: 0 0 15px rgba(33, 150, 243, 0.4);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(33, 150, 243, 0);
+  }
+}
+
+/* Input Focus Animation */
+.input-focus-animation {
+  animation: inputFocusGlow 2s ease-in-out;
+}
+
+@keyframes inputFocusGlow {
+  0% {
+    box-shadow: 0 0 0 rgba(33, 150, 243, 0);
+    border-color: #e2e8f0;
+  }
+  25% {
+    box-shadow: 0 0 12px rgba(33, 150, 243, 0.8);
+    border-color: #2196f3;
+  }
+  50% {
+    box-shadow: 0 0 8px rgba(33, 150, 243, 0.6);
+    border-color: #1976d2;
+  }
+  100% {
+    box-shadow: 0 0 0 rgba(33, 150, 243, 0);
+    border-color: #e2e8f0;
+  }
+}
+
+/* Pulse Highlight Animation for Row */
+@keyframes pulseHighlight {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(255, 193, 7, 0);
+  }
+  25% {
+    transform: scale(1.01);
+    box-shadow: 0 0 15px rgba(255, 193, 7, 0.5);
+  }
+  50% {
+    transform: scale(1.02);
+    box-shadow: 0 0 20px rgba(33, 150, 243, 0.4);
+  }
+  75% {
+    transform: scale(1.01);
+    box-shadow: 0 0 10px rgba(33, 150, 243, 0.3);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(33, 150, 243, 0);
+  }
+}
+
+/* Enhanced Crew Row Styling */
+.crew-row {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+}
+
+.crew-row:hover {
+  background-color: rgba(59, 130, 246, 0.02);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Smooth transitions for all crew row elements */
+.crew-row input,
+.crew-row select,
+.crew-row button {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Enhanced focus states */
+.crew-row input:focus,
+.crew-row select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  transform: scale(1.01);
+}
+
+/* Smooth scroll behavior for the entire page */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Enhanced visual feedback for officer targeting */
+.crew-row.targeted-officer {
+  position: relative;
+  z-index: 10;
+}
+
+.crew-row.targeted-officer::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(45deg, #ffc107, #2196f3, #ffc107);
+  border-radius: 10px;
+  z-index: -1;
+  animation: borderGlow 2s ease-in-out;
+}
+
+@keyframes borderGlow {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+

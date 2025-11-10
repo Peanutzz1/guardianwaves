@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Functionality Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .file-input {
+            margin: 10px 0;
+        }
+        .results {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef5350;
+        }
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #4caf50;
+        }
+    </style>
+</head>
+<body>
+    <h1>OCR Functionality Test</h1>
+    <p>This page tests the OCR functionality for seafarer certificate scanning.</p>
+
+    <div class="test-section">
+        <h2>Test 1: OCR Service Test</h2>
+        <input type="file" id="ocrTestFile" accept=".pdf,.jpg,.jpeg,.png" class="file-input">
+        <button onclick="testOCR()">Test OCR Processing</button>
+        <div id="ocrResults" class="results" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Data Extraction Test</h2>
+        <textarea id="testText" placeholder="Paste OCR text here to test data extraction..." style="width: 100%; height: 100px;"></textarea>
+        <button onclick="testDataExtraction()">Test Data Extraction</button>
+        <div id="extractionResults" class="results" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Seafarer Certificate Pattern Test</h2>
+        <textarea id="seafarerText" placeholder="Paste seafarer certificate text here..." style="width: 100%; height: 100px;"></textarea>
+        <button onclick="testSeafarerExtraction()">Test Seafarer Extraction</button>
+        <div id="seafarerResults" class="results" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Import the OCR service (this would normally be done via modules)
+        // For testing, we'll simulate the OCR service functionality
+
+        async function testOCR() {
+            const fileInput = document.getElementById('ocrTestFile');
+            const resultsDiv = document.getElementById('ocrResults');
+            
+            if (!fileInput.files[0]) {
+                showResult(resultsDiv, 'Please select a file first.', 'error');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            showResult(resultsDiv, 'Processing OCR...', '');
+
+            try {
+                // Simulate OCR processing
+                const result = await simulateOCRProcessing(file);
+                showResult(resultsDiv, JSON.stringify(result, null, 2), 'success');
+            } catch (error) {
+                showResult(resultsDiv, `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function simulateOCRProcessing(file) {
+            // Simulate the OCR service behavior
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve({
+                        success: true,
+                        text: `Sample OCR text for ${file.name}:
+                        Name: JUAN DELA CRUZ
+                        Position: MASTER
+                        Expiry Date: 2025-12-31
+                        Certificate Number: SMC-123456`,
+                        method: 'tesseract',
+                        certificateDates: {
+                            dateIssued: '2020-01-15',
+                            expiryDate: '2025-12-31',
+                            certificateType: 'SEAFARER CERTIFICATE'
+                        }
+                    });
+                }, 2000);
+            });
+        }
+
+        function testDataExtraction() {
+            const text = document.getElementById('testText').value;
+            const resultsDiv = document.getElementById('extractionResults');
+            
+            if (!text.trim()) {
+                showResult(resultsDiv, 'Please enter some text to test extraction.', 'error');
+                return;
+            }
+
+            try {
+                // Simulate data extraction
+                const result = simulateDataExtraction(text);
+                showResult(resultsDiv, JSON.stringify(result, null, 2), 'success');
+            } catch (error) {
+                showResult(resultsDiv, `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function simulateDataExtraction(text) {
+            // Simulate the data extraction service
+            const crewData = [];
+            
+            // Simple pattern matching simulation
+            const nameMatch = text.match(/(?:name|full\s+name)[\s:]*([A-Z][A-Za-z\s,\.]+)/i);
+            const positionMatch = text.match(/(?:position|rank)[\s:]*([A-Z][A-Za-z\s&\-]+)/i);
+            const expiryMatch = text.match(/(?:expiry|expires|valid\s+until)[\s:]*(\d{1,2}[-\/\.]\d{1,2}[-\/\.]\d{2,4})/i);
+
+            if (nameMatch || positionMatch || expiryMatch) {
+                crewData.push({
+                    id: 'crew_1',
+                    name: nameMatch ? nameMatch[1].trim() : '',
+                    position: positionMatch ? positionMatch[1].trim().toUpperCase() : '',
+                    expiryDate: expiryMatch ? expiryMatch[1].trim() : ''
+                });
+            }
+
+            return {
+                success: true,
+                documentType: 'crew',
+                crewData: crewData,
+                rawText: text
+            };
+        }
+
+        function testSeafarerExtraction() {
+            const text = document.getElementById('seafarerText').value;
+            const resultsDiv = document.getElementById('seafarerResults');
+            
+            if (!text.trim()) {
+                showResult(resultsDiv, 'Please enter seafarer certificate text to test extraction.', 'error');
+                return;
+            }
+
+            try {
+                // Simulate seafarer certificate extraction
+                const result = simulateSeafarerExtraction(text);
+                showResult(resultsDiv, JSON.stringify(result, null, 2), 'success');
+            } catch (error) {
+                showResult(resultsDiv, `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function simulateSeafarerExtraction(text) {
+            // Enhanced patterns for seafarer certificates
+            const patterns = {
+                name: [
+                    /(?:name|full\s+name|officer\s+name|surname|given\s+name)[\s:]+([A-Z][A-Za-z\s,\.]+?)(?:\n|certificate|date|position|rank)/i,
+                    /(?:name)[\s:]+([A-Z][A-Za-z\s,\.]+)/i,
+                    /([A-Z][A-Z\s]+,\s*[A-Z][A-Za-z\s]+)/
+                ],
+                position: [
+                    /(?:position|rank|capacity|designation)[\s:]+([A-Z][A-Za-z\s&\-]+?)(?:\n|certificate|date|license)/i,
+                    /(?:MASTER|CHIEF\s+OFFICER|2ND\s+OFFICER|3RD\s+OFFICER|CHIEF\s+ENGINEER|2ND\s+MARINE\s+ENGINEER|3RD\s+MARINE\s+ENGINEER|4TH\s+MARINE\s+ENGINEER|ABLE\s+SEAMAN|OILER|BOSUN|ORDINARY\s+SEAMAN|RADIO\s+OPERATOR|CRANE\s+OPERATOR|DECK\s+CADET|ENGINE\s+CADET|APPRENTICE\s+MATE|CHIEF\s+COOK)/i
+                ],
+                expiryDate: [
+                    /(?:expiry|expires|valid\s+until|validity)[\s:]*(\d{1,2}[-\/\.]\d{1,2}[-\/\.]\d{2,4})/i,
+                    /(?:valid\s+until)[\s:]*(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/i,
+                    /(?:expiry\s+date|date\s+of\s+expiry)[\s:]*(\d{1,2}[-\/\.]\d{1,2}[-\/\.]\d{2,4})/i
+                ]
+            };
+
+            const extracted = {
+                name: '',
+                position: '',
+                dateExpiry: ''
+            };
+
+            // Extract name
+            for (const pattern of patterns.name) {
+                const match = text.match(pattern);
+                if (match) {
+                    extracted.name = match[1].trim().replace(/\s+/g, ' ');
+                    break;
+                }
+            }
+
+            // Extract position
+            for (const pattern of patterns.position) {
+                const match = text.match(pattern);
+                if (match) {
+                    extracted.position = match[1] ? match[1].trim().toUpperCase() : match[0].trim().toUpperCase();
+                    break;
+                }
+            }
+
+            // Extract expiry date
+            for (const pattern of patterns.expiryDate) {
+                const match = text.match(pattern);
+                if (match) {
+                    extracted.dateExpiry = match[1].trim();
+                    break;
+                }
+            }
+
+            return extracted;
+        }
+
+        function showResult(element, text, type) {
+            element.style.display = 'block';
+            element.textContent = text;
+            element.className = `results ${type}`;
+        }
+
+        // Add some sample text for testing
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('testText').value = `Sample OCR text:
+            Name: JUAN DELA CRUZ
+            Position: MASTER
+            Expiry Date: 31/12/2025
+            Certificate Number: SMC-123456`;
+            
+            document.getElementById('seafarerText').value = `REPUBLIC OF THE PHILIPPINES
+            SEAFARER'S IDENTIFICATION AND RECORD BOOK
+            MARIA CRISTINA C. CANDOLEA
+            DATE OF BIRTH: August 29, 1985
+            VALID UNTIL: Feb 6, 2028
+            ID: 0039-85-2018-002609`;
+        });
+    </script>
+</body>
+</html>

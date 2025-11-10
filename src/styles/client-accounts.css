@@ -1,0 +1,719 @@
+/* Client Accounts Styles */
+.client-accounts-container {
+  padding: 2rem;
+  background-color: var(--background-light);
+  min-height: 100vh;
+}
+
+/* Page Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.header-content h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.5px;
+}
+
+.header-content p {
+  color: var(--text-muted);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.header-actions .btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  transition: var(--transition-all);
+}
+
+.btn-primary {
+  background: var(--primary-color);
+  color: white;
+  border: none;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Filters Section */
+.filters-section {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  align-items: center;
+}
+
+.search-filter {
+  flex: 1;
+  max-width: 400px;
+}
+
+.search-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input i {
+  position: absolute;
+  left: 1rem;
+  color: var(--text-muted);
+  z-index: 1;
+}
+
+.search-input input {
+  width: 100%;
+  padding: 0.75rem 1rem 0.75rem 2.5rem;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-dark);
+  transition: var(--transition-all);
+  background: white;
+}
+
+.search-input input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.search-input input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.status-filter {
+  min-width: 150px;
+}
+
+.status-select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  background: white;
+  cursor: pointer;
+  transition: var(--transition-all);
+}
+
+.status-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+/* Table Container */
+.clients-table-container {
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.table-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--background-light);
+}
+
+.table-header h3 {
+  margin: 0;
+  color: var(--text-dark);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.clients-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.clients-table th {
+  background: var(--background-light);
+  padding: 1rem;
+  text-align: left;
+  font-weight: 700;
+  color: var(--text-dark);
+  border-bottom: 2px solid var(--border-color);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.clients-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+  text-align: left;
+}
+
+.clients-table tbody tr:hover {
+  background: var(--background-light);
+}
+
+/* Table Cell Content Alignment */
+.clients-table td {
+  font-weight: 500;
+  color: var(--text-dark);
+  line-height: 1.4;
+}
+
+.clients-table td:first-child {
+  font-weight: 600;
+}
+
+/* Specific column alignments */
+.clients-table td:nth-child(5) {
+  text-align: center; /* Account Status column */
+}
+
+.clients-table td:nth-child(6) {
+  text-align: left; /* Created Date column */
+}
+
+/* Vessel Name column styling */
+.clients-table td:nth-child(4) {
+  max-width: 200px;
+  word-wrap: break-word;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.clients-table td:nth-child(4):not(:contains('N/A')) {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.clients-table td:last-child {
+  text-align: left; /* Actions column */
+}
+
+/* Client Info */
+.client-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.client-info strong {
+  color: var(--text-dark);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.client-role {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  background: var(--background-light);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+}
+
+/* Status Badges - Enhanced Design for Better Visibility */
+.status-badge {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  text-align: center;
+  min-width: 90px;
+  border: 2px solid transparent;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transition: var(--transition-all);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.status-active {
+  background: linear-gradient(135deg, var(--success-color), #0A8F4F);
+  color: white;
+  border-color: var(--success-dark);
+  box-shadow: 0 2px 4px rgba(10, 143, 79, 0.3);
+  font-weight: 700;
+}
+
+.status-active:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(10, 143, 79, 0.3);
+}
+
+.status-inactive {
+  background: linear-gradient(135deg, var(--warning-color), #E6A01A);
+  color: white;
+  border-color: var(--warning-dark);
+  box-shadow: 0 2px 4px rgba(230, 160, 26, 0.3);
+  font-weight: 700;
+}
+
+.status-inactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(230, 160, 26, 0.4);
+}
+
+.status-suspended {
+  background: linear-gradient(135deg, var(--error-color), #B83939);
+  color: white;
+  border-color: var(--danger-dark);
+  box-shadow: 0 2px 4px rgba(184, 57, 57, 0.3);
+  font-weight: 700;
+}
+
+.status-suspended:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(184, 57, 57, 0.3);
+}
+
+/* Role Badge - Improved Design */
+.role-badge {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  background: linear-gradient(135deg, var(--primary-light), #CCE7FF);
+  color: var(--primary-dark);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  border: 1px solid var(--primary-dark);
+  box-shadow: 0 1px 3px rgba(10, 38, 71, 0.2);
+  transition: var(--transition-all);
+}
+
+.role-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(10, 38, 71, 0.3);
+}
+
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: 500;
+  transition: var(--transition-all);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sm {
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  min-width: 2rem;
+  height: 2rem;
+}
+
+/* Improved Action Button Styles with Better Visibility */
+.btn-info {
+  background: var(--info-light);
+  color: var(--info-dark);
+  border: 1px solid var(--info-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-info:hover {
+  background: var(--info-dark);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(30, 90, 138, 0.3);
+}
+
+.btn-warning {
+  background: var(--warning-light);
+  color: var(--warning-dark);
+  border: 1px solid var(--warning-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-warning:hover {
+  background: var(--warning-dark);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(230, 160, 26, 0.3);
+}
+
+.btn-success {
+  background: var(--success-light);
+  color: var(--success-dark);
+  border: 1px solid var(--success-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-success:hover {
+  background: var(--success-dark);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(10, 143, 79, 0.3);
+}
+
+.btn-secondary {
+  background: var(--secondary-light);
+  color: var(--secondary-dark);
+  border: 1px solid var(--secondary-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-secondary:hover {
+  background: var(--secondary-dark);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(30, 90, 138, 0.3);
+}
+
+.btn-danger {
+  background: var(--danger-light);
+  color: var(--danger-dark);
+  border: 1px solid var(--danger-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-danger:hover {
+  background: var(--danger-dark);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(184, 57, 57, 0.3);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* No Data State */
+.no-data {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-muted);
+}
+
+.no-data i {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.no-data p {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+/* Loading State */
+.loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  color: var(--text-muted);
+}
+
+.loading-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--border-light);
+  border-top: 3px solid var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+/* Client Accounts Modal - More Specific Selector */
+.client-accounts-container .modal-content {
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  max-width: 600px !important;
+  width: 90% !important;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: var(--text-dark);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  transition: var(--transition-all);
+}
+
+.modal-close:hover {
+  background: var(--background-light);
+  color: var(--text-dark);
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  padding: 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Form Styles */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  transition: var(--transition-all);
+  background: white;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+/* Create Client Modal Specific Styles */
+.client-accounts-container .modal-content .form-group {
+  margin-bottom: 1rem;
+}
+
+.client-accounts-container .modal-content .form-group:last-of-type {
+  margin-bottom: 0;
+}
+
+.client-accounts-container .modal-content .form-group input,
+.client-accounts-container .modal-content .form-group select {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  max-width: 100%;
+}
+
+.client-accounts-container .modal-content .form-group label {
+  font-size: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Compact modal body */
+.client-accounts-container .modal-content .modal-body {
+  padding: 1.5rem;
+}
+
+/* Compact modal header */
+.client-accounts-container .modal-content .modal-header {
+  padding: 1rem 1.5rem 0.5rem 1.5rem;
+}
+
+.client-accounts-container .modal-content .modal-header h3 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+/* Compact modal footer */
+.client-accounts-container .modal-content .modal-footer {
+  padding: 1rem 1.5rem 1.5rem 1.5rem;
+  gap: 0.75rem;
+}
+
+.client-accounts-container .modal-content .modal-footer .btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Form Layout Improvements */
+.client-accounts-container .modal-content form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.client-accounts-container .modal-content .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* Account Details Grid */
+.account-details-grid {
+  display: grid;
+  gap: 2rem;
+}
+
+.detail-group {
+  background: var(--background-light);
+  padding: 1.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+}
+
+.detail-group label {
+  display: block;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  font-size: 1.125rem;
+}
+
+.detail-content p {
+  margin: 0 0 0.75rem 0;
+  color: var(--text-muted);
+}
+
+.detail-content p:last-child {
+  margin-bottom: 0;
+}
+
+.detail-content strong {
+  color: var(--text-dark);
+  font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .client-accounts-container {
+    padding: 1rem;
+  }
+  
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  
+  .filters-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .search-filter {
+    max-width: none;
+  }
+  
+  .action-buttons {
+    flex-wrap: wrap;
+  }
+  
+  .client-accounts-container .modal-content {
+    margin: 0.5rem;
+    max-height: calc(100vh - 1rem);
+    max-width: 95% !important;
+  }
+  
+  .account-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .clients-table {
+    font-size: 0.875rem;
+  }
+  
+  .clients-table th,
+  .clients-table td {
+    padding: 0.75rem 0.5rem;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}

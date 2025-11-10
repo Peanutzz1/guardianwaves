@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "guardianwaves-68df1"
+  },
+  "targets": {
+    "guardianwaves-68df1": {
+      "hosting": {
+        "production": [
+          "guardianwaves-68df1"
+        ],
+        "staging": [
+          "guardianwaves-staging"
+        ]
+      }
+    }
+  }
+}

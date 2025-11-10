@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Debug Tool - Seafarer Certificate Validation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: #f8f9fa;
+        }
+        .upload-area.dragover {
+            border-color: #2980b9;
+            background-color: #e3f2fd;
+        }
+        input[type="file"] {
+            margin: 20px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 100%;
+            max-width: 400px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        .success {
+            background-color: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        .debug-info {
+            background-color: #e2e3e5;
+            border-left-color: #6c757d;
+            color: #495057;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .pattern-check {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .pattern-check.match {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+        .pattern-check.no-match {
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+        .image-preview {
+            max-width: 300px;
+            max-height: 200px;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 OCR Debug Tool - Seafarer Certificate Validation</h1>
+        
+        <div class="upload-area" id="uploadArea">
+            <h3>📁 Upload Seafarer Certificate</h3>
+            <p>Drag and drop your SIRB image here, or click to select</p>
+            <input type="file" id="fileInput" accept="image/*,.pdf" />
+            <br>
+            <button id="processBtn" disabled>🔍 Process Document</button>
+            <button id="clearBtn">🗑️ Clear Results</button>
+        </div>
+
+        <div id="imagePreview"></div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // Mock OCR service for testing
+        class MockOCRService {
+            async processDocument(file) {
+                // Simulate OCR processing
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        // Mock extracted text based on your SIRB image
+                        const mockText = `
+REPUBLIC OF THE PHILIPPINES
+DEPARTMENT OF TRANSPORTATION AND COMMUNICATIONS
+MARITIME INDUSTRY AUTHORITY
+
+This Seafarer's Identification and Record Book is issued for the purpose of providing the holder, whose signature appears below, with identity papers for travel to or from an assigned vessel, and of providing a record of the holder's sea service.
+
+This is issued pursuant to Section 14, para. (k) of EO 125 and Section 12, para. (j) of EO 125-A and conforms with the provisions of ILO Convention No. 108, the Seafarer's National Identity Documents Convention, 1958.
+
+This book contains thirty two (32) numbered pages, exclusive of covers.
+
+Bearer's Signature: [Signature]
+
+To verify, please log on to www.marina.gov.ph
+
+REPUBLIC OF THE PHILIPPINES
+
+NAME: EFREN C. RAMOS
+DATE OF BIRTH: March 07, 1973
+PLACE OF BIRTH: ARGAO, CEBU
+HEIGHT (CM): 165.10
+WEIGHT (KG): 65.00
+EYES: BLACK
+HAIR: BLACK
+SEX: M
+DISTINGUISHING MARKS: NONE
+DATE OF ISSUE: Oct 2, 2017
+PLACE OF ISSUE: CEBU
+VALID UNTIL: Sep 30, 2027
+
+MARCIAL QUIRICO C. AMARO III, PhD
+Administrator, Maritime Industry Authority
+
+0022-73-2017-016273
+C1219047
+1219047
+C1135052
+                        `;
+                        
+                        resolve({
+                            success: true,
+                            text: mockText.trim(),
+                            method: 'mock'
+                        });
+                    }, 1000);
+                });
+            }
+        }
+
+        // Validation patterns
+        const patterns = {
+            seafarerIdentification: /seafarer.*identification.*record.*book|seafarer.*identification|seafarer.*record.*book|sirb|seafarer.*id/i,
+            republicOfPhilippines: /republic.*of.*the.*philippines|republic.*philippines/i,
+            maritimeIndustryAuthority: /maritime.*industry.*authority|marina|maritime.*authority/i,
+            departmentOfTransportation: /department.*of.*transportation.*communications|department.*of.*transportation|dotc|dotr|transportation.*communications/i,
+        };
+
+        const fileInput = document.getElementById('fileInput');
+        const processBtn = document.getElementById('processBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const uploadArea = document.getElementById('uploadArea');
+        const imagePreview = document.getElementById('imagePreview');
+        const results = document.getElementById('results');
+
+        let selectedFile = null;
+        const ocrService = new MockOCRService();
+
+        // File input handling
+        fileInput.addEventListener('change', (e) => {
+            selectedFile = e.target.files[0];
+            if (selectedFile) {
+                processBtn.disabled = false;
+                showImagePreview(selectedFile);
+            }
+        });
+
+        // Drag and drop handling
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                selectedFile = files[0];
+                fileInput.files = files;
+                processBtn.disabled = false;
+                showImagePreview(selectedFile);
+            }
+        });
+
+        // Process button
+        processBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            processBtn.disabled = true;
+            processBtn.textContent = '🔄 Processing...';
+            
+            try {
+                const result = await ocrService.processDocument(selectedFile);
+                displayResults(result);
+            } catch (error) {
+                displayError(error);
+            } finally {
+                processBtn.disabled = false;
+                processBtn.textContent = '🔍 Process Document';
+            }
+        });
+
+        // Clear button
+        clearBtn.addEventListener('click', () => {
+            results.innerHTML = '';
+            imagePreview.innerHTML = '';
+            fileInput.value = '';
+            selectedFile = null;
+            processBtn.disabled = true;
+        });
+
+        function showImagePreview(file) {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.innerHTML = `
+                        <h3>📷 Image Preview</h3>
+                        <img src="${e.target.result}" class="image-preview" alt="Preview">
+                        <p><strong>File:</strong> ${file.name}</p>
+                        <p><strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                        <p><strong>Type:</strong> ${file.type}</p>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function displayResults(ocrResult) {
+            if (!ocrResult.success) {
+                displayError(new Error(ocrResult.error || 'OCR processing failed'));
+                return;
+            }
+
+            const text = ocrResult.text;
+            const patternResults = {};
+
+            // Check each pattern
+            Object.keys(patterns).forEach(patternName => {
+                const pattern = patterns[patternName];
+                const match = text.match(pattern);
+                patternResults[patternName] = {
+                    found: !!match,
+                    match: match ? match[0] : null,
+                    pattern: pattern.toString()
+                };
+            });
+
+            // Determine overall validation
+            const hasCoreIdentifiers = (
+                patternResults.seafarerIdentification.found &&
+                patternResults.republicOfPhilippines.found &&
+                patternResults.maritimeIndustryAuthority.found
+            );
+
+            const partialScore = (
+                (patternResults.seafarerIdentification.found ? 1 : 0) +
+                (patternResults.republicOfPhilippines.found ? 1 : 0) +
+                (patternResults.maritimeIndustryAuthority.found ? 1 : 0)
+            );
+
+            let resultClass = 'error';
+            let resultTitle = '❌ Validation Failed';
+            let resultMessage = 'Document does not appear to be a valid MARINA Seafarer Certificate';
+
+            if (hasCoreIdentifiers) {
+                resultClass = 'success';
+                resultTitle = '✅ Validation Passed';
+                resultMessage = 'Document appears to be a valid MARINA Seafarer Certificate';
+            } else if (partialScore >= 2) {
+                resultClass = 'warning';
+                resultTitle = '⚠️ Partial Match';
+                resultMessage = 'Document has some MARINA identifiers but may have OCR issues';
+            }
+
+            results.innerHTML = `
+                <div class="results ${resultClass}">
+                    <h2>${resultTitle}</h2>
+                    <p>${resultMessage}</p>
+                    
+                    <h3>📋 Pattern Matching Results</h3>
+                    ${Object.keys(patternResults).map(patternName => {
+                        const result = patternResults[patternName];
+                        return `
+                            <div class="pattern-check ${result.found ? 'match' : 'no-match'}">
+                                <strong>${patternName}:</strong> 
+                                ${result.found ? '✅ FOUND' : '❌ NOT FOUND'}
+                                ${result.match ? ` - "${result.match}"` : ''}
+                                <br><small>Pattern: ${result.pattern}</small>
+                            </div>
+                        `;
+                    }).join('')}
+                    
+                    <h3>📊 Validation Summary</h3>
+                    <p><strong>Core Identifiers Found:</strong> ${partialScore}/3</p>
+                    <p><strong>Has All Required:</strong> ${hasCoreIdentifiers ? 'Yes' : 'No'}</p>
+                    <p><strong>Department of Transportation:</strong> ${patternResults.departmentOfTransportation.found ? 'Yes' : 'No'}</p>
+                    
+                    <h3>📝 Extracted Text (First 500 characters)</h3>
+                    <div class="debug-info">${text.substring(0, 500)}...</div>
+                    
+                    <h3>🔧 Debug Information</h3>
+                    <div class="debug-info">
+File: ${selectedFile.name}
+Size: ${selectedFile.size} bytes
+Type: ${selectedFile.type}
+OCR Method: ${ocrResult.method}
+Text Length: ${text.length} characters
+Processing Time: ~1 second (mock)
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayError(error) {
+            results.innerHTML = `
+                <div class="results error">
+                    <h2>❌ Processing Error</h2>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p>Please try uploading a different file or check the console for more details.</p>
+                </div>
+            `;
+        }
+
+        // Initialize
+        console.log('🔍 OCR Debug Tool initialized');
+        console.log('📋 Validation patterns loaded:', Object.keys(patterns));
+    </script>
+</body>
+</html>

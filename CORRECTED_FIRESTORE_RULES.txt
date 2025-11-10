@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // Helper function to check if user is admin
+    // ============================================
+    function isAdmin() {
+      return request.auth != null && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // ============================================
+    // USERS COLLECTION
+    // ============================================
+    match /users/{userId} {
+      // Users can read/write their own data
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Admins can access all users
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // CLIENT COLLECTION
+    // ============================================
+    match /client/{clientId} {
+      // Allow all access for custom auth (as you had)
+      allow read, write: if request.auth != null;
+      // Admins can access all clients
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // VESSELS COLLECTION
+    // ============================================
+    match /vessels/{vesselId} {
+      // Users can access their own vessels
+      allow read, write: if request.auth != null && 
+        (resource == null || resource.data.userId == request.auth.uid);
+      
+      // Admins can access all vessels
+      allow read, write: if isAdmin();
+      
+      // Vessel certificates subcollection
+      match /certificates/{certificateId} {
+        allow read, write: if request.auth != null && 
+          get(/databases/$(database)/documents/vessels/$(vesselId)).data.userId == request.auth.uid;
+        
+        allow read, write: if isAdmin();
+      }
+    }
+    
+    // ============================================
+    // CERTIFICATES COLLECTION (root level)
+    // ============================================
+    match /certificates/{certificateId} {
+      // Users can access their own certificates
+      allow read, write: if request.auth != null && 
+        (resource == null || resource.data.userId == request.auth.uid);
+      
+      // Admins can access all certificates
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================
+    // NOTIFICATIONS COLLECTION ⭐ FIXED FOR DOCUMENT NOTIFICATIONS
+    // ============================================
+    match /notifications/{notificationId} {
+      // Users can READ their own notifications
+      allow read: if request.auth != null && 
+                     (resource == null || request.auth.uid == resource.data.userId);
+      
+      // Admins can CREATE notifications for any user
+      allow create: if request.auth != null && isAdmin();
+      
+      // System/backend can also create notifications (if you need server-side creation)
+      allow create: if request.auth != null;
+      
+      // Users can UPDATE only to mark as read
+      allow update: if request.auth != null && 
+                       request.auth.uid == resource.data.userId &&
+                       request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['isRead', 'readAt', 'updatedAt']);
+      
+      // Admins can update and delete any notification
+      allow update, delete: if isAdmin();
+    }
+    
+    // ============================================
+    // LOGGING COLLECTIONS
+    // ============================================
+    match /admin_logs/{logId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /system_logs/{logId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /auth_logs/{logId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /certificate_logs/{logId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /file_logs/{logId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+

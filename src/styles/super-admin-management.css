@@ -1,0 +1,71 @@
+.form-info {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.form-info p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Super Admin specific styles */
+.super-admin-card .admin-avatar {
+  background: #818cf8;
+  color: white;
+}
+
+.super-admin-card .admin-details h3 {
+  color: #1e293b;
+}
+
+.super-admin-badge {
+  background-color: #818cf8;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 8px;
+}
+
+/* Override permission badges for super admin */
+.super-admin-card .permission-badge.granted {
+  background-color: #818cf8;
+  color: white;
+}
+
+/* Prevent status changes for current user */
+.super-admin-card.current-user {
+  border: 1px solid #818cf8;
+}
+
+.super-admin-card.current-user::after {
+  content: '(Current User)';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Modal warning for super admin creation */
+.super-admin-warning {
+  background-color: #fef3c7;
+  border: 1px solid #fbbf24;
+  color: #92400e;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.super-admin-warning i {
+  color: #f59e0b;
+  margin-right: 8px;
+}

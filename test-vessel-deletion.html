@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian Waves - Vessel Deletion Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .warning h3 {
+            color: #856404;
+            margin-top: 0;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .stat-label {
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .action-btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        .btn-info:hover {
+            background: #138496;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+        .vessel-list {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .vessel-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .vessel-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .vessel-status {
+            color: #6c757d;
+            font-size: 12px;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚢 Guardian Waves - Vessel Deletion Tool</h1>
+        
+        <div class="warning">
+            <h3>⚠️ WARNING</h3>
+            <p><strong>This tool can permanently delete vessel data from your database!</strong></p>
+            <p>Make sure you have a backup before proceeding. All deletions are irreversible.</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="total-count">-</div>
+                <div class="stat-label">Total Vessels</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="pending-count">-</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="approved-count">-</div>
+                <div class="stat-label">Approved</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="declined-count">-</div>
+                <div class="stat-label">Declined</div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="action-btn btn-info" onclick="refreshStats()">📊 Refresh Statistics</button>
+            <button class="action-btn btn-secondary" onclick="showAllVessels()">👁️ Show All Vessels</button>
+            <button class="action-btn btn-warning" onclick="deletePending()">🗑️ Delete Pending</button>
+            <button class="action-btn btn-warning" onclick="deleteDeclined()">🗑️ Delete Declined</button>
+            <button class="action-btn btn-danger" onclick="deleteAll()">💥 Delete ALL</button>
+        </div>
+
+        <div id="vessel-list" class="vessel-list" style="display: none;">
+            <h3>Vessel Details</h3>
+            <div id="vessel-details"></div>
+        </div>
+
+        <h3>📝 Operation Log</h3>
+        <div id="log" class="log"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getFirestore, collection, getDocs, doc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        // Your Firebase config (replace with your actual config)
+        const firebaseConfig = {
+            // Add your Firebase config here
+            // This should match your firebase.js file
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Global variables
+        let currentVessels = [];
+        let currentStats = {};
+
+        // Utility functions
+        function log(message) {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.textContent += `[${timestamp}] ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+
+        function showLoading() {
+            log('⏳ Loading...');
+        }
+
+        function hideLoading() {
+            // Loading state is handled by individual functions
+        }
+
+        // Fetch all vessels
+        async function fetchAllVessels() {
+            try {
+                showLoading();
+                const vesselsRef = collection(db, 'vessels');
+                const snapshot = await getDocs(vesselsRef);
+                currentVessels = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+                
+                log(`✅ Fetched ${currentVessels.length} vessels`);
+                return currentVessels;
+            } catch (error) {
+                log(`❌ Error fetching vessels: ${error.message}`);
+                throw error;
+            }
+        }
+
+        // Fetch vessels by status
+        async function fetchVesselsByStatus(status) {
+            try {
+                showLoading();
+                const vesselsRef = collection(db, 'vessels');
+                const statusQuery = query(vesselsRef, where('submissionStatus', '==', status));
+                const snapshot = await getDocs(statusQuery);
+                const vessels = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+                
+                log(`✅ Fetched ${vessels.length} vessels with status: ${status}`);
+                return vessels;
+            } catch (error) {
+                log(`❌ Error fetching vessels with status ${status}: ${error.message}`);
+                throw error;
+            }
+        }
+
+        // Calculate statistics
+        function calculateStats(vessels) {
+            const stats = {
+                total: vessels.length,
+                pending: vessels.filter(v => v.submissionStatus === 'pending').length,
+                approved: vessels.filter(v => v.submissionStatus === 'approved').length,
+                declined: vessels.filter(v => v.submissionStatus === 'declined').length
+            };
+            
+            currentStats = stats;
+            
+            // Update UI
+            document.getElementById('total-count').textContent = stats.total;
+            document.getElementById('pending-count').textContent = stats.pending;
+            document.getElementById('approved-count').textContent = stats.approved;
+            document.getElementById('declined-count').textContent = stats.declined;
+            
+            log(`📊 Statistics updated: ${stats.total} total, ${stats.pending} pending, ${stats.approved} approved, ${stats.declined} declined`);
+        }
+
+        // Delete vessels by IDs
+        async function deleteVesselsByIds(vesselIds) {
+            if (!vesselIds || vesselIds.length === 0) {
+                log('⚠️ No vessel IDs provided');
+                return { success: true, deleted: 0 };
+            }
+
+            log(`🗑️ Deleting ${vesselIds.length} vessels...`);
+            
+            const deletePromises = vesselIds.map(id => 
+                deleteDoc(doc(db, 'vessels', id))
+            );
+
+            try {
+                await Promise.all(deletePromises);
+                log(`✅ Successfully deleted ${vesselIds.length} vessels`);
+                return { success: true, deleted: vesselIds.length };
+            } catch (error) {
+                log(`❌ Error deleting vessels: ${error.message}`);
+                throw error;
+            }
+        }
+
+        // Global functions for buttons
+        window.refreshStats = async function() {
+            try {
+                const vessels = await fetchAllVessels();
+                calculateStats(vessels);
+            } catch (error) {
+                log(`❌ Failed to refresh stats: ${error.message}`);
+            }
+        };
+
+        window.showAllVessels = async function() {
+            try {
+                const vessels = await fetchAllVessels();
+                displayVessels(vessels);
+            } catch (error) {
+                log(`❌ Failed to show vessels: ${error.message}`);
+            }
+        };
+
+        window.deletePending = async function() {
+            try {
+                const vessels = await fetchVesselsByStatus('pending');
+                
+                if (vessels.length === 0) {
+                    log('ℹ️ No pending vessels found to delete');
+                    return;
+                }
+
+                // Show confirmation
+                const vesselNames = vessels.map(v => v.vesselName || 'Unknown').join(', ');
+                const confirmed = confirm(`Are you sure you want to delete ${vessels.length} pending vessels?\n\nVessels: ${vesselNames}\n\nThis action cannot be undone!`);
+                
+                if (!confirmed) {
+                    log('❌ Deletion cancelled by user');
+                    return;
+                }
+
+                // Show vessel details before deletion
+                log(`\n📋 Pending vessels to be deleted:`);
+                vessels.forEach((vessel, index) => {
+                    log(`${index + 1}. ${vessel.vesselName || 'Unknown'} (${vessel.id})`);
+                });
+
+                const result = await deleteVesselsByIds(vessels.map(v => v.id));
+                
+                if (result.success) {
+                    log(`✅ Successfully deleted ${result.deleted} pending vessels`);
+                    // Refresh stats
+                    await refreshStats();
+                }
+            } catch (error) {
+                log(`❌ Failed to delete pending vessels: ${error.message}`);
+            }
+        };
+
+        window.deleteDeclined = async function() {
+            try {
+                const vessels = await fetchVesselsByStatus('declined');
+                
+                if (vessels.length === 0) {
+                    log('ℹ️ No declined vessels found to delete');
+                    return;
+                }
+
+                // Show confirmation
+                const vesselNames = vessels.map(v => v.vesselName || 'Unknown').join(', ');
+                const confirmed = confirm(`Are you sure you want to delete ${vessels.length} declined vessels?\n\nVessels: ${vesselNames}\n\nThis action cannot be undone!`);
+                
+                if (!confirmed) {
+                    log('❌ Deletion cancelled by user');
+                    return;
+                }
+
+                // Show vessel details before deletion
+                log(`\n📋 Declined vessels to be deleted:`);
+                vessels.forEach((vessel, index) => {
+                    log(`${index + 1}. ${vessel.vesselName || 'Unknown'} (${vessel.id})`);
+                });
+
+                const result = await deleteVesselsByIds(vessels.map(v => v.id));
+                
+                if (result.success) {
+                    log(`✅ Successfully deleted ${result.deleted} declined vessels`);
+                    // Refresh stats
+                    await refreshStats();
+                }
+            } catch (error) {
+                log(`❌ Failed to delete declined vessels: ${error.message}`);
+            }
+        };
+
+        window.deleteAll = async function() {
+            try {
+                const vessels = await fetchAllVessels();
+                
+                if (vessels.length === 0) {
+                    log('ℹ️ No vessels found to delete');
+                    return;
+                }
+
+                // Show confirmation with detailed warning
+                const confirmed = confirm(`⚠️ DANGER: Are you sure you want to delete ALL ${vessels.length} vessels?\n\nThis will permanently delete:\n- ${currentStats.pending} pending vessels\n- ${currentStats.approved} approved vessels\n- ${currentStats.declined} declined vessels\n\nTHIS ACTION CANNOT BE UNDONE!\n\nType "DELETE ALL" to confirm:`);
+                
+                if (!confirmed) {
+                    log('❌ Deletion cancelled by user');
+                    return;
+                }
+
+                // Double confirmation
+                const doubleConfirmed = confirm(`FINAL CONFIRMATION:\n\nYou are about to delete ALL ${vessels.length} vessels from your database.\n\nThis will completely empty your vessels collection.\n\nAre you absolutely sure?`);
+                
+                if (!doubleConfirmed) {
+                    log('❌ Deletion cancelled by user');
+                    return;
+                }
+
+                // Show vessel details before deletion
+                log(`\n📋 ALL vessels to be deleted:`);
+                vessels.forEach((vessel, index) => {
+                    log(`${index + 1}. ${vessel.vesselName || 'Unknown'} (${vessel.id}) - Status: ${vessel.submissionStatus || 'Unknown'}`);
+                });
+
+                const result = await deleteVesselsByIds(vessels.map(v => v.id));
+                
+                if (result.success) {
+                    log(`✅ Successfully deleted ALL ${result.deleted} vessels`);
+                    // Clear vessel list display
+                    document.getElementById('vessel-list').style.display = 'none';
+                    // Refresh stats
+                    await refreshStats();
+                }
+            } catch (error) {
+                log(`❌ Failed to delete all vessels: ${error.message}`);
+            }
+        };
+
+        // Display vessels in the UI
+        function displayVessels(vessels) {
+            const vesselList = document.getElementById('vessel-list');
+            const vesselDetails = document.getElementById('vessel-details');
+            
+            if (vessels.length === 0) {
+                vesselDetails.innerHTML = '<p>No vessels found.</p>';
+            } else {
+                vesselDetails.innerHTML = vessels.map((vessel, index) => `
+                    <div class="vessel-item">
+                        <div class="vessel-name">${index + 1}. ${vessel.vesselName || 'Unknown Vessel'}</div>
+                        <div class="vessel-status">
+                            ID: ${vessel.id} | 
+                            Status: ${vessel.submissionStatus || 'Unknown'} | 
+                            IMO: ${vessel.imoNumber || 'N/A'} | 
+                            Owner: ${vessel.companyOwner || 'N/A'}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            vesselList.style.display = 'block';
+            log(`👁️ Displaying ${vessels.length} vessels`);
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', async function() {
+            log('🚀 Guardian Waves Vessel Deletion Tool initialized');
+            log('📊 Loading initial statistics...');
+            await refreshStats();
+        });
+    </script>
+</body>
+</html>

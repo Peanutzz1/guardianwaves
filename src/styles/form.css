@@ -1,0 +1,240 @@
+/* Main Container */
+.vessel-form-container {
+  max-width: 1300px;
+  margin: 2rem auto;
+  padding: 2.5rem;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Form Header */
+.vessel-form-header h2 {
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 3rem;
+}
+
+/* Progress Bar */
+.progress-bar {
+  margin-bottom: 4rem;
+  padding: 0 2rem;
+}
+
+.progress-bar-steps {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6rem;
+  position: relative;
+}
+
+.progress-bar-steps::before {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  left: 15%;
+  right: 15%;
+  height: 3px;
+  background: #e5e7eb;
+  z-index: 0;
+}
+
+.step-number {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1.125rem;
+  position: relative;
+  z-index: 1;
+  border: 2px solid #e5e7eb;
+  transition: all 0.3s ease;
+  text-align: center;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.step-number.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+}
+
+.step-label {
+  font-size: 1rem;
+  color: #6b7280;
+  font-weight: 500;
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.step-label.active {
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+/* Form Section */
+.form-section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 3rem;
+  background: #f8fafc;
+  border-radius: 16px;
+}
+
+.form-section-title {
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 3.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Form Grid Layout */
+.general-particulars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4rem 3rem;
+  margin: 0 auto;
+}
+
+/* Form Field */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.form-field label {
+  color: #4b5563;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.form-field input {
+  width: 100%;
+  height: 45px;
+  padding: 0.75rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 1rem;
+  text-align: center;
+  background: #ffffff;
+  transition: all 0.2s ease;
+  color: #1f2937;
+}
+
+/* Numeric input styles */
+.numeric-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.numeric-input::-webkit-outer-spin-button,
+.numeric-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Prevent text selection in numeric inputs */
+.numeric-input {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.form-field input:hover {
+  border-color: #cbd5e1;
+}
+
+.form-field input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-field input:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+/* Last Row Fields */
+.general-particulars-grid > div:nth-last-child(-n+2) {
+  grid-column: span 1;
+}
+
+.general-particulars-grid > div:nth-last-child(2) {
+  grid-column: 1 / 2;
+  justify-self: end;
+}
+
+.general-particulars-grid > div:nth-last-child(1) {
+  grid-column: 2 / 3;
+  justify-self: start;
+}
+
+/* Error Messages */
+.error-text {
+  color: #ef4444;
+  font-size: 0.875rem;
+  text-align: center;
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+/* Form Actions */
+.form-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3rem;
+  padding: 2rem 3rem 0;
+  border-top: 2px solid #e5e7eb;
+}
+
+.form-actions button {
+  min-width: 180px;
+  padding: 0.875rem 2rem;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.back-btn {
+  background: #f8fafc;
+  color: #4b5563;
+  border: 2px solid #e2e8f0;
+}
+
+.back-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.next-btn {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+}
+
+.next-btn:hover {
+  background: #2563eb;
+  box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);
+}

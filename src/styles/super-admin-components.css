@@ -1,0 +1,1108 @@
+/* Super Admin Components Styles - Separate from other dashboards */
+
+.super-admin-components .loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  color: #6b7280;
+}
+
+.super-admin-components .loading::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border: 2px solid #e5e7eb;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-right: 0.5rem;
+}
+
+/* Admins Section */
+.super-admin-components .admins-section {
+  margin-bottom: 2rem;
+}
+
+.super-admin-components .admins-section h3 {
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Users Section */
+.super-admin-components .users-section {
+  margin-bottom: 2rem;
+}
+
+.super-admin-components .users-section h3 {
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Logs Section */
+.super-admin-components .logs-section {
+  margin-top: 2rem;
+}
+
+.super-admin-components .logs-section h3 {
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+/* Tables */
+.super-admin-components .admins-table, 
+.super-admin-components .users-table, 
+.super-admin-components .logs-table {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.super-admin-components .admins-table table, 
+.super-admin-components .users-table table, 
+.super-admin-components .logs-table table {
+  width: auto;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.super-admin-components .admins-table th, 
+.super-admin-components .users-table th, 
+.super-admin-components .logs-table th {
+  background: #f9fafb;
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.super-admin-components .admins-table td, 
+.super-admin-components .users-table td, 
+.super-admin-components .logs-table td {
+  padding: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  color: #374151;
+}
+
+.super-admin-components .admins-table tr:hover, 
+.super-admin-components .users-table tr:hover, 
+.super-admin-components .logs-table tr:hover {
+  background: #f9fafb;
+}
+
+.super-admin-components .status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: white;
+}
+
+.super-admin-components .status-badge.active {
+  background: #28a745;
+}
+
+.super-admin-components .status-badge.inactive {
+  background: #dc3545;
+}
+
+.super-admin-components .status-badge.suspended {
+  background: #ffc107;
+  color: #000;
+}
+
+.super-admin-components .verification-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.super-admin-components .verification-badge.verified {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.super-admin-components .verification-badge.unverified {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.super-admin-components .category-badge {
+  padding: 0.25rem 0.75rem;
+  background: #e0e7ff;
+  color: #3730a3;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.super-admin-components .severity-badge {
+  padding: 0.25rem 0.75rem;
+  color: white;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.super-admin-components .action-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Logs Table specific */
+.super-admin-components .logs-table .timestamp {
+  font-size: 0.875rem;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.super-admin-components .logs-table .action {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.super-admin-components .logs-table .action i {
+  margin-right: 0.5rem;
+  color: #6b7280;
+}
+
+.super-admin-components .logs-table .user {
+  min-width: 150px;
+}
+
+.super-admin-components .user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.super-admin-components .user-email {
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 0.875rem;
+}
+
+.super-admin-components .user-role {
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-transform: uppercase;
+}
+
+.super-admin-components .logs-table .description {
+  max-width: none;
+  word-wrap: break-word;
+  font-size: 0.875rem;
+  color: #374151;
+  line-height: 1.5;
+}
+
+.super-admin-components .logs-table .category {
+  text-align: center;
+}
+
+.super-admin-components .logs-table .severity {
+  text-align: center;
+}
+
+.super-admin-components .logs-table .details {
+  text-align: center;
+}
+
+.super-admin-components .no-details {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+/* Modals */
+.super-admin-components .modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.super-admin-components .modal {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.super-admin-components .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.super-admin-components .modal-header h3 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.super-admin-components .close-btn {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0.5rem;
+}
+
+.super-admin-components .modal form {
+  padding: 1.5rem;
+}
+
+.super-admin-components .form-group {
+  margin-bottom: 1.5rem;
+}
+
+.super-admin-components .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #374151;
+  font-weight: 600;
+}
+
+.super-admin-components .form-group input, 
+.super-admin-components .form-group select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.super-admin-components .form-group input:focus, 
+.super-admin-components .form-group select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.super-admin-components .form-group small {
+  display: block;
+  margin-top: 0.25rem;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.super-admin-components .checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.super-admin-components .checkbox-wrapper input[type="checkbox"] {
+  width: auto;
+}
+
+.super-admin-components .modal-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-top: 2rem;
+}
+
+/* Settings */
+.super-admin-components .settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.super-admin-components .settings-section {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+.super-admin-components .settings-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem 0;
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.super-admin-components .settings-section h3 i {
+  color: #6b7280;
+}
+
+.super-admin-components .settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.super-admin-components .setting-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.super-admin-components .setting-item label {
+  margin-bottom: 0.5rem;
+  color: #374151;
+  font-weight: 600;
+}
+
+.super-admin-components .setting-item input, 
+.super-admin-components .setting-item select {
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.super-admin-components .setting-item small {
+  margin-top: 0.25rem;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.super-admin-components .danger-zone {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.super-admin-components .danger-zone h3 {
+  color: #dc2626;
+}
+
+.super-admin-components .danger-zone h3 i {
+  color: #dc2626;
+}
+
+.super-admin-components .danger-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.super-admin-components .danger-warning {
+  display: block;
+  margin-top: 1rem;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* Filters */
+.super-admin-components .filters-section {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  transition: all 0.3s ease;
+}
+
+.super-admin-components .filters-section:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.super-admin-components .filters-section h3 {
+  margin: 0 0 1rem 0;
+  color: #1f2937;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.super-admin-components .filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Force horizontal layout on larger screens */
+@media (min-width: 768px) {
+  .super-admin-components .filters-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .super-admin-components .filters-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1400px) {
+  .super-admin-components .filters-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1920px) {
+  .super-admin-components .filters-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.super-admin-components .filter-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.super-admin-components .filter-item label {
+  margin-bottom: 0.5rem;
+  color: #374151;
+  font-weight: 600;
+  font-size: 0.875rem;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.super-admin-components .filter-item input, 
+.super-admin-components .filter-item select {
+  padding: 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.super-admin-components .filter-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+/* User Statistics */
+.super-admin-components .user-statistics {
+  margin-top: 2rem;
+}
+
+.super-admin-components .user-statistics h3 {
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.super-admin-components .user-statistics .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+}
+
+.super-admin-components .stat-item {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+}
+
+.super-admin-components .stat-label {
+  display: block;
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.super-admin-components .stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+/* No data states */
+.super-admin-components .no-users, 
+.super-admin-components .no-logs {
+  text-align: center;
+  padding: 3rem;
+  color: #6b7280;
+}
+
+.super-admin-components .no-users i, 
+.super-admin-components .no-logs i {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.super-admin-components .no-users p, 
+.super-admin-components .no-logs p {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+/* Enhanced Audit Logs Styles */
+
+/* Section Header */
+.super-admin-components .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.super-admin-components .header-title h2 {
+  margin: 0 0 0.5rem 0;
+  color: #1f2937;
+  font-size: 1.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.super-admin-components .header-title h2 i {
+  color: #3b82f6;
+}
+
+.super-admin-components .header-title .subtitle {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.super-admin-components .header-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Search Section */
+.super-admin-components .search-section {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.super-admin-components .search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.super-admin-components .search-box i {
+  color: #6b7280;
+  margin-right: 0.75rem;
+}
+
+.super-admin-components .search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 0.95rem;
+  color: #1f2937;
+}
+
+.super-admin-components .search-input::placeholder {
+  color: #9ca3af;
+}
+
+.super-admin-components .search-clear {
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.super-admin-components .search-clear:hover {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+.super-admin-components .search-results {
+  margin-top: 0.75rem;
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Filters Header */
+.super-admin-components .filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.super-admin-components .filters-header h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #1f2937;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.super-admin-components .filters-header h3 i {
+  color: #3b82f6;
+}
+
+.super-admin-components .filters-header h3 {
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.super-admin-components .filters-header h3:hover {
+  color: #2563eb;
+}
+
+.super-admin-components .btn-link {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.super-admin-components .btn-link:hover {
+  background: #eff6ff;
+}
+
+.super-admin-components .active-filters-badge {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Loading State */
+.super-admin-components .loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  color: #6b7280;
+}
+
+.super-admin-components .loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e5e7eb;
+  border-top: 4px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Logs Header */
+.super-admin-components .logs-header {
+  margin-bottom: 1.5rem;
+}
+
+.super-admin-components .logs-header h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #1f2937;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.super-admin-components .count-badge {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Logs Table Container */
+.super-admin-components .logs-table-container {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow-x: auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.super-admin-components .logs-table {
+  overflow-x: auto;
+}
+
+/* Table Headers */
+.super-admin-components .logs-table th {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  color: #475569;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  white-space: nowrap;
+}
+
+.super-admin-components .logs-table th i {
+  margin-right: 0.5rem;
+  color: #3b82f6;
+}
+
+/* Table Rows */
+.super-admin-components .logs-table .log-row {
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.super-admin-components .logs-table .log-row:hover {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, transparent 100%);
+}
+
+.super-admin-components .logs-table .log-row:last-child {
+  border-bottom: none;
+}
+
+.super-admin-components .logs-table td {
+  padding: 1.25rem;
+  vertical-align: top;
+}
+
+.super-admin-components .logs-table .col-description {
+  min-width: 350px;
+  max-width: none;
+}
+
+/* Timestamp */
+.super-admin-components .timestamp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.super-admin-components .timestamp-primary {
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 0.875rem;
+}
+
+.super-admin-components .timestamp-secondary {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+/* Action */
+.super-admin-components .action-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.super-admin-components .action-group i {
+  color: #3b82f6;
+  width: 16px;
+}
+
+.super-admin-components .action-group span {
+  font-weight: 500;
+  color: #1f2937;
+  font-size: 0.875rem;
+}
+
+/* Description */
+.super-admin-components .description-text {
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
+  word-wrap: break-word;
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Actions Column */
+.super-admin-components .actions {
+  text-align: center;
+}
+
+.super-admin-components .btn-icon {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+  font-size: 1rem;
+}
+
+.super-admin-components .btn-icon:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.super-admin-components .no-details {
+  color: #d1d5db;
+  font-size: 1rem;
+}
+
+/* Enhanced No Logs State */
+.super-admin-components .no-logs {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: white;
+  border-radius: 12px;
+  border: 2px dashed #e5e7eb;
+}
+
+.super-admin-components .no-logs-icon {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem;
+}
+
+.super-admin-components .no-logs-icon i {
+  font-size: 2rem;
+  color: #3b82f6;
+}
+
+.super-admin-components .no-logs h4 {
+  margin: 0 0 0.5rem 0;
+  color: #1f2937;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.super-admin-components .no-logs p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.95rem;
+}
+
+/* Modal Enhancements */
+.super-admin-components .modal-large {
+  max-width: 900px;
+}
+
+.super-admin-components .modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.super-admin-components .log-details .detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.super-admin-components .log-details .detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.super-admin-components .log-details .detail-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.super-admin-components .log-details .detail-item label {
+  font-weight: 600;
+  color: #6b7280;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.super-admin-components .log-details .detail-item label i {
+  color: #3b82f6;
+}
+
+.super-admin-components .log-details .detail-item > div {
+  color: #1f2937;
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
+.super-admin-components .metadata-view {
+  background: #1f2937;
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+  max-height: 300px;
+}
+
+.super-admin-components .metadata-view pre {
+  margin: 0;
+  color: #10b981;
+  font-size: 0.875rem;
+  font-family: 'Courier New', monospace;
+}
+
+.super-admin-components .modal-footer {
+  padding: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+/* Button Styles */
+.super-admin-components .btn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.super-admin-components .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.super-admin-components .btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.super-admin-components .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.super-admin-components .btn-secondary {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+.super-admin-components .btn-secondary:hover {
+  background: #e5e7eb;
+}
+
+.super-admin-components .btn-ghost {
+  background: transparent;
+  color: #6b7280;
+  border: 1px solid #e5e7eb;
+}
+
+.super-admin-components .btn-ghost:hover {
+  background: #f9fafb;
+  color: #1f2937;
+  border-color: #d1d5db;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .super-admin-dashboard .dashboard-container {
+    grid-template-columns: 1fr;
+  }
+  
+  .super-admin-dashboard .sidebar {
+    display: none;
+  }
+  
+  .super-admin-dashboard .main-content {
+    padding: 1rem;
+  }
+  
+  .super-admin-dashboard .content-body {
+    padding: 1rem;
+  }
+  
+  .super-admin-components .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .super-admin-components .breakdown-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .super-admin-components .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .super-admin-components .filters-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .super-admin-components .header-actions {
+    flex-direction: column;
+    width: 100%;
+    margin-top: 1rem;
+  }
+  
+  .super-admin-components .header-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .super-admin-components .danger-actions {
+    flex-direction: column;
+  }
+  
+  .super-admin-components .section-header {
+    flex-direction: column;
+  }
+  
+  .super-admin-components .log-details .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .super-admin-components .modal-large {
+    max-width: 95%;
+  }
+}

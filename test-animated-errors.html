@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Scanner - Animated Error Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .demo-section {
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+        .demo-title {
+            font-weight: bold;
+            color: #34495e;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .demo-content {
+            background: white;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        .certificate-scanner {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+        .scanner-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .scanner-header h3 {
+            color: #2c3e50;
+            margin: 0;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            background: white;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #007bff;
+            background: #f8f9fa;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .btn-primary, .btn-secondary {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: #28a745;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-1px);
+        }
+        
+        /* Error Display */
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .error-message i {
+            font-size: 18px;
+            color: #dc3545;
+        }
+        
+        /* Error Animation */
+        .error-shake {
+            animation: errorShake 0.5s ease-in-out;
+        }
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        
+        /* Error Popup Overlay */
+        .error-popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* Error Popup */
+        .error-popup {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow: hidden;
+            animation: slideInUp 0.3s ease-out;
+        }
+        @keyframes slideInUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        /* Error Popup Header */
+        .error-popup-header {
+            background: #dc3545;
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+        .error-popup-header .error-icon {
+            font-size: 24px;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .error-popup-header h4 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            flex: 1;
+        }
+        .error-popup-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+        }
+        .error-popup-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Error Popup Content */
+        .error-popup-content {
+            padding: 25px;
+        }
+        .error-popup-content p {
+            margin: 0 0 20px 0;
+            color: #333;
+            line-height: 1.5;
+            font-size: 16px;
+        }
+        .error-popup-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .error-popup-actions .btn-primary {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .error-popup-actions .btn-primary:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+        
+        .demo-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-weight: 600;
+        }
+        .demo-button:hover {
+            background: #0056b3;
+        }
+        .demo-button.error {
+            background: #dc3545;
+        }
+        .demo-button.error:hover {
+            background: #c82333;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+        .feature-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .feature-list li:before {
+            content: "✅ ";
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Certificate Scanner - Animated Error System</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Experience the new animated error notification system that makes certificate validation failures more prominent and user-friendly.
+        </p>
+
+        <div class="demo-section">
+            <div class="demo-title">🎬 Interactive Demo</div>
+            <div class="demo-content">
+                <p>Click the buttons below to see the different error animations in action:</p>
+                
+                <button class="demo-button" onclick="showFileError()">📁 File Type Error</button>
+                <button class="demo-button" onclick="showSizeError()">📏 File Size Error</button>
+                <button class="demo-button error" onclick="showValidationError()">❌ Validation Error</button>
+                <button class="demo-button error" onclick="showOcrError()">🔍 OCR Processing Error</button>
+                
+                <div id="certificate-scanner" class="certificate-scanner hidden">
+                    <div class="scanner-header">
+                        <h3>📄 Certificate Scanner</h3>
+                        <p>Upload a certificate image or PDF to automatically extract dates and information</p>
+                    </div>
+                    
+                    <div class="upload-area">
+                        <i class="fas fa-cloud-upload-alt" style="font-size: 48px; color: #ccc; margin-bottom: 15px;"></i>
+                        <p>Click to select certificate file</p>
+                        <small>Supports PDF, JPG, PNG (max 10MB)</small>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn-primary">
+                            <i class="fas fa-search"></i>
+                            Scan Certificate
+                        </button>
+                        <button class="btn-secondary">
+                            <i class="fas fa-redo"></i>
+                            Reset
+                        </button>
+                    </div>
+                    
+                    <div id="error-message" class="error-message hidden">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span id="error-text">Error message will appear here</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <div class="demo-title">✨ Animation Features</div>
+            <div class="demo-content">
+                <ul class="feature-list">
+                    <li><strong>Shake Animation:</strong> Error messages shake horizontally to grab attention</li>
+                    <li><strong>Popup Notification:</strong> Full-screen overlay with slide-up animation</li>
+                    <li><strong>Auto-Scroll:</strong> Automatically scrolls to error area for better visibility</li>
+                    <li><strong>Pulsing Icon:</strong> Warning icon pulses to draw attention</li>
+                    <li><strong>Auto-Hide:</strong> Popup automatically disappears after 5 seconds</li>
+                    <li><strong>Smooth Transitions:</strong> All animations use smooth CSS transitions</li>
+                    <li><strong>Responsive Design:</strong> Works perfectly on mobile and desktop</li>
+                    <li><strong>User Control:</strong> Users can manually close popups anytime</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <div class="demo-title">🎯 Error Scenarios</div>
+            <div class="demo-content">
+                <h4>1. File Type Validation</h4>
+                <p><strong>Trigger:</strong> User selects unsupported file type (e.g., .txt, .docx)</p>
+                <p><strong>Animation:</strong> Shake animation + popup notification</p>
+                <p><strong>Message:</strong> "Please select a valid file type: PDF, JPG, or PNG"</p>
+                
+                <h4>2. File Size Validation</h4>
+                <p><strong>Trigger:</strong> User selects file larger than 10MB</p>
+                <p><strong>Animation:</strong> Shake animation + popup notification</p>
+                <p><strong>Message:</strong> "File size must be less than 10MB"</p>
+                
+                <h4>3. Content Validation</h4>
+                <p><strong>Trigger:</strong> User uploads non-certificate image (e.g., gaming screenshot)</p>
+                <p><strong>Animation:</strong> Shake animation + popup notification + auto-scroll</p>
+                <p><strong>Message:</strong> "Image validation failed: Image does not appear to be a certificate. Please upload a valid certificate document."</p>
+                
+                <h4>4. OCR Processing Error</h4>
+                <p><strong>Trigger:</strong> OCR service fails or returns poor results</p>
+                <p><strong>Animation:</strong> Shake animation + popup notification</p>
+                <p><strong>Message:</strong> "Certificate scanning failed: OCR processing failed"</p>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <div class="demo-title">🔧 Technical Implementation</div>
+            <div class="demo-content">
+                <h4>CSS Animations Used:</h4>
+                <ul>
+                    <li><code>errorShake</code> - Horizontal shake animation for error messages</li>
+                    <li><code>fadeIn</code> - Fade-in effect for popup overlay</li>
+                    <li><code>slideInUp</code> - Slide-up animation for popup content</li>
+                    <li><code>pulse</code> - Pulsing effect for warning icons</li>
+                </ul>
+                
+                <h4>JavaScript Functions:</h4>
+                <ul>
+                    <li><code>showAnimatedError()</code> - Triggers error animation and popup</li>
+                    <li><code>handleErrorPopupClose()</code> - Closes popup and clears animations</li>
+                    <li><code>autoScrollToError()</code> - Scrolls to error area smoothly</li>
+                </ul>
+                
+                <h4>State Management:</h4>
+                <ul>
+                    <li><code>showErrorPopup</code> - Controls popup visibility</li>
+                    <li><code>errorAnimation</code> - Controls shake animation class</li>
+                    <li><code>errorMessage</code> - Stores current error message</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <div class="demo-title">📱 User Experience Benefits</div>
+            <div class="demo-content">
+                <h4>Before (Static Error):</h4>
+                <ul>
+                    <li>❌ Error message appears without animation</li>
+                    <li>❌ User might miss the error</li>
+                    <li>❌ No visual feedback for validation failures</li>
+                    <li>❌ Error area might be off-screen</li>
+                </ul>
+                
+                <h4>After (Animated Error):</h4>
+                <ul>
+                    <li>✅ Eye-catching shake animation draws attention</li>
+                    <li>✅ Popup notification ensures visibility</li>
+                    <li>✅ Auto-scroll brings error into view</li>
+                    <li>✅ Pulsing icon creates urgency</li>
+                    <li>✅ Smooth animations provide professional feel</li>
+                    <li>✅ Auto-hide prevents UI clutter</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Popup (Hidden by default) -->
+    <div id="error-popup-overlay" class="error-popup-overlay hidden">
+        <div class="error-popup">
+            <div class="error-popup-header">
+                <div class="error-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h4>Certificate Validation Failed</h4>
+                <button class="error-popup-close" onclick="hideErrorPopup()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="error-popup-content">
+                <p id="popup-error-text">Error message will appear here</p>
+                <div class="error-popup-actions">
+                    <button class="btn-primary" onclick="hideErrorPopup()">
+                        <i class="fas fa-check"></i>
+                        I Understand
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showFileError() {
+            showError('Please select a valid file type: PDF, JPG, or PNG');
+        }
+        
+        function showSizeError() {
+            showError('File size must be less than 10MB');
+        }
+        
+        function showValidationError() {
+            showError('Image validation failed: Image does not appear to be a certificate. Please upload a valid certificate document.');
+        }
+        
+        function showOcrError() {
+            showError('Certificate scanning failed: OCR processing failed. Please try again or enter details manually.');
+        }
+        
+        function showError(message) {
+            // Show the certificate scanner
+            document.getElementById('certificate-scanner').classList.remove('hidden');
+            
+            // Set error message
+            document.getElementById('error-text').textContent = message;
+            document.getElementById('popup-error-text').textContent = message;
+            
+            // Show error message with shake animation
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.classList.remove('hidden');
+            errorDiv.classList.add('error-shake');
+            
+            // Show popup
+            document.getElementById('error-popup-overlay').classList.remove('hidden');
+            
+            // Remove shake animation after it completes
+            setTimeout(() => {
+                errorDiv.classList.remove('error-shake');
+            }, 1000);
+            
+            // Auto-hide popup after 5 seconds
+            setTimeout(() => {
+                hideErrorPopup();
+            }, 5000);
+            
+            // Scroll to error area
+            setTimeout(() => {
+                errorDiv.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center' 
+                });
+            }, 300);
+        }
+        
+        function hideErrorPopup() {
+            document.getElementById('error-popup-overlay').classList.add('hidden');
+        }
+        
+        // Add Font Awesome icons
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css';
+        document.head.appendChild(link);
+    </script>
+</body>
+</html>
