@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
-import { collection, query, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, query, getDocs, doc, getDoc, orderBy } from 'firebase/firestore';
 import NotificationDropdown from './NotificationDropdown';
 import '../style.css';
 
@@ -32,6 +32,9 @@ const AdminDashboard = () => {
   const [showRecentTable, setShowRecentTable] = useState(false);
   const [userRole, setUserRole] = useState('');
   const [recentSubmissions, setRecentSubmissions] = useState([]);
+  const [showScrollUp, setShowScrollUp] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const sidebarNavRef = useRef(null);
   const [dashboardData, setDashboardData] = useState({
     totalVessels: 0,
     totalDocuments: 0,
@@ -39,7 +42,7 @@ const AdminDashboard = () => {
     approvedSubmissions: 0,
     declinedSubmissions: 0,
     totalApprovedVessels: 0,
-    totalShippingCompanies: 88, // Hardcoded count from ShippingCompanyList.js
+    totalShippingCompanies: 0, // Will be fetched from database
     recentActivity: []
   });
   const [loading, setLoading] = useState(true);
@@ -234,6 +237,24 @@ const AdminDashboard = () => {
           }, 0);
         }
         
+        // Fetch shipping companies count (excluding soft-deleted)
+        let totalShippingCompanies = 0;
+        try {
+          const companiesRef = collection(db, 'shippingCompanies');
+          const companiesQuery = query(companiesRef, orderBy('name', 'asc'));
+          const companiesSnapshot = await getDocs(companiesQuery);
+          
+          // Filter out soft-deleted companies
+          totalShippingCompanies = companiesSnapshot.docs.filter(
+            doc => !doc.data().isSoftDeleted
+          ).length;
+          
+          console.log('Total shipping companies (excluding soft-deleted):', totalShippingCompanies);
+        } catch (companiesError) {
+          console.warn('Could not fetch shipping companies count:', companiesError);
+          // Keep default value of 0 if fetch fails
+        }
+        
           // Calculate last 24 hours submissions
           const last24Hours = new Date();
           last24Hours.setHours(last24Hours.getHours() - 24);
@@ -249,7 +270,7 @@ const AdminDashboard = () => {
             approvedSubmissions: approvedVessels,
             declinedSubmissions: declinedVessels,
             totalApprovedVessels: approvedVessels,
-            totalShippingCompanies: 88, // Hardcoded count from ShippingCompanyList.js
+            totalShippingCompanies, // Dynamically fetched from database
             recentActivity: recentActivity.slice(0, 5),
             recentSubmissions, // Last 24 hours
             totalSubmissions: pendingVessels + approvedVessels + declinedVessels
@@ -293,6 +314,41 @@ const AdminDashboard = () => {
     fetchDashboardData();
   }, [user]);
 
+  // Handle sidebar scroll
+  useEffect(() => {
+    const checkScroll = () => {
+      if (sidebarNavRef.current) {
+        const { scrollTop, scrollHeight, clientHeight } = sidebarNavRef.current;
+        setShowScrollUp(scrollTop > 0);
+        setShowScrollDown(scrollTop < scrollHeight - clientHeight - 10);
+      }
+    };
+
+    if (sidebarNavRef.current) {
+      checkScroll();
+      sidebarNavRef.current.addEventListener('scroll', checkScroll);
+      // Check on resize
+      window.addEventListener('resize', checkScroll);
+    }
+
+    return () => {
+      if (sidebarNavRef.current) {
+        sidebarNavRef.current.removeEventListener('scroll', checkScroll);
+      }
+      window.removeEventListener('resize', checkScroll);
+    };
+  }, []);
+
+  const scrollSidebar = (direction) => {
+    if (sidebarNavRef.current) {
+      const scrollAmount = 100;
+      sidebarNavRef.current.scrollBy({
+        top: direction === 'up' ? -scrollAmount : scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   // Function to refresh dashboard data
   const refreshDashboardData = () => {
     fetchDashboardData();
@@ -334,8 +390,18 @@ const AdminDashboard = () => {
           <h3>Guardian Waves</h3>
         </div>
         
-        <nav className="sidebar-nav">
-          <ul>
+        <div className="sidebar-scroll-container">
+          {showScrollUp && (
+            <button 
+              className="sidebar-scroll-btn scroll-up"
+              onClick={() => scrollSidebar('up')}
+              aria-label="Scroll up"
+            >
+              <i className="fas fa-chevron-up"></i>
+            </button>
+          )}
+          <nav className="sidebar-nav" ref={sidebarNavRef}>
+            <ul>
             <li className="nav-item active">
               <i className="fas fa-home"></i>
               <span>Dashboard</span>
@@ -382,6 +448,14 @@ const AdminDashboard = () => {
             </li>
             <li 
               className="nav-item"
+              onClick={() => navigate('/admin/departure-log')}
+              style={{ cursor: 'pointer' }}
+            >
+              <i className="fas fa-anchor"></i>
+              <span>Departure Log</span>
+            </li>
+            <li 
+              className="nav-item"
               onClick={() => navigate('/system-logs')}
               style={{ cursor: 'pointer' }}
             >
@@ -398,14 +472,6 @@ const AdminDashboard = () => {
             </li>
             <li 
               className="nav-item"
-              onClick={() => navigate('/archive-records')}
-              style={{ cursor: 'pointer' }}
-            >
-              <i className="fas fa-archive"></i>
-              <span>Archive Records</span>
-            </li>
-            <li 
-              className="nav-item"
               onClick={() => navigate('/admin/analytics')}
               style={{ cursor: 'pointer' }}
             >
@@ -414,6 +480,16 @@ const AdminDashboard = () => {
             </li>
           </ul>
         </nav>
+        {showScrollDown && (
+          <button 
+            className="sidebar-scroll-btn scroll-down"
+            onClick={() => scrollSidebar('down')}
+            aria-label="Scroll down"
+          >
+            <i className="fas fa-chevron-down"></i>
+          </button>
+        )}
+        </div>
       </div>
 
       {/* Main Content */}
@@ -668,7 +744,7 @@ const AdminDashboard = () => {
                   <tr>
                     <th>Client</th>
                     <th>Vessel Name</th>
-                    <th>IMO Number</th>
+                    <th>Official Number</th>
                     <th>Vessel Type</th>
                     <th>Submitted On</th>
                     <th>Status</th>
