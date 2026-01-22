@@ -436,14 +436,98 @@ class VesselAccessRequestService {
       console.log('🔍 Granting vessel access to user:', requestData.requesterId);
       console.log('🔍 Request data:', requestData);
       
-      const userRef = doc(db, 'client', requestData.requesterId);
-      const userDoc = await getDoc(userRef);
+      let userRef = null;
+      let userDoc = null;
+      let userData = null;
+      let userCollection = 'client';
       
-      if (!userDoc.exists()) {
-        throw new Error('User not found');
+      // First try to find user in 'client' collection by ID
+      try {
+        userRef = doc(db, 'client', requestData.requesterId);
+        userDoc = await getDoc(userRef);
+        
+        if (userDoc && userDoc.exists()) {
+          userData = userDoc.data();
+          userCollection = 'client';
+          console.log('✅ User found in client collection');
+        }
+      } catch (error) {
+        console.log('⚠️ User not found in client collection, trying users collection...');
       }
       
-      const userData = userDoc.data();
+      // If not found in client, try 'users' collection
+      if (!userDoc || !userDoc.exists()) {
+        try {
+          userRef = doc(db, 'users', requestData.requesterId);
+          userDoc = await getDoc(userRef);
+          
+          if (userDoc && userDoc.exists()) {
+            userData = userDoc.data();
+            userCollection = 'users';
+            console.log('✅ User found in users collection');
+          }
+        } catch (error) {
+          console.log('⚠️ User not found in users collection, trying email lookup...');
+        }
+      }
+      
+      // If still not found, try to find by email
+      if (!userDoc || !userDoc.exists()) {
+        if (requestData.requesterEmail) {
+          console.log('🔍 Searching for user by email:', requestData.requesterEmail);
+          
+          // Try client collection by email
+          try {
+            const clientQuery = query(
+              collection(db, 'client'),
+              where('email', '==', requestData.requesterEmail.toLowerCase())
+            );
+            const clientSnapshot = await getDocs(clientQuery);
+            
+            if (!clientSnapshot.empty) {
+              userDoc = clientSnapshot.docs[0];
+              userData = userDoc.data();
+              userRef = doc(db, 'client', userDoc.id);
+              userCollection = 'client';
+              console.log('✅ User found in client collection by email');
+            }
+          } catch (error) {
+            console.log('⚠️ Email search in client collection failed:', error.message);
+          }
+          
+          // Try users collection by email if not found
+          if (!userDoc || !userDoc.exists()) {
+            try {
+              const usersQuery = query(
+                collection(db, 'users'),
+                where('email', '==', requestData.requesterEmail.toLowerCase())
+              );
+              const usersSnapshot = await getDocs(usersQuery);
+              
+              if (!usersSnapshot.empty) {
+                userDoc = usersSnapshot.docs[0];
+                userData = userDoc.data();
+                userRef = doc(db, 'users', userDoc.id);
+                userCollection = 'users';
+                console.log('✅ User found in users collection by email');
+              }
+            } catch (error) {
+              console.log('⚠️ Email search in users collection failed:', error.message);
+            }
+          }
+        }
+      }
+      
+      // If user still not found, throw error
+      if (!userDoc || !userDoc.exists() || !userData) {
+        console.error('❌ User not found in any collection:', {
+          requesterId: requestData.requesterId,
+          requesterEmail: requestData.requesterEmail
+        });
+        throw new Error(`User not found: ${requestData.requesterEmail || requestData.requesterId}`);
+      }
+      
+      console.log(`✅ User found in ${userCollection} collection with ID: ${userDoc.id}`);
       
       // Create new vessel access entry with proper defaults
       const newAccess = {
@@ -467,7 +551,7 @@ class VesselAccessRequestService {
         lastUpdated: new Date().toISOString()
       });
       
-      // Log the vessel access grant
+      // Log the vessel access grant (crew action)
       await loggingService.logVesselEvent(
         'VESSEL_ACCESS_GRANTED',
         requestData.vesselId,
@@ -485,6 +569,30 @@ class VesselAccessRequestService {
         },
         'VESSEL_ACCESS'
       );
+      
+      // Log admin action for granting access
+      try {
+        const adminRole = adminUser?.role || 'admin';
+        await loggingService.logAdminEvent(
+          'VESSEL_ACCESS_GRANTED',
+          adminUser?.uid || 'system',
+          adminUser?.email || 'system',
+          adminRole,
+          `Admin granted vessel access: "${requestData.vesselName}" to ${requestData.requesterEmail}`,
+          {
+            vesselId: requestData.vesselId,
+            vesselName: requestData.vesselName,
+            requesterId: requestData.requesterId,
+            requesterEmail: requestData.requesterEmail,
+            accessLevel: newAccess.accessLevel,
+            validUntil: newAccess.validUntil,
+            requestId: requestData.id
+          }
+        );
+      } catch (logError) {
+        console.error('❌ Error logging admin access grant action:', logError);
+        // Don't fail the operation if logging fails
+      }
       
       console.log('✅ Vessel access granted successfully');
       
@@ -540,7 +648,7 @@ class VesselAccessRequestService {
       // Get the revoked access details
       const revokedAccess = updatedAccess.find(access => access.vesselId === vesselId);
       
-      // Log the vessel access revocation
+      // Log the vessel access revocation (crew action)
       await loggingService.logVesselEvent(
         'VESSEL_ACCESS_REVOKED',
         vesselId,
@@ -557,6 +665,29 @@ class VesselAccessRequestService {
         },
         'VESSEL_ACCESS'
       );
+      
+      // Log admin action for revoking access
+      try {
+        const adminRole = adminUser?.role || 'admin';
+        await loggingService.logAdminEvent(
+          'VESSEL_ACCESS_REVOKED',
+          adminUser?.uid || 'system',
+          adminUser?.email || 'system',
+          adminRole,
+          `Admin revoked vessel access: "${revokedAccess.vesselName}" from ${userData.email}`,
+          {
+            vesselId,
+            vesselName: revokedAccess.vesselName,
+            userId,
+            userEmail: userData.email,
+            accessLevel: revokedAccess.accessLevel,
+            revocationReason: 'Access revoked - no longer working on vessel'
+          }
+        );
+      } catch (logError) {
+        console.error('❌ Error logging admin access revocation action:', logError);
+        // Don't fail the operation if logging fails
+      }
       
       console.log('✅ Vessel access revoked successfully (set to review mode)');
       

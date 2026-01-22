@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { useAuthState } from 'react-firebase-hooks/auth';
 import { useNavigate } from 'react-router-dom';
-import { auth, db } from '../firebase';
+import { db } from '../firebase';
 import { collection, addDoc, getDocs } from 'firebase/firestore';
 import { toast } from 'react-toastify';
+import { useAuth } from '../contexts/AuthContext';
 import '../styles/shipping-company-registration.css';
+import AdminMenu from './admin/AdminMenu';
 
 const ShippingCompanyRegistration = () => {
-  const [user] = useAuthState(auth);
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -32,6 +33,11 @@ const ShippingCompanyRegistration = () => {
       return;
     }
 
+    if (!user) {
+      toast.error('You must be logged in to register a shipping company');
+      return;
+    }
+
     setLoading(true);
     try {
       // Check if company code already exists
@@ -49,7 +55,7 @@ const ShippingCompanyRegistration = () => {
       await addDoc(companiesRef, {
         ...formData,
         createdAt: new Date(),
-        createdBy: user.uid,
+        createdBy: user?.uid || user?.email || 'admin',
         status: 'active'
       });
 
@@ -72,6 +78,7 @@ const ShippingCompanyRegistration = () => {
 
   return (
     <div className="shipping-registration-container">
+      <AdminMenu />
       {/* Sticky Header Container */}
       <div className="sticky-header-container">
         <div className="sticky-header-content">

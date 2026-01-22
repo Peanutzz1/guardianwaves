@@ -128,9 +128,14 @@ class DataExtractionService {
         /(?:issued)[\s:]*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/i
       ],
       expiryDate: [
-        // Philippine format for expiry
-        /(?:valid\s+until|expires?\s+on|expiry\s+date|until\s+)(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/i,
+        // Philippine format for expiry - handle OCR typos
+        /(?:valid\s+until|expires?\s+on|expiry\s+date|until\s+)(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|Soptember|Soptembor|Septembor|October|November|December)\s+\d{4})/i,
+        // Look for "to operate the ships" followed by date (common in CPC certificates)
         /to\s+operate\s+the\s+ships[^.]*?(\d{1,2}\s+\w+\s+\d{4})/i,
+        // Look for "until" followed by date (common pattern)
+        /until\s+(\d{1,2}\s+\w+\s+\d{4})/i,
+        // Look for "from date thereof or until" pattern (CPC specific)
+        /from\s+date\s+thereof\s+or\s+until\s+(\d{1,2}\s+\w+\s+\d{4})/i,
         // Standard formats
         /(?:expiry\s+date|expires\s+on|valid\s+until|expiry)[\s:]*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/i,
         /(?:valid\s+until)[\s:]*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/i
@@ -1285,15 +1290,16 @@ class DataExtractionService {
       return '';
     }
     
-    // Handle Philippine format: "07 September 2017"
+    // Handle Philippine format: "07 September 2017" - also handle OCR typos
     const monthNames = {
       'january': '01', 'february': '02', 'march': '03', 'april': '04',
       'may': '05', 'june': '06', 'july': '07', 'august': '08',
-      'september': '09', 'october': '10', 'november': '11', 'december': '12',
+      'september': '09', 'soptember': '09', 'soptembor': '09', 'septembor': '09', // Handle OCR typos
+      'october': '10', 'november': '11', 'december': '12',
       // Add abbreviated month names
       'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04',
       'may': '05', 'jun': '06', 'jul': '07', 'aug': '08',
-      'sep': '09', 'oct': '10', 'nov': '11', 'dec': '12'
+      'sep': '09', 'sop': '09', 'oct': '10', 'nov': '11', 'dec': '12'
     };
 
     // Handle SIRB format: "Feb 6, 2028"
@@ -1320,8 +1326,8 @@ class DataExtractionService {
       return normalizedDate;
     }
 
-    // Handle full month name format: "07 September 2017"
-    const monthNamePattern = /(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})/i;
+    // Handle full month name format: "07 September 2017" - also handle OCR typos
+    const monthNamePattern = /(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|soptember|soptembor|septembor|october|november|december)\s+(\d{4})/i;
     const monthNameMatch = dateString.match(monthNamePattern);
     
     if (monthNameMatch) {

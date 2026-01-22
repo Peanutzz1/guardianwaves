@@ -22,6 +22,8 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
   const [editingCertificate, setEditingCertificate] = useState(null);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [validatingFile, setValidatingFile] = useState(false);
+  const [fileValidationStatus, setFileValidationStatus] = useState(null); // 'valid' | 'invalid' | null
   const fileInputRef = useRef();
 
   // Fetch vessel name using the vessel ID from the form
@@ -54,6 +56,51 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
   // Check if certificate type requires expiry date
   const requiresExpiryDate = (certificateType) => {
     return getCertificateCategory(certificateType) === 'WITH EXPIRY';
+  };
+
+  // Check if certificate type already exists (duplicate validation)
+  const isDuplicateCertificateType = (certificateType, excludeCertificateId = null) => {
+    if (!certificateType) {
+      return false;
+    }
+    
+    const normalizedType = certificateType.toUpperCase().trim();
+    
+    // Check in form.certificates array
+    if (form.certificates && form.certificates.length > 0) {
+      const duplicateInCertificates = form.certificates.find(cert => {
+        // Exclude the current certificate if editing
+        if (excludeCertificateId && cert.id === excludeCertificateId) {
+          return false;
+        }
+        // Case-insensitive comparison
+        return cert.certificateType && 
+               cert.certificateType.toUpperCase().trim() === normalizedType;
+      });
+      
+      if (duplicateInCertificates) {
+        return true;
+      }
+    }
+    
+    // Check in form.expiryCertificates array (main certificate storage)
+    if (form.expiryCertificates && form.expiryCertificates.length > 0) {
+      const duplicateInExpiryCertificates = form.expiryCertificates.find(cert => {
+        // Exclude the current certificate if editing
+        if (excludeCertificateId && cert.id === excludeCertificateId) {
+          return false;
+        }
+        // Case-insensitive comparison
+        return cert.certificateType && 
+               cert.certificateType.toUpperCase().trim() === normalizedType;
+      });
+      
+      if (duplicateInExpiryCertificates) {
+        return true;
+      }
+    }
+    
+    return false;
   };
 
   // Show animated error notification
@@ -112,7 +159,300 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
     'TOURISM ACCREDITATION CERTIFICATE'
   ];
 
-  // Handle file selection
+  // Comprehensive Early Validation with Specific Checks (Tesseract Only)
+  const validateCertificateEarly = async (file) => {
+    setValidatingFile(true);
+    setFileValidationStatus(null);
+    
+    try {
+      console.log('🔍 Starting early certificate validation (Tesseract only)...');
+      console.log('📋 Validation Criteria:');
+      console.log('   1. Maritime-related keywords (minimum 2 required)');
+      console.log('   2. Certificate type match (must match at least 1 type)');
+      console.log('   3. Non-certificate detection (gaming, social media, etc.)');
+      console.log('   4. Text quality check (minimum 50 characters)');
+      
+      // Step 1: Quick Tesseract OCR ONLY (no hybrid, no OCR.space)
+      // Use Tesseract directly to avoid triggering OCR.space fallback
+      console.log('⚡ Step 1: Performing Tesseract OCR (direct, no hybrid)...');
+      const ocrResult = await ocrService.extractTextWithTesseract(file);
+      
+      // Step 2: Check OCR Success and Text Quality
+      if (!ocrResult.success) {
+        console.log('⚠️ Tesseract OCR failed - allowing through for full scan');
+        return {
+          valid: true,
+          reason: 'OCR extraction failed - will validate during full scan with hybrid OCR',
+          confidence: 0.2,
+          requiresFullScan: true,
+          validationChecks: {
+            ocrSuccess: false,
+            textLength: 0,
+            maritimeKeywords: 0,
+            certificateTypeMatch: false,
+            nonCertDetected: false
+          }
+        };
+      }
+      
+      if (!ocrResult.text || ocrResult.text.trim().length < 50) {
+        console.log('⚠️ Insufficient text extracted (< 50 chars) - allowing through');
+        return {
+          valid: true,
+          reason: 'Insufficient text extracted - will validate during full scan',
+          confidence: 0.3,
+          requiresFullScan: true,
+          validationChecks: {
+            ocrSuccess: true,
+            textLength: ocrResult.text?.length || 0,
+            maritimeKeywords: 0,
+            certificateTypeMatch: false,
+            nonCertDetected: false
+          }
+        };
+      }
+      
+      const ocrText = ocrResult.text;
+      const ocrTextLower = ocrText.toLowerCase();
+      const textLength = ocrText.length;
+      
+      console.log('📄 OCR Text extracted:', {
+        length: textLength,
+        preview: ocrText.substring(0, 200) + '...'
+      });
+      
+      // Step 3: SPECIFIC VALIDATION CHECKS
+      
+      // CHECK 1: Maritime-Related Keywords (REQUIRED)
+      console.log('🔍 CHECK 1: Maritime-related keywords...');
+      const maritimeKeywords = [
+        // Core maritime terms
+        'maritime', 'marina', 'vessel', 'ship', 'certificate', 'authority',
+        // Certificate types
+        'public convenience', 'safety', 'management', 'cargo', 'registry',
+        'ownership', 'tonnage', 'seawage', 'pollution', 'prevention',
+        'station', 'license', 'permit', 'accreditation', 'tourism',
+        'pleasure', 'yacht', 'provisional', 'rider', 'seafarer',
+        // Government/regulatory
+        'republic', 'philippines', 'government', 'department', 'board',
+        'compliance', 'inspection', 'survey', 'audit'
+      ];
+      
+      const maritimeMatches = maritimeKeywords.filter(keyword => 
+        ocrTextLower.includes(keyword.toLowerCase())
+      );
+      const maritimeCount = maritimeMatches.length;
+      const hasMaritimeContent = maritimeCount >= 2; // MINIMUM 2 keywords required
+      
+      console.log('📊 Maritime keywords found:', {
+        count: maritimeCount,
+        required: 2,
+        passed: hasMaritimeContent,
+        matched: maritimeMatches.slice(0, 10) // Show first 10
+      });
+      
+      // CHECK 2: Certificate Type Matching (REQUIRED)
+      console.log('🔍 CHECK 2: Certificate type matching...');
+      const certificateTypeMatches = [];
+      
+      for (const certType of certificateTypes) {
+        const certTypeLower = certType.toLowerCase();
+        const certTypeWords = certTypeLower.split(' ').filter(w => w.length > 3);
+        
+        // Count matching words from certificate type
+        const matchingWords = certTypeWords.filter(word => 
+          ocrTextLower.includes(word)
+        );
+        
+        // Require at least 2 matching words OR if certificate type is short, require all words
+        const minWordsRequired = certTypeWords.length <= 2 ? certTypeWords.length : 2;
+        
+        if (matchingWords.length >= minWordsRequired) {
+          certificateTypeMatches.push({
+            type: certType,
+            matchedWords: matchingWords,
+            matchCount: matchingWords.length,
+            totalWords: certTypeWords.length
+          });
+        }
+      }
+      
+      const hasCertificateType = certificateTypeMatches.length > 0;
+      
+      console.log('📊 Certificate type matches:', {
+        found: certificateTypeMatches.length,
+        passed: hasCertificateType,
+        matches: certificateTypeMatches.map(m => ({
+          type: m.type,
+          matchedWords: m.matchedWords
+        }))
+      });
+      
+      // CHECK 3: Non-Certificate Detection (REJECTION CRITERIA)
+      console.log('🔍 CHECK 3: Non-certificate detection...');
+      const nonCertKeywords = {
+        // Gaming (HIGH PRIORITY - immediate rejection)
+        gaming: [
+          'dota', 'dota 2', 'league of legends', 'counter strike', 'csgo', 'cs:go',
+          'valorant', 'overwatch', 'fortnite', 'pubg', 'minecraft', 'world of warcraft',
+          'game over', 'level up', 'high score', 'player', 'gaming', 'gamer',
+          'quest', 'mission', 'character', 'hero', 'enemy', 'boss', 'weapon', 'armor'
+        ],
+        // Social Media (HIGH PRIORITY - immediate rejection)
+        socialMedia: [
+          'instagram', 'facebook', 'twitter', 'tiktok', 'snapchat', 'youtube',
+          'like', 'follow', 'share', 'comment', 'post', 'story', 'reel', 'hashtag'
+        ],
+        // Entertainment (MEDIUM PRIORITY)
+        entertainment: [
+          'movie', 'film', 'cinema', 'theater', 'concert', 'show', 'performance',
+          'actor', 'actress', 'director', 'music', 'song', 'album', 'book', 'novel'
+        ],
+        // Personal/random (LOW PRIORITY - but still reject)
+        personal: [
+          'selfie', 'photo', 'picture', 'meme', 'funny', 'joke', 'humor',
+          'food', 'recipe', 'cooking', 'restaurant', 'travel', 'vacation'
+        ]
+      };
+      
+      const nonCertDetections = {
+        gaming: nonCertKeywords.gaming.filter(kw => ocrTextLower.includes(kw.toLowerCase())),
+        socialMedia: nonCertKeywords.socialMedia.filter(kw => ocrTextLower.includes(kw.toLowerCase())),
+        entertainment: nonCertKeywords.entertainment.filter(kw => ocrTextLower.includes(kw.toLowerCase())),
+        personal: nonCertKeywords.personal.filter(kw => ocrTextLower.includes(kw.toLowerCase()))
+      };
+      
+      const totalNonCertMatches = Object.values(nonCertDetections).flat().length;
+      const hasNonCertContent = totalNonCertMatches > 0;
+      
+      console.log('📊 Non-certificate detection:', {
+        totalMatches: totalNonCertMatches,
+        detected: hasNonCertContent,
+        breakdown: {
+          gaming: nonCertDetections.gaming.length,
+          socialMedia: nonCertDetections.socialMedia.length,
+          entertainment: nonCertDetections.entertainment.length,
+          personal: nonCertDetections.personal.length
+        },
+        matchedKeywords: Object.values(nonCertDetections).flat().slice(0, 5)
+      });
+      
+      // CHECK 4: Text Quality Indicators
+      console.log('🔍 CHECK 4: Text quality indicators...');
+      const hasMinimumText = textLength >= 50;
+      const hasReasonableText = textLength >= 100;
+      
+      // Look for document structure indicators
+      const documentStructureKeywords = [
+        'issued', 'date', 'expiry', 'valid', 'until', 'number', 'holder',
+        'company', 'operator', 'applicant', 'authority', 'certificate'
+      ];
+      const structureMatches = documentStructureKeywords.filter(kw => 
+        ocrTextLower.includes(kw.toLowerCase())
+      );
+      const hasDocumentStructure = structureMatches.length >= 3;
+      
+      console.log('📊 Text quality:', {
+        length: textLength,
+        hasMinimumText,
+        hasReasonableText,
+        structureKeywords: structureMatches.length,
+        hasDocumentStructure
+      });
+      
+      // Step 4: DECISION LOGIC with Clear Rules
+      
+      const validationChecks = {
+        ocrSuccess: ocrResult.success,
+        textLength: textLength,
+        maritimeKeywords: maritimeCount,
+        certificateTypeMatch: hasCertificateType,
+        nonCertDetected: hasNonCertContent,
+        documentStructure: hasDocumentStructure
+      };
+      
+      // RULE 1: If non-certificate content detected → REJECT
+      if (hasNonCertContent) {
+        const detectedCategory = nonCertDetections.gaming.length > 0 ? 'gaming' :
+                                nonCertDetections.socialMedia.length > 0 ? 'social media' :
+                                nonCertDetections.entertainment.length > 0 ? 'entertainment' :
+                                'personal content';
+        
+        console.log('❌ REJECTION: Non-certificate content detected');
+        return {
+          valid: false,
+          reason: `Document appears to be ${detectedCategory} content, not a maritime certificate. Detected keywords: ${Object.values(nonCertDetections).flat().slice(0, 3).join(', ')}. Please upload a valid maritime certificate document.`,
+          confidence: 0.9,
+          validationChecks,
+          detectedCategory,
+          matchedNonCertKeywords: Object.values(nonCertDetections).flat()
+        };
+      }
+      
+      // RULE 2: If no maritime content → REJECT
+      if (!hasMaritimeContent) {
+        console.log('❌ REJECTION: No maritime content detected');
+        return {
+          valid: false,
+          reason: `Document does not contain maritime-related content. Found ${maritimeCount} maritime keywords (minimum 2 required). Please upload a valid maritime certificate document.`,
+          confidence: 0.7,
+          validationChecks
+        };
+      }
+      
+      // RULE 3: If maritime content but no certificate type match → REJECT
+      if (!hasCertificateType) {
+        console.log('❌ REJECTION: Maritime content found but no certificate type match');
+        return {
+          valid: false,
+          reason: `Document contains maritime content but does not match any known certificate type. Found maritime keywords: ${maritimeMatches.slice(0, 5).join(', ')}. Please ensure you're uploading one of the valid certificate types.`,
+          confidence: 0.6,
+          validationChecks,
+          maritimeKeywordsFound: maritimeMatches
+        };
+      }
+      
+      // RULE 4: If all checks pass → ACCEPT
+      if (hasMaritimeContent && hasCertificateType && !hasNonCertContent) {
+        const matchedCertType = certificateTypeMatches[0].type;
+        console.log('✅ ACCEPTANCE: All validation checks passed');
+        return {
+          valid: true,
+          reason: `Document validated as ${matchedCertType}. Maritime keywords: ${maritimeCount}, Certificate type: ${matchedCertType}`,
+          confidence: 0.8,
+          validationChecks,
+          certificateType: matchedCertType,
+          maritimeKeywordsFound: maritimeMatches
+        };
+      }
+      
+      // RULE 5: Edge case - allow through for full scan
+      console.log('⚠️ UNCLEAR: Allowing through for full hybrid scan');
+      return {
+        valid: true,
+        reason: 'Early validation inconclusive - will validate during full scan with hybrid OCR',
+        confidence: 0.4,
+        requiresFullScan: true,
+        validationChecks
+      };
+      
+    } catch (error) {
+      console.error('❌ Early validation error:', error);
+      return {
+        valid: true, // Allow through on error
+        reason: `Validation error: ${error.message}. Will validate during full scan.`,
+        confidence: 0.2,
+        requiresFullScan: true,
+        validationChecks: {
+          error: error.message
+        }
+      };
+    } finally {
+      setValidatingFile(false);
+    }
+  };
+
+  // Handle file selection with early validation
   const handleFileSelect = async (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -129,6 +469,28 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
         return;
       }
 
+      // Early validation - check if it's a valid certificate type
+      const validationResult = await validateCertificateEarly(file);
+      
+      if (!validationResult.valid) {
+        // Tag as invalid document
+        setFileValidationStatus('invalid');
+        showAnimatedError(
+          `❌ Invalid Document Detected\n\n${validationResult.reason}\n\n` +
+          `Confidence: ${(validationResult.confidence * 100).toFixed(1)}%\n\n` +
+          `Please upload a valid maritime certificate document or use "Enter Details Manually" if this is a valid certificate.`
+        );
+        // Clear the file selection
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
+      
+      // File passed early validation
+      setFileValidationStatus('valid');
       setSelectedFile(file);
       
       // Create preview URL
@@ -139,74 +501,132 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
         // For PDFs, show a placeholder
         setPreviewUrl('/pdf-placeholder.png');
       }
-
-      // Skip expensive OCR validation on simple file selection; validation now happens on explicit scan
-      console.log('⚠️ Skipping OCR validation on file select to keep uploads responsive.');
+      
+      console.log('✅ File passed early validation:', {
+        fileName: file.name,
+        confidence: `${(validationResult.confidence * 100).toFixed(1)}%`,
+        certificateType: validationResult.certificateType || 'Unknown',
+        requiresFullScan: validationResult.requiresFullScan || false
+      });
     }
   };
 
-  // Real OCR processing function using Google Cloud Vision API
+  // Real OCR processing function with hybrid approach (Tesseract + OCR.space)
   const processOCR = async (file) => {
     setOcrProcessing(true);
     setOcrResults(null);
     
     try {
       console.log('Starting OCR processing for certificate:', file.name);
+      console.log('🔄 Using hybrid OCR approach: Tesseract.js (default) + OCR.space (fallback)');
       
-      // Step 1: Comprehensive validation before processing
-      console.log('🔍 Performing comprehensive validation...');
+      // Step 1: Process document with hybrid OCR service (Tesseract first, OCR.space fallback)
+      console.log('⚡ Step 1: Processing with Tesseract.js...');
+      const ocrResult = await ocrService.processDocument(file);
+      console.log('📊 Primary OCR Result:', {
+        success: ocrResult.success,
+        method: ocrResult.method || ocrResult.methods?.used,
+        quality: ocrResult.quality ? `${(ocrResult.quality * 100).toFixed(1)}%` : 'N/A',
+        textLength: ocrResult.text?.length || 0
+      });
+      
+      // Step 2: If primary OCR failed or quality is low, try OCR.space as fallback
+      let finalOcrResult = ocrResult;
+      let fallbackOcrResult = null;
+      
+      if (!ocrResult.success || (ocrResult.quality && ocrResult.quality < 0.5)) {
+        console.log('⚠️ Primary OCR failed or low quality, trying OCR.space fallback...');
+        try {
+          // Try OCR.space by processing with preferOCRspace option
+          fallbackOcrResult = await ocrService.processDocument(file, { preferOCRspace: true });
+          console.log('📊 Fallback OCR Result:', {
+            success: fallbackOcrResult.success,
+            method: fallbackOcrResult.method,
+            textLength: fallbackOcrResult.text?.length || 0
+          });
+          
+          if (fallbackOcrResult.success) {
+            // Compare quality and use the better result
+            const primaryQuality = ocrResult.quality || 0;
+            const fallbackQuality = ocrService.calculateTextQuality(fallbackOcrResult.text);
+            
+            if (fallbackQuality > primaryQuality) {
+              console.log(`✅ OCR.space result (${(fallbackQuality * 100).toFixed(1)}%) better, using OCR.space`);
+              finalOcrResult = fallbackOcrResult;
+            } else {
+              console.log(`✅ Primary result (${(primaryQuality * 100).toFixed(1)}%) is better, using primary`);
+            }
+          }
+        } catch (fallbackError) {
+          console.warn('⚠️ OCR.space fallback failed:', fallbackError);
+        }
+      }
+      
+      if (!finalOcrResult.success) {
+        throw new Error(finalOcrResult.error || 'OCR processing failed with both methods');
+      }
+      
+      // Step 3: Comprehensive validation with OCR text (double-check approach)
+      console.log('🔍 Step 2: Performing comprehensive validation with OCR text...');
+      
       // First try seafarer document validation, then fall back to certificate validation
-      let validationResult = await imageValidationService.validateImageContent(file, null, 'seafarer');
-      console.log('📋 Seafarer validation result:', validationResult);
+      let validationResult = await imageValidationService.validateImageContent(file, finalOcrResult.text, 'seafarer');
+      console.log('📋 Seafarer validation result:', {
+        valid: validationResult.valid,
+        confidence: `${(validationResult.confidence * 100).toFixed(1)}%`,
+        reason: validationResult.reason
+      });
       
       // If seafarer validation fails, try certificate validation
       if (!validationResult.valid) {
         console.log('🔍 Seafarer validation failed, trying certificate validation...');
-        validationResult = await imageValidationService.validateImageContent(file, null, 'certificate');
-        console.log('📋 Certificate validation result:', validationResult);
+        validationResult = await imageValidationService.validateImageContent(file, finalOcrResult.text, 'certificate');
+        console.log('📋 Certificate validation result:', {
+          valid: validationResult.valid,
+          confidence: `${(validationResult.confidence * 100).toFixed(1)}%`,
+          reason: validationResult.reason
+        });
       }
       
+      // Step 4: If validation still fails, try validating with fallback OCR text (double-check)
+      if (!validationResult.valid && fallbackOcrResult && fallbackOcrResult.success && fallbackOcrResult.text) {
+        console.log('🔄 Step 3: Primary validation failed, trying validation with OCR.space text (double-check)...');
+        const fallbackValidation = await imageValidationService.validateImageContent(file, fallbackOcrResult.text, 'certificate');
+        console.log('📋 Fallback validation result:', {
+          valid: fallbackValidation.valid,
+          confidence: `${(fallbackValidation.confidence * 100).toFixed(1)}%`,
+          reason: fallbackValidation.reason
+        });
+        
+        // Use fallback validation if it's better
+        if (fallbackValidation.valid || fallbackValidation.confidence > validationResult.confidence) {
+          console.log('✅ Fallback validation is better, using fallback OCR result');
+          validationResult = fallbackValidation;
+          finalOcrResult = fallbackOcrResult;
+        }
+      }
+      
+      // Step 5: Final validation check
       if (!validationResult.valid) {
-        const errorMessage = `Image validation failed: ${validationResult.reason}. Please upload a valid certificate document.`;
+        const errorMessage = `Certificate validation failed: ${validationResult.reason}. Please ensure you're uploading a valid certificate document.`;
         showAnimatedError(errorMessage);
         throw new Error(errorMessage);
       }
       
-      console.log(`✅ Validation passed with ${(validationResult.confidence * 100).toFixed(1)}% confidence`);
+      console.log(`✅ Validation passed with ${(validationResult.confidence * 100).toFixed(1)}% confidence using ${finalOcrResult.method || 'hybrid'} OCR`);
       
-      // Step 2: Process document with OCR service
-      const ocrResult = await ocrService.processDocument(file);
-      console.log('OCR Result:', ocrResult);
-      
-      if (!ocrResult.success) {
-        throw new Error(ocrResult.error || 'OCR processing failed');
-      }
-      
-      // Step 3: Additional validation on OCR text
-      if (ocrResult.text) {
-        console.log('🔍 Validating OCR text content...');
-        const textValidation = await imageValidationService.validateImageContent(file, ocrResult.text);
-        
-        if (!textValidation.valid) {
-          console.warn('⚠️ OCR text validation failed, but continuing with extraction');
-          console.warn('Validation details:', textValidation.details);
-        } else {
-          console.log(`✅ OCR text validation passed with ${(textValidation.confidence * 100).toFixed(1)}% confidence`);
-        }
-      }
-      
-      // Step 4: Extract certificate data
+      // Step 6: Extract certificate data from best OCR result
       let extractedData = null;
-      if (ocrResult.text) {
+      if (finalOcrResult.text) {
         extractedData = await dataExtractionService.extractDocumentData(
-          ocrResult.text, 
+          finalOcrResult.text, 
           'certificate'
         );
         console.log('Extracted certificate data:', extractedData);
       }
       
       // Use certificate dates from OCR if available
-      const certificateDates = ocrResult.certificateDates || {};
+      const certificateDates = finalOcrResult.certificateDates || {};
       
       // Combine data from different extraction methods
       const combinedData = {
@@ -221,7 +641,7 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
         issuingAuthority: extractedData?.certificateData?.issuingAuthority || 
                          extractedData?.certificateData?.applicant || 
                          'MARINA',
-        remarks: `OCR extracted from ${file.name} using ${ocrResult.method}`,
+        remarks: `OCR extracted from ${file.name} using ${finalOcrResult.method || 'hybrid'} OCR (${finalOcrResult.quality ? (finalOcrResult.quality * 100).toFixed(1) + '% quality' : 'validated'})`,
         
         // Critical certificate information for authenticity verification
         certificateHolder: extractedData?.certificateData?.certificateHolder || '',
@@ -230,6 +650,23 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
       };
       
       console.log('Combined certificate data:', combinedData);
+      
+      // Check for duplicate certificate type before auto-filling
+      if (combinedData.certificateType && isDuplicateCertificateType(combinedData.certificateType)) {
+        const errorMsg = `Duplicate Certificate Type Detected!\n\n` +
+                        `The certificate type "${combinedData.certificateType}" already exists for this vessel.\n\n` +
+                        `Please select a different certificate type or verify that you're not uploading a duplicate certificate.`;
+        showAnimatedError(errorMsg);
+        // Still show the form but clear the certificate type so user can select manually
+        setOcrResults(combinedData);
+        setCertificateForm({
+          ...combinedData,
+          certificateType: '' // Clear the duplicate type
+        });
+        setShowForm(true);
+        return;
+      }
+      
       setOcrResults(combinedData);
       
       // Auto-fill the form with OCR results
@@ -288,6 +725,16 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
    const handleSaveCertificate = async () => {
      if (!certificateForm.certificateType || !certificateForm.dateIssued) {
        alert('Please fill in all required fields');
+       return;
+     }
+     
+     // Check for duplicate certificate type before saving
+     if (isDuplicateCertificateType(certificateForm.certificateType)) {
+       showAnimatedError(
+         `Cannot Save: Duplicate Certificate Type!\n\n` +
+         `The certificate type "${certificateForm.certificateType}" already exists for this vessel.\n\n` +
+         `Please select a different certificate type or delete the existing certificate first.`
+       );
        return;
      }
      
@@ -355,6 +802,16 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
 
   // Update existing certificate
   const handleUpdateCertificate = async (certificateId) => {
+    // Check for duplicate certificate type before updating (exclude current certificate)
+    if (isDuplicateCertificateType(certificateForm.certificateType, certificateId)) {
+      showAnimatedError(
+        `Cannot Update: Duplicate Certificate Type!\n\n` +
+        `The certificate type "${certificateForm.certificateType}" already exists for this vessel.\n\n` +
+        `Please select a different certificate type.`
+      );
+      return;
+    }
+    
     setUploading(true);
     
     try {
@@ -474,6 +931,8 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
     setOcrResults(null);
     setShowForm(false);
     setEditingCertificate(null);
+    setFileValidationStatus(null);
+    setValidatingFile(false);
     setCertificateForm({
       certificateType: '',
       dateIssued: '',
@@ -503,43 +962,79 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
   };
 
   // Calculate detailed expiry status (days, months, years)
-  const calculateExpiryStatus = (expiryDate) => {
+  // If dateIssued is provided, use it as the base date, otherwise use today
+  const calculateExpiryStatus = (expiryDate, dateIssued = null) => {
     if (!expiryDate) return null;
     
     const expiry = new Date(expiryDate);
-    const now = new Date();
-    const diffTime = expiry - now;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
-    // Calculate years, months, and days
-    const years = Math.floor(Math.abs(diffDays) / 365);
-    const months = Math.floor((Math.abs(diffDays) % 365) / 30);
-    const days = Math.abs(diffDays) % 30;
+    // Determine base date: use dateIssued if available, otherwise use today
+    let baseDate;
+    if (dateIssued) {
+      baseDate = new Date(dateIssued);
+    } else {
+      baseDate = new Date();
+    }
     
-    // Determine overall status
+    // Reset time to start of day for accurate calculation
+    baseDate.setHours(0, 0, 0, 0);
+    expiry.setHours(0, 0, 0, 0);
+    
+    // Calculate the difference
+    const diffTime = expiry.getTime() - baseDate.getTime();
+    const totalDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+    
+    // Calculate years, months, and days properly
+    let years = expiry.getFullYear() - baseDate.getFullYear();
+    let months = expiry.getMonth() - baseDate.getMonth();
+    let days = expiry.getDate() - baseDate.getDate();
+    
+    // Adjust for negative days
+    if (days < 0) {
+      months--;
+      // Get days in the previous month
+      const prevMonth = expiry.getMonth() === 0 ? 11 : expiry.getMonth() - 1;
+      const prevYear = expiry.getMonth() === 0 ? expiry.getFullYear() - 1 : expiry.getFullYear();
+      const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate();
+      days += daysInPrevMonth;
+    }
+    
+    // Adjust for negative months
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+    
+    // Ensure non-negative values
+    if (years < 0) years = 0;
+    if (months < 0) months = 0;
+    if (days < 0) days = 0;
+    
+    // Determine overall status based on total days difference
     let status = 'VALID';
     let statusColor = 'valid';
     
-    if (diffDays < 0) {
+    if (totalDays < 0) {
       status = 'EXPIRED';
       statusColor = 'expired';
-    } else if (diffDays <= 30) {
+    } else if (totalDays <= 30) {
       status = 'EXPIRING SOON';
       statusColor = 'expiring-soon';
-    } else if (diffDays <= 90) {
+    } else if (totalDays <= 90) {
       status = 'VALID (WARNING)';
       statusColor = 'warning';
     }
     
     return {
-      days: diffDays,
+      days: days, // Calculated remaining days (after years and months)
+      totalDays: totalDays, // Total days difference for status calculation
       years,
       months,
       daysRemaining: days,
       status,
       statusColor,
-      isExpired: diffDays < 0,
-      isExpiringSoon: diffDays <= 30 && diffDays > 0
+      isExpired: totalDays < 0,
+      isExpiringSoon: totalDays <= 30 && totalDays > 0
     };
   };
 
@@ -608,18 +1103,41 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             onChange={handleFileSelect}
-            disabled={uploading || ocrProcessing}
+            disabled={uploading || ocrProcessing || validatingFile}
           />
+          
+          {/* Show validation status */}
+          {validatingFile && (
+            <div className="validation-status validating">
+              <i className="fas fa-spinner fa-spin"></i>
+              Validating document...
+            </div>
+          )}
+          
+          {fileValidationStatus === 'valid' && selectedFile && (
+            <div className="validation-status valid">
+              <i className="fas fa-check-circle"></i>
+              Document validated as certificate
+            </div>
+          )}
+          
+          {fileValidationStatus === 'invalid' && (
+            <div className="validation-status invalid">
+              <i className="fas fa-times-circle"></i>
+              Invalid document detected
+            </div>
+          )}
+          
           <button
             onClick={handleScanCertificate}
-            disabled={!selectedFile || uploading || ocrProcessing}
+            disabled={!selectedFile || uploading || ocrProcessing || validatingFile || fileValidationStatus === 'invalid'}
             className="upload-btn"
           >
             {ocrProcessing ? 'Processing OCR...' : 'Scan Certificate'}
           </button>
           <button
             onClick={handleManualEntry}
-            disabled={!selectedFile || uploading || ocrProcessing}
+            disabled={!selectedFile || uploading || ocrProcessing || validatingFile}
             className="upload-btn"
           >
             {uploading ? 'Please wait...' : 'Enter Details Manually'}
@@ -627,7 +1145,7 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
         </div>
 
         {/* File Preview */}
-        {previewUrl && (
+        {previewUrl && fileValidationStatus === 'valid' && (
           <div className="file-preview">
             <h5>File Preview:</h5>
             <div className="preview-container">
@@ -669,7 +1187,20 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
               <label>Certificate Type *</label>
               <select
                 value={certificateForm.certificateType}
-                onChange={(e) => setCertificateForm(prev => ({ ...prev, certificateType: e.target.value }))}
+                onChange={(e) => {
+                  const selectedType = e.target.value;
+                  // Check for duplicate when user selects a certificate type
+                  if (selectedType && isDuplicateCertificateType(selectedType, editingCertificate?.id)) {
+                    showAnimatedError(
+                      `Duplicate Certificate Type!\n\n` +
+                      `The certificate type "${selectedType}" already exists for this vessel.\n\n` +
+                      `Please select a different certificate type.`
+                    );
+                    // Don't update the form if it's a duplicate
+                    return;
+                  }
+                  setCertificateForm(prev => ({ ...prev, certificateType: selectedType }));
+                }}
                 disabled={uploading}
               >
                 <option value="">Select Certificate Type</option>
@@ -724,14 +1255,17 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
                <div className="expiry-status-section">
                  <h5>EXPIRY STATUS</h5>
                  {(() => {
-                   const expiryStatus = calculateExpiryStatus(certificateForm.expiryDate);
+                   const expiryStatus = calculateExpiryStatus(certificateForm.expiryDate, certificateForm.dateIssued);
                    if (!expiryStatus) return null;
                    
                    // Debug logging
                    console.log('Expiry Status Calculation:', {
+                     dateIssued: certificateForm.dateIssued,
                      expiryDate: certificateForm.expiryDate,
                      expiryStatus,
                      days: expiryStatus.days,
+                     months: expiryStatus.months,
+                     years: expiryStatus.years,
                      status: expiryStatus.status,
                      statusColor: expiryStatus.statusColor
                    });
@@ -742,19 +1276,19 @@ const CertificateUpload = ({ form, setForm, loading, validation, setValidation }
                          <div className="time-box">
                            <div className="time-label">DAYS</div>
                            <div className={`time-value ${expiryStatus.statusColor}`}>
-                             {expiryStatus.days < 0 ? `-${Math.abs(expiryStatus.days)}` : expiryStatus.days}
+                             {expiryStatus.totalDays < 0 ? `-${Math.abs(expiryStatus.days)}` : expiryStatus.days}
                            </div>
                          </div>
                          <div className="time-box">
                            <div className="time-label">MONTHS</div>
                            <div className={`time-value ${expiryStatus.statusColor}`}>
-                             {expiryStatus.days < 0 ? `-${expiryStatus.months}` : expiryStatus.months}
+                             {expiryStatus.totalDays < 0 ? `-${expiryStatus.months}` : expiryStatus.months}
                            </div>
                          </div>
                          <div className="time-box">
                            <div className="time-label">YEARS</div>
                            <div className={`time-value ${expiryStatus.statusColor}`}>
-                             {expiryStatus.days < 0 ? `-${expiryStatus.years}` : expiryStatus.years}
+                             {expiryStatus.totalDays < 0 ? `-${expiryStatus.years}` : expiryStatus.years}
                            </div>
                          </div>
                        </div>

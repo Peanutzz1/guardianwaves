@@ -5,6 +5,7 @@ import archiveService from '../services/archiveService';
 import loggingService from '../services/loggingService';
 import { toast } from 'react-toastify';
 import '../styles/archive-records.css';
+import AdminMenu from './admin/AdminMenu';
 
 // ALL CLASS NAMES PREFIXED WITH "ar-" TO AVOID CONFLICTS
 
@@ -226,6 +227,7 @@ const ArchiveRecords = () => {
 
   return (
     <div className="ar-wrapper">
+      <AdminMenu />
       {/* Header */}
       <div className="ar-header">
         <div className="ar-header-content">
@@ -348,7 +350,7 @@ const ArchiveRecords = () => {
             <input
               type="text"
               className="ar-filter-input"
-              placeholder="Vessel name, IMO, company..."
+              placeholder="Vessel name, official number, company..."
               value={filters.searchQuery}
               onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && applyFilters()}
@@ -505,7 +507,7 @@ const ArchiveRecords = () => {
                     <span>{selectedArchive.vesselName}</span>
                   </div>
                   <div className="ar-detail-item">
-                    <label>IMO Number:</label>
+                    <label>Official Number:</label>
                     <span>{selectedArchive.imoNumber}</span>
                   </div>
                   <div className="ar-detail-item">

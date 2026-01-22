@@ -4,6 +4,7 @@ import { collection, getDocs, doc, deleteDoc, query, where } from 'firebase/fire
 import { toast } from 'react-toastify';
 import { vesselNotificationService } from '../services/vesselNotificationService';
 import archiveService from '../services/archiveService';
+import loggingService from '../services/loggingService';
 import { useAuth } from '../contexts/AuthContext';
 
 const DeletePendingSubmissions = () => {
@@ -124,7 +125,25 @@ const DeletePendingSubmissions = () => {
                 }
               );
             })
-            .then(() => {
+            .then(async () => {
+              // Log vessel deletion to audit logs
+              await loggingService.logAdminEvent(
+                'VESSEL_DELETED',
+                user.uid,
+                user.email,
+                'admin',
+                `Bulk deleted pending vessel: ${vesselData.vesselName || 'Unknown'} (${vesselData.imoNumber || 'N/A'})`,
+                {
+                  vesselId: vesselId,
+                  vesselName: vesselData.vesselName || 'Unknown',
+                  imoNumber: vesselData.imoNumber || 'N/A',
+                  companyOwner: vesselData.companyOwner || 'Unknown',
+                  vesselType: vesselData.vesselType || 'Unknown',
+                  deletionReason: deletionReason || 'Bulk deletion of pending submissions',
+                  bulkDeletion: true
+                }
+              );
+              
               archivedCount++;
               console.log(`✅ Archived ${archivedCount}/${snapshot.size}: ${vesselData.vesselName || 'Unknown'}`);
             })

@@ -122,15 +122,22 @@ function LoginForm({ onRegisterClick = null }) {
         console.log('🔍 User data from login:', result.user);
         setGlobalError('');
         
-        // Check if OTP verification is required
-        if (result.requiresOTP) {
-          console.log('🔍 OTP verification required, navigating to verify-otp');
+        // CRITICAL: Google sign-in users never need OTP verification
+        // Check if user was created via Google sign-in to skip OTP entirely
+        const isGoogleSignIn = result.user?.createdBy === 'google-signin';
+        
+        // Only check OTP for manual sign-up users (not Google sign-in)
+        if (!isGoogleSignIn && result.requiresOTP) {
+          console.log('🔍 OTP verification required for manual sign-up, navigating to verify-otp');
           toast.info('Please verify your account with the code sent to your email');
           setTimeout(() => {
             navigate('/verify-otp');
           }, 500);
         } else {
           console.log('✅ Google login successful, navigating to dashboard');
+          if (isGoogleSignIn) {
+            console.log('✅ Google sign-in user detected - skipping OTP verification');
+          }
           toast.success('Google login successful!');
           // Wait a bit for the AuthContext to update the user state
           setTimeout(() => {
@@ -283,21 +290,7 @@ function LoginForm({ onRegisterClick = null }) {
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
                   disabled={loading}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: '#666',
-                    fontSize: '14px',
-                    padding: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                 </button>

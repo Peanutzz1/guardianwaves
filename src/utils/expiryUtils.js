@@ -27,10 +27,32 @@ export const calculateTimeUntilExpiry = (expiryDate) => {
   
   // Handle different date formats
   if (typeof expiryDate === 'string') {
-    // Try to parse the date string - handle MM/DD/YYYY format
+    // Try to parse the date string - handle both DD/MM/YYYY (mobile app) and MM/DD/YYYY formats
     if (expiryDate.includes('/')) {
-      const [month, day, year] = expiryDate.split('/');
-      expiry = new Date(year, month - 1, day); // month is 0-indexed
+      const parts = expiryDate.split('/');
+      if (parts.length === 3) {
+        const [first, second, year] = parts;
+        // Determine format: if first part > 12, it's DD/MM/YYYY (mobile format)
+        // Otherwise, try to detect: if second part > 12, it's MM/DD/YYYY
+        if (parseInt(first) > 12) {
+          // DD/MM/YYYY format (mobile app format)
+          const day = parseInt(first);
+          const month = parseInt(second);
+          expiry = new Date(year, month - 1, day); // month is 0-indexed
+        } else if (parseInt(second) > 12) {
+          // MM/DD/YYYY format (US format)
+          const month = parseInt(first);
+          const day = parseInt(second);
+          expiry = new Date(year, month - 1, day); // month is 0-indexed
+        } else {
+          // Ambiguous case - assume DD/MM/YYYY (mobile format) as default
+          const day = parseInt(first);
+          const month = parseInt(second);
+          expiry = new Date(year, month - 1, day); // month is 0-indexed
+        }
+      } else {
+        expiry = new Date(expiryDate);
+      }
     } else {
       expiry = new Date(expiryDate);
     }

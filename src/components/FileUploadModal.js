@@ -68,7 +68,7 @@ const FileUploadModal = ({ isOpen, onClose, onFileUpload }) => {
         isValid: true,
         type: 'vessel_data',
         message: '✅ File appears to contain maritime/vessel data',
-        expectedFields: ['Vessel Name', 'IMO Number', 'Company/Owner', 'Master', 'Chief Engineer']
+        expectedFields: ['Vessel Name', 'Official Number', 'Company/Owner', 'Master', 'Chief Engineer']
       };
     } else {
       return {
@@ -401,7 +401,7 @@ const FileUploadModal = ({ isOpen, onClose, onFileUpload }) => {
                       <span className="data-value">{processingPreview.vesselInfo.vesselName}</span>
                     </div>
                     <div className="data-item">
-                      <span className="data-label">IMO Number:</span>
+                      <span className="data-label">Official Number:</span>
                       <span className="data-value">{processingPreview.vesselInfo.imoNumber}</span>
                     </div>
                     <div className="data-item">

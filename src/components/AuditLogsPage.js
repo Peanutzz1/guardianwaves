@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import SystemLogs from './SystemLogs';
+import AuditLogs from './super-admin/AuditLogs';
 import VesselAuditLog from './vessels/VesselAuditLog';
 
 const AuditLogsPage = () => {
@@ -24,12 +24,15 @@ const AuditLogsPage = () => {
   const role = (user.role || '').toLowerCase();
 
   if (role === 'admin' || role === 'super_admin') {
-    return <SystemLogs />;
+    return <AuditLogs />;
   }
 
   return <VesselAuditLog />;
 };
 
 export default AuditLogsPage;
+
+
+
 
 

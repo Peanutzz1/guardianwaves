@@ -8,6 +8,7 @@ import 'admin_review_screen.dart';
 import 'admin_users_screen.dart';
 import 'admin_vessels_screen.dart';
 import 'vessel_detail_screen.dart';
+import '../widgets/notification_icon_button.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -17,6 +18,8 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -191,17 +194,47 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffoldKey,
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
         backgroundColor: const Color(0xFF0A4D68),
         foregroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        leading: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              _scaffoldKey.currentState?.openDrawer();
+            },
+            child: const Padding(
+              padding: EdgeInsets.all(12.0),
+              child: Icon(
+                Icons.menu,
+                color: Colors.white,
+                size: 24,
+              ),
+            ),
+          ),
+        ),
         actions: [
+          const NotificationIconButton(),
           IconButton(
             onPressed: _isLoading ? null : _loadDashboardData,
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
           ),
+          const SizedBox(width: 4),
         ],
+      ),
+      drawer: _AdminDrawer(
+        onNavigateToUsers: _openManageUsers,
+        onNavigateToVessels: _openManageVessels,
+        onNavigateToApprovals: _openPendingApprovals,
+        onNavigateToAccessRequests: _openAccessRequests,
+        totalUsers: _totalUsers,
+        totalVessels: _totalVessels,
+        pendingApprovals: _pendingApprovals,
+        pendingAccessRequests: _pendingAccessRequests,
       ),
       body: RefreshIndicator(
         onRefresh: _loadDashboardData,
@@ -1138,3 +1171,205 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
+class _AdminDrawer extends StatelessWidget {
+  const _AdminDrawer({
+    required this.onNavigateToUsers,
+    required this.onNavigateToVessels,
+    required this.onNavigateToApprovals,
+    required this.onNavigateToAccessRequests,
+    required this.totalUsers,
+    required this.totalVessels,
+    required this.pendingApprovals,
+    required this.pendingAccessRequests,
+  });
+
+  final VoidCallback onNavigateToUsers;
+  final VoidCallback onNavigateToVessels;
+  final VoidCallback onNavigateToApprovals;
+  final VoidCallback onNavigateToAccessRequests;
+  final int totalUsers;
+  final int totalVessels;
+  final int pendingApprovals;
+  final int pendingAccessRequests;
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF2F73B5), Color(0xFF0A4D68)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.admin_panel_settings,
+                  size: 48,
+                  color: Colors.white,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Admin Dashboard',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'System Administrator',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.9),
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                _DrawerMenuItem(
+                  icon: Icons.dashboard_outlined,
+                  title: 'Dashboard',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                  },
+                  isSelected: true,
+                ),
+                const Divider(height: 1),
+                _DrawerMenuItem(
+                  icon: Icons.people_outline,
+                  title: 'Manage Users',
+                  subtitle: '$totalUsers users',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onNavigateToUsers();
+                  },
+                ),
+                _DrawerMenuItem(
+                  icon: Icons.sailing_outlined,
+                  title: 'Manage Vessels',
+                  subtitle: '$totalVessels vessels',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onNavigateToVessels();
+                  },
+                ),
+                _DrawerMenuItem(
+                  icon: Icons.pending_actions_outlined,
+                  title: 'Pending Approvals',
+                  subtitle: pendingApprovals > 0
+                      ? '$pendingApprovals pending'
+                      : 'All caught up',
+                  badge: pendingApprovals > 0 ? pendingApprovals : null,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onNavigateToApprovals();
+                  },
+                ),
+                _DrawerMenuItem(
+                  icon: Icons.vpn_key,
+                  title: 'Access Requests',
+                  subtitle: pendingAccessRequests > 0
+                      ? '$pendingAccessRequests pending'
+                      : 'No pending requests',
+                  badge: pendingAccessRequests > 0
+                      ? pendingAccessRequests
+                      : null,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onNavigateToAccessRequests();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerMenuItem extends StatelessWidget {
+  const _DrawerMenuItem({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.badge,
+    this.isSelected = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final int? badge;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF0A4D68).withOpacity(0.1)
+              : Colors.grey.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          color: isSelected ? const Color(0xFF0A4D68) : Colors.grey[700],
+        ),
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? const Color(0xFF0A4D68) : Colors.black87,
+        ),
+      ),
+      subtitle: subtitle != null
+          ? Text(
+              subtitle!,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+              ),
+            )
+          : null,
+      trailing: badge != null && badge! > 0
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2C94C),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                badge.toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            )
+          : null,
+      selected: isSelected,
+      selectedTileColor: const Color(0xFF0A4D68).withOpacity(0.05),
+      onTap: onTap,
+    );
+  }
+}

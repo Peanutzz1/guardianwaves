@@ -47,7 +47,10 @@ export const otpService = {
       // Send OTP via email using Resend API
       let emailSent = false;
       try {
+        console.log('📧 About to call sendOTPEmail for:', email.toLowerCase());
+        console.log('📧 OTP code to send:', otp);
         const emailResult = await sendOTPEmail(email.toLowerCase(), otp);
+        console.log('📧 sendOTPEmail returned:', emailResult);
         
         if (emailResult.success) {
           console.log('✅ OTP email sent successfully');

@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase';
-import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, deleteDoc, doc, onSnapshot, query } from 'firebase/firestore';
 import { toast } from 'react-toastify';
 import { vesselNotificationService } from '../../services/vesselNotificationService';
 import archiveService from '../../services/archiveService';
+import loggingService from '../../services/loggingService';
 import { useAuth } from '../../contexts/AuthContext';
 import '../../styles/vessel-list.css';
 import '../../styles/admin-vessel-cards.css';
+import AdminMenu from '../admin/AdminMenu';
 
 function VesselList() {
   const { user } = useAuth();
@@ -33,9 +35,168 @@ function VesselList() {
   const [validFilterType, setValidFilterType] = useState('all');
   const [expandedValidVessels, setExpandedValidVessels] = useState(new Set());
   const navigate = useNavigate();
+  const archivedVesselIdsRef = useRef(new Set());
+
+  // Helper function to parse expiry dates from various formats (mobile app uses DD/MM/YYYY or ISO strings)
+  const parseExpiryDate = (expiryDateField) => {
+    if (!expiryDateField) return null;
+    
+    try {
+      // Handle Firestore Timestamp
+      if (expiryDateField.toDate && typeof expiryDateField.toDate === 'function') {
+        return expiryDateField.toDate();
+      }
+      
+      // Handle Firestore Timestamp with seconds property
+      if (expiryDateField.seconds) {
+        return new Date(expiryDateField.seconds * 1000);
+      }
+      
+      // Handle string dates
+      if (typeof expiryDateField === 'string') {
+        // Handle DD/MM/YYYY format (mobile app format: "30/11/2025")
+        const ddmmyyyyPattern = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+        const ddmmyyyyMatch = expiryDateField.match(ddmmyyyyPattern);
+        if (ddmmyyyyMatch) {
+          const day = parseInt(ddmmyyyyMatch[1], 10);
+          const month = parseInt(ddmmyyyyMatch[2], 10) - 1; // Month is 0-indexed in Date
+          const year = parseInt(ddmmyyyyMatch[3], 10);
+          const date = new Date(year, month, day, 23, 59, 59, 999); // Set to end of day
+          if (!isNaN(date.getTime())) {
+            return date;
+          }
+        }
+        
+        // Handle ISO format (YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss.sssZ)
+        if (/^\d{4}-\d{2}-\d{2}/.test(expiryDateField)) {
+          // If it's just a date string (YYYY-MM-DD), add time to make it a full day
+          if (/^\d{4}-\d{2}-\d{2}$/.test(expiryDateField)) {
+            return new Date(expiryDateField + 'T23:59:59.999Z');
+          }
+          return new Date(expiryDateField);
+        }
+        
+        // Try parsing as-is (might be other formats)
+        const parsed = new Date(expiryDateField);
+        if (!isNaN(parsed.getTime())) {
+          return parsed;
+        }
+      }
+      
+      // Handle Date objects
+      if (expiryDateField instanceof Date) {
+        return expiryDateField;
+      }
+      
+      // Fallback: try to create a Date
+      const fallback = new Date(expiryDateField);
+      if (!isNaN(fallback.getTime())) {
+        return fallback;
+      }
+      
+      return null;
+    } catch (error) {
+      console.warn('Error parsing expiry date:', expiryDateField, error);
+      return null;
+    }
+  };
 
   useEffect(() => {
-    fetchVessels();
+    let vesselsUnsubscribe = null;
+    let archivedUnsubscribe = null;
+
+    const setupRealtimeListeners = async () => {
+      try {
+        setLoading(true);
+
+        // Set up real-time listener for archived vessels
+        const archivedQuery = query(collection(db, 'archivedVessels'));
+        archivedUnsubscribe = onSnapshot(
+          archivedQuery,
+          (archivedSnapshot) => {
+            const archivedIds = new Set();
+            archivedSnapshot.docs.forEach(doc => {
+              const data = doc.data();
+              if (data.status === 'archived' && data.originalEntityId) {
+                archivedIds.add(data.originalEntityId);
+              }
+            });
+            archivedVesselIdsRef.current = archivedIds;
+            console.log('📊 Archived vessel IDs updated:', Array.from(archivedIds));
+          },
+          (error) => {
+            console.error('Error in archived vessels listener:', error);
+          }
+        );
+
+        // Set up real-time listener for vessels
+        const vesselsQuery = query(collection(db, 'vessels'));
+        vesselsUnsubscribe = onSnapshot(
+          vesselsQuery,
+          (vesselsSnapshot) => {
+            console.log('🔄 Real-time vessel update received in VesselList');
+            
+            const allVessels = vesselsSnapshot.docs.map(doc => ({
+              id: doc.id,
+              ...doc.data()
+            }));
+
+            // Filter to show only approved vessels that are not soft-deleted AND not archived
+            const approvedVessels = allVessels.filter(vessel => {
+              const isApproved = vessel.submissionStatus === 'approved';
+              const isNotSoftDeleted = !vessel.isSoftDeleted;
+              const isNotArchived = !archivedVesselIdsRef.current.has(vessel.id);
+              
+              if (!isNotArchived) {
+                console.log(`🚫 Filtering out archived vessel: ${vessel.vesselName} (${vessel.id})`);
+              }
+              
+              return isApproved && isNotSoftDeleted && isNotArchived;
+            });
+
+            setVessels(approvedVessels);
+            console.log('✅ VesselList - Updated vessels count:', approvedVessels.length);
+            
+            // Debug: Log certificate data for each vessel
+            approvedVessels.forEach(vessel => {
+              const certCounts = {
+                certificates: vessel.certificates?.length || 0,
+                expiryCertificates: vessel.expiryCertificates?.length || 0,
+                competencyCertificates: vessel.competencyCertificates?.length || 0,
+                competencyLicenses: vessel.competencyLicenses?.length || 0,
+                officersCrew: vessel.officersCrew?.length || 0,
+                noExpiryDocs: vessel.noExpiryDocs?.length || 0
+              };
+              console.log(`📊 Vessel "${vessel.vesselName}" (${vessel.id}) certificate counts:`, certCounts);
+            });
+            
+            setLoading(false);
+          },
+          (error) => {
+            console.error('Error in real-time vessel listener:', error);
+            toast.error('Failed to load vessels. Please check your connection.');
+            setVessels([]);
+            setLoading(false);
+          }
+        );
+      } catch (error) {
+        console.error('Error setting up real-time listeners:', error);
+        toast.error('Failed to set up real-time updates.');
+        setLoading(false);
+      }
+    };
+
+    setupRealtimeListeners();
+
+    // Cleanup function
+    return () => {
+      if (vesselsUnsubscribe) {
+        vesselsUnsubscribe();
+      }
+      if (archivedUnsubscribe) {
+        archivedUnsubscribe();
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -87,60 +248,8 @@ function VesselList() {
     setFilteredVessels(filtered);
   }, [searchTerm, dateFilter, vessels]);
 
-  const fetchVessels = async () => {
-    try {
-      setLoading(true);
-      
-      // Add a timeout to prevent infinite loading
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Request timeout')), 10000)
-      );
-      
-      const fetchPromise = getDocs(collection(db, 'vessels'));
-      
-      const vesselsSnapshot = await Promise.race([fetchPromise, timeoutPromise]);
-      
-      const allVessels = vesselsSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      
-      // Get archived vessels to check which ones are archived
-      const archivedSnapshot = await getDocs(collection(db, 'archivedVessels'));
-      const archivedVesselIds = new Set();
-      
-      archivedSnapshot.docs.forEach(doc => {
-        const data = doc.data();
-        if (data.status === 'archived' && data.originalEntityId) {
-          archivedVesselIds.add(data.originalEntityId);
-        }
-      });
-      
-      console.log('📊 Archived vessel IDs:', Array.from(archivedVesselIds));
-      
-      // Filter to show only approved vessels that are not soft-deleted AND not archived
-      const approvedVessels = allVessels.filter(vessel => {
-        const isApproved = vessel.submissionStatus === 'approved';
-        const isNotSoftDeleted = !vessel.isSoftDeleted;
-        const isNotArchived = !archivedVesselIds.has(vessel.id);
-        
-        if (!isNotArchived) {
-          console.log(`🚫 Filtering out archived vessel: ${vessel.vesselName} (${vessel.id})`);
-        }
-        
-        return isApproved && isNotSoftDeleted && isNotArchived;
-      });
-      
-      setVessels(approvedVessels);
-      console.log('Approved vessels loaded successfully:', approvedVessels.length);
-    } catch (error) {
-      console.error('Error fetching vessels:', error);
-      toast.error('Failed to load vessels. Please check your connection.');
-      setVessels([]); // Set empty array on error
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Note: fetchVessels is no longer needed as we use real-time listeners
+  // Keeping this comment for reference in case we need a manual refresh function
 
   const handleDelete = async (id) => {
     if (!user) {
@@ -183,6 +292,23 @@ function VesselList() {
             imoNumber: vessel.imoNumber || 'N/A',
             companyOwner: vessel.companyOwner || 'Unknown',
             vesselType: vessel.vesselType || 'Unknown'
+          }
+        );
+
+        // Log vessel deletion to audit logs
+        await loggingService.logAdminEvent(
+          'VESSEL_DELETED',
+          user.uid,
+          user.email,
+          'admin',
+          `Deleted vessel: ${vessel.vesselName || 'Unknown'} (${vessel.imoNumber || 'N/A'})`,
+          {
+            vesselId: id,
+            vesselName: vessel.vesselName || 'Unknown',
+            imoNumber: vessel.imoNumber || 'N/A',
+            companyOwner: vessel.companyOwner || 'Unknown',
+            vesselType: vessel.vesselType || 'Unknown',
+            deletionReason: deletionReason || 'Deleted by admin'
           }
         );
 
@@ -246,24 +372,37 @@ function VesselList() {
       
       return vessels.filter(vessel => {
         try {
-          // Check all certificate types for expired certificates
+          // Check all certificate types for expired certificates with source tracking
           const certificates = [
-            ...(vessel.certificates || []),
-            ...(vessel.expiryCertificates || []),
-            ...(vessel.competencyCertificates || []),
-            ...(vessel.competencyLicenses || [])
+            ...(vessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
+            ...(vessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
+            ...(vessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
+            ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+            ...(vessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
           ];
           
           return certificates.some(cert => {
-            if (!cert.dateExpiry) return false;
-            
-            let expiryDate;
-            if (typeof cert.dateExpiry === 'string') {
-              expiryDate = new Date(cert.dateExpiry);
-            } else if (cert.dateExpiry.toDate) {
-              expiryDate = cert.dateExpiry.toDate();
+            // Check for different possible expiry date field names based on certificate source
+            let expiryDateField;
+            if (cert.source === 'competency') {
+              // COC certificates - check certificateExpiry first (what mobile app saves)
+              expiryDateField = cert.certificateExpiry || cert.seafarerIdExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+            } else if (cert.source === 'license') {
+              // License certificates
+              expiryDateField = cert.licenseExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+            } else if (cert.source === 'officersCrew') {
+              // SIRB certificates
+              expiryDateField = cert.seafarerIdExpiry || cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
             } else {
-              expiryDate = new Date(cert.dateExpiry);
+              // Other certificates (ship certificates)
+              expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+            }
+            
+            if (!expiryDateField) return false;
+            
+            const expiryDate = parseExpiryDate(expiryDateField);
+            if (!expiryDate || isNaN(expiryDate.getTime())) {
+              return false; // Invalid date means not expired
             }
             
             // Check if certificate has expired (expiry date is before today)
@@ -285,27 +424,46 @@ function VesselList() {
       const today = new Date();
       const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
       
+      console.log('🔍 getExpiringVesselsDetails - Checking', vessels.length, 'vessels');
+      
       const expiringVesselsList = vessels.map(vessel => {
         const expiringCertificates = [];
         
-        // Check all certificate types for expiring certificates
+        // Check all certificate types for expiring certificates (including officersCrew)
         const certificates = [
           ...(vessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
           ...(vessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
           ...(vessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
-          ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' }))
+          ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+          ...(vessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
         ];
         
+        if (certificates.length > 0) {
+          console.log(`🔍 Checking vessel "${vessel.vesselName}" for expiring certificates. Total: ${certificates.length}`);
+        }
+        
         certificates.forEach(cert => {
-          if (!cert.dateExpiry) return;
-          
-          let expiryDate;
-          if (typeof cert.dateExpiry === 'string') {
-            expiryDate = new Date(cert.dateExpiry);
-          } else if (cert.dateExpiry.toDate) {
-            expiryDate = cert.dateExpiry.toDate();
+          // Check for different possible expiry date field names based on certificate source
+          let expiryDateField;
+          if (cert.source === 'competency') {
+            // COC certificates - check certificateExpiry first (what mobile app saves)
+            expiryDateField = cert.certificateExpiry || cert.seafarerIdExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+          } else if (cert.source === 'license') {
+            // License certificates
+            expiryDateField = cert.licenseExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+          } else if (cert.source === 'officersCrew') {
+            // SIRB certificates
+            expiryDateField = cert.seafarerIdExpiry || cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
           } else {
-            expiryDate = new Date(cert.dateExpiry);
+            // Other certificates (ship certificates)
+            expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+          }
+          
+          if (!expiryDateField) return;
+          
+          const expiryDate = parseExpiryDate(expiryDateField);
+          if (!expiryDate || isNaN(expiryDate.getTime())) {
+            return; // Skip invalid dates
           }
           
           // Check if certificate is expiring within 30 days (not expired yet, but expiring soon)
@@ -317,13 +475,15 @@ function VesselList() {
             let certType = 'Certificate';
             
             // Check multiple possible field names for certificate name
-            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName;
+            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName || cert.position;
             
             if (nameField) {
               certName = nameField;
               // Determine type based on source
               if (cert.source === 'license') {
                 certType = 'License';
+              } else if (cert.source === 'officersCrew') {
+                certType = 'SIRB';
               } else {
                 certType = 'Certificate';
               }
@@ -339,12 +499,17 @@ function VesselList() {
           }
         });
         
+        if (expiringCertificates.length > 0) {
+          console.log(`✅ Vessel "${vessel.vesselName}" has ${expiringCertificates.length} expiring certificates`);
+        }
+        
         return {
           ...vessel,
           expiringCertificates: expiringCertificates
         };
       }).filter(vessel => vessel.expiringCertificates.length > 0);
       
+      console.log(`📊 getExpiringVesselsDetails - Found ${expiringVesselsList.length} vessels with expiring certificates`);
       setExpiringVessels(expiringVesselsList);
       return expiringVesselsList;
     } catch (error) {
@@ -369,12 +534,13 @@ function VesselList() {
           expiryCertificatesData: vessel.expiryCertificates
         });
         
-        // Check all certificate types for expired certificates
+        // Check all certificate types for expired certificates (including officersCrew)
         const certificates = [
           ...(vessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
           ...(vessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
           ...(vessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
-          ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' }))
+          ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+          ...(vessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
         ];
         
         console.log('📋 Total certificates to check:', certificates.length);
@@ -387,11 +553,25 @@ function VesselList() {
             dateExpiry: cert.dateExpiry,
             certificateType: cert.certificateType,
             name: cert.name,
-            licenseType: cert.licenseType
+            licenseType: cert.licenseType,
+            position: cert.position
           });
           
-          // Check for different possible expiry date field names
-          const expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+          // Check for different possible expiry date field names based on certificate source
+          let expiryDateField;
+          if (cert.source === 'competency') {
+            // COC certificates - check certificateExpiry first (what mobile app saves)
+            expiryDateField = cert.certificateExpiry || cert.seafarerIdExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+          } else if (cert.source === 'license') {
+            // License certificates
+            expiryDateField = cert.licenseExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+          } else if (cert.source === 'officersCrew') {
+            // SIRB certificates
+            expiryDateField = cert.seafarerIdExpiry || cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+          } else {
+            // Other certificates (ship certificates)
+            expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+          }
           
           if (!expiryDateField) {
             console.log('❌ No expiry date found for certificate:', cert);
@@ -400,13 +580,10 @@ function VesselList() {
           
           console.log('✅ Found expiry date field:', expiryDateField);
           
-          let expiryDate;
-          if (typeof expiryDateField === 'string') {
-            expiryDate = new Date(expiryDateField);
-          } else if (expiryDateField.toDate) {
-            expiryDate = expiryDateField.toDate();
-          } else {
-            expiryDate = new Date(expiryDateField);
+          const expiryDate = parseExpiryDate(expiryDateField);
+          if (!expiryDate || isNaN(expiryDate.getTime())) {
+            console.log('❌ Invalid expiry date:', expiryDateField);
+            return; // Skip invalid dates
           }
           
           console.log('📅 Expiry Check:', {
@@ -424,13 +601,15 @@ function VesselList() {
             let certType = 'Certificate';
             
             // Check multiple possible field names for certificate name
-            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName;
+            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName || cert.position;
             
             if (nameField) {
               certName = nameField;
               // Determine type based on source
               if (cert.source === 'license') {
                 certType = 'License';
+              } else if (cert.source === 'officersCrew') {
+                certType = 'SIRB';
               } else {
                 certType = 'Certificate';
               }
@@ -473,27 +652,40 @@ function VesselList() {
       
       return vessels.filter(vessel => {
         try {
-          // Check all certificate types for expiring certificates
+          // Check all certificate types for expiring certificates with source tracking
           const certificates = [
-            ...(vessel.certificates || []),
-            ...(vessel.expiryCertificates || []),
-            ...(vessel.competencyCertificates || []),
-            ...(vessel.competencyLicenses || [])
+            ...(vessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
+            ...(vessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
+            ...(vessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
+            ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+            ...(vessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
           ];
           
           return certificates.some(cert => {
-            if (!cert.dateExpiry) return false;
-            
-            let expiryDate;
-            if (typeof cert.dateExpiry === 'string') {
-              expiryDate = new Date(cert.dateExpiry);
-            } else if (cert.dateExpiry.toDate) {
-              expiryDate = cert.dateExpiry.toDate();
+            // Check for different possible expiry date field names based on certificate source
+            let expiryDateField;
+            if (cert.source === 'competency') {
+              // COC certificates - check certificateExpiry first (what mobile app saves)
+              expiryDateField = cert.certificateExpiry || cert.seafarerIdExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+            } else if (cert.source === 'license') {
+              // License certificates
+              expiryDateField = cert.licenseExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+            } else if (cert.source === 'officersCrew') {
+              // SIRB certificates
+              expiryDateField = cert.seafarerIdExpiry || cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
             } else {
-              expiryDate = new Date(cert.dateExpiry);
+              // Other certificates (ship certificates)
+              expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
             }
             
-            // Check if certificate expires within 30 days
+            if (!expiryDateField) return false;
+            
+            const expiryDate = parseExpiryDate(expiryDateField);
+            if (!expiryDate || isNaN(expiryDate.getTime())) {
+              return false; // Invalid date means not expiring
+            }
+            
+            // Check if certificate expires within 30 days (not expired yet, but expiring soon)
             return expiryDate >= today && expiryDate <= thirtyDaysFromNow;
           });
         } catch (error) {
@@ -510,41 +702,74 @@ function VesselList() {
   const getValidVessels = () => {
     try {
       const today = new Date();
-      const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
       
       return vessels.filter(vessel => {
         try {
-          // Check all certificate types for valid certificates
+          // Check all certificate types for valid certificates with source tracking
           const certificates = [
-            ...(vessel.certificates || []),
-            ...(vessel.expiryCertificates || []),
-            ...(vessel.competencyCertificates || []),
-            ...(vessel.competencyLicenses || [])
+            ...(vessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
+            ...(vessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
+            ...(vessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
+            ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+            ...(vessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
           ];
+          
+          // Debug logging for vessels with certificates
+          if (certificates.length > 0) {
+            console.log(`🔍 Checking vessel "${vessel.vesselName}" (${vessel.id}) for valid status. Total certificates: ${certificates.length}`);
+          }
           
           // If vessel has no certificates, consider it valid
           if (certificates.length === 0) {
             return true;
           }
           
-          // Check if all certificates are valid (not expired and not expiring soon)
-          return certificates.every(cert => {
-            if (!cert.dateExpiry) return true; // No expiry date means valid
-            
-            let expiryDate;
-            if (typeof cert.dateExpiry === 'string') {
-              expiryDate = new Date(cert.dateExpiry);
-            } else if (cert.dateExpiry.toDate) {
-              expiryDate = cert.dateExpiry.toDate();
+          // A vessel is valid if it has at least one valid certificate
+          // (not expired and not expiring within 30 days)
+          const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
+          
+          const hasValidCert = certificates.some(cert => {
+            // Check for different possible expiry date field names based on certificate source
+            let expiryDateField;
+            if (cert.source === 'competency') {
+              // COC certificates - check certificateExpiry first (what mobile app saves)
+              expiryDateField = cert.certificateExpiry || cert.seafarerIdExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+            } else if (cert.source === 'license') {
+              // License certificates
+              expiryDateField = cert.licenseExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+            } else if (cert.source === 'officersCrew') {
+              // SIRB certificates
+              expiryDateField = cert.seafarerIdExpiry || cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
             } else {
-              expiryDate = new Date(cert.dateExpiry);
+              // Other certificates (ship certificates)
+              expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+            }
+            
+            // Certificate with no expiry date is considered valid
+            if (!expiryDateField) {
+              return true;
+            }
+            
+            const expiryDate = parseExpiryDate(expiryDateField);
+            if (!expiryDate || isNaN(expiryDate.getTime())) {
+              console.warn(`Invalid expiry date for certificate in vessel "${vessel.vesselName}":`, expiryDateField);
+              return false; // Invalid date means not valid
             }
             
             // Certificate is valid if it's not expired and not expiring within 30 days
-            return expiryDate > thirtyDaysFromNow;
+            const isValid = expiryDate > thirtyDaysFromNow;
+            return isValid;
           });
+          
+          if (hasValidCert) {
+            console.log(`✅ Vessel "${vessel.vesselName}" is VALID (has at least one valid certificate)`);
+          } else {
+            console.log(`🚫 Vessel "${vessel.vesselName}" is NOT valid (no valid certificates)`);
+          }
+          
+          return hasValidCert;
         } catch (error) {
-          console.warn('Error processing certificate validity:', error);
+          console.warn(`Error processing certificate validity for vessel "${vessel.vesselName}":`, error);
           return false;
         }
       }).length;
@@ -559,21 +784,44 @@ function VesselList() {
       const today = new Date();
       const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
       
+      console.log('🔍 getValidVesselsDetails - Checking', vessels.length, 'vessels');
+      
       const validVesselsList = vessels.map(vessel => {
         const validCertificates = [];
         
-        // Check all certificate types for valid certificates
+        // Check all certificate types for valid certificates (including officersCrew)
         const certificates = [
           ...(vessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
           ...(vessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
           ...(vessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
-          ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' }))
+          ...(vessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+          ...(vessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
         ];
         
+        if (certificates.length > 0) {
+          console.log(`🔍 Checking vessel "${vessel.vesselName}" for valid certificates. Total: ${certificates.length}`);
+        }
+        
         certificates.forEach(cert => {
-          if (!cert.dateExpiry) {
+          // Check for different possible expiry date field names based on certificate source
+          let expiryDateField;
+          if (cert.source === 'competency') {
+            // COC certificates - check certificateExpiry first (what mobile app saves)
+            expiryDateField = cert.certificateExpiry || cert.seafarerIdExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+          } else if (cert.source === 'license') {
+            // License certificates
+            expiryDateField = cert.licenseExpiry || cert.expiryDate || cert.dateExpiry || cert.dateExpiration || cert.expirationDate;
+          } else if (cert.source === 'officersCrew') {
+            // SIRB certificates
+            expiryDateField = cert.seafarerIdExpiry || cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+          } else {
+            // Other certificates (ship certificates)
+            expiryDateField = cert.dateExpiry || cert.expiryDate || cert.dateExpiration || cert.expirationDate;
+          }
+          
+          if (!expiryDateField) {
             // Certificate with no expiry date is considered valid
-            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName;
+            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName || cert.position;
             let certName = 'Unknown Certificate';
             let certType = 'Certificate';
             
@@ -581,6 +829,8 @@ function VesselList() {
               certName = nameField;
               if (cert.source === 'license') {
                 certType = 'License';
+              } else if (cert.source === 'officersCrew') {
+                certType = 'SIRB';
               } else {
                 certType = 'Certificate';
               }
@@ -596,13 +846,9 @@ function VesselList() {
             return;
           }
           
-          let expiryDate;
-          if (typeof cert.dateExpiry === 'string') {
-            expiryDate = new Date(cert.dateExpiry);
-          } else if (cert.dateExpiry.toDate) {
-            expiryDate = cert.dateExpiry.toDate();
-          } else {
-            expiryDate = new Date(cert.dateExpiry);
+          const expiryDate = parseExpiryDate(expiryDateField);
+          if (!expiryDate || isNaN(expiryDate.getTime())) {
+            return; // Skip invalid dates
           }
           
           // Check if certificate is valid (not expired and not expiring within 30 days)
@@ -614,13 +860,15 @@ function VesselList() {
             let certType = 'Certificate';
             
             // Check multiple possible field names for certificate name
-            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName;
+            const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName || cert.position;
             
             if (nameField) {
               certName = nameField;
               // Determine type based on source
               if (cert.source === 'license') {
                 certType = 'License';
+              } else if (cert.source === 'officersCrew') {
+                certType = 'SIRB';
               } else {
                 certType = 'Certificate';
               }
@@ -636,12 +884,17 @@ function VesselList() {
           }
         });
         
+        if (validCertificates.length > 0) {
+          console.log(`✅ Vessel "${vessel.vesselName}" has ${validCertificates.length} valid certificates`);
+        }
+        
         return {
           ...vessel,
           validCertificates: validCertificates
         };
       }).filter(vessel => vessel.validCertificates.length > 0);
       
+      console.log(`📊 getValidVesselsDetails - Found ${validVesselsList.length} vessels with valid certificates`);
       setValidVessels(validVesselsList);
       return validVesselsList;
     } catch (error) {
@@ -742,6 +995,9 @@ function VesselList() {
           } else if (expiredFilterType === 'license') {
             // Filter for competency licenses (from competencyLicenses array)
             return cert.type === 'License' && cert.source === 'license';
+          } else if (expiredFilterType === 'sirb') {
+            // Filter for SIRB certificates (from officersCrew array)
+            return cert.type === 'SIRB' && cert.source === 'officersCrew';
           }
           return true;
         })
@@ -782,6 +1038,9 @@ function VesselList() {
           } else if (expiringFilterType === 'license') {
             // Filter for competency licenses (from competencyLicenses array)
             return cert.type === 'License' && cert.source === 'license';
+          } else if (expiringFilterType === 'sirb') {
+            // Filter for SIRB certificates (from officersCrew array)
+            return cert.type === 'SIRB' && cert.source === 'officersCrew';
           }
           return true;
         })
@@ -822,6 +1081,9 @@ function VesselList() {
           } else if (validFilterType === 'license') {
             // Filter for competency licenses (from competencyLicenses array)
             return cert.type === 'License' && cert.source === 'license';
+          } else if (validFilterType === 'sirb') {
+            // Filter for SIRB certificates (from officersCrew array)
+            return cert.type === 'SIRB' && cert.source === 'officersCrew';
           }
           return true;
         })
@@ -836,6 +1098,7 @@ function VesselList() {
       expiry: 0,
       competency: 0,
       license: 0,
+      sirb: 0,
       total: vessel.expiredCertificates.length
     };
     
@@ -846,6 +1109,8 @@ function VesselList() {
         counts.competency++;
       } else if (cert.source === 'license') {
         counts.license++;
+      } else if (cert.source === 'officersCrew') {
+        counts.sirb++;
       }
     });
     
@@ -857,6 +1122,7 @@ function VesselList() {
       expiry: 0,
       competency: 0,
       license: 0,
+      sirb: 0,
       total: vessel.expiringCertificates.length
     };
     
@@ -867,6 +1133,8 @@ function VesselList() {
         counts.competency++;
       } else if (cert.source === 'license') {
         counts.license++;
+      } else if (cert.source === 'officersCrew') {
+        counts.sirb++;
       }
     });
     
@@ -878,6 +1146,7 @@ function VesselList() {
       expiry: 0,
       competency: 0,
       license: 0,
+      sirb: 0,
       total: vessel.validCertificates.length
     };
     
@@ -888,6 +1157,8 @@ function VesselList() {
         counts.competency++;
       } else if (cert.source === 'license') {
         counts.license++;
+      } else if (cert.source === 'officersCrew') {
+        counts.sirb++;
       }
     });
     
@@ -920,6 +1191,7 @@ function VesselList() {
 
   return (
     <div className="vessel-list-container">
+      <AdminMenu />
       <div className="vessel-list-header">
         <h2>Vessel Information</h2>
         <p>Complete registry of maritime vessels with detailed specifications and compliance data</p>
@@ -1055,6 +1327,7 @@ function VesselList() {
                   <option value="expiry">With Expiry Certificates</option>
                   <option value="competency">Competency Certificates</option>
                   <option value="license">Competency Licenses</option>
+                  <option value="sirb">SIRB Certificates</option>
                 </select>
                 {validFilterType !== 'all' && (
                   <button
@@ -1124,6 +1397,18 @@ function VesselList() {
                               title="Filter by Competency Licenses"
                             >
                               {counts.license} license{counts.license !== 1 ? 's' : ''}
+                            </button>
+                          )}
+                          {counts.sirb > 0 && (
+                            <button 
+                              className={`sirb-count clickable-badge ${validFilterType === 'sirb' ? 'active-filter' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setValidFilterType('sirb');
+                              }}
+                              title="Filter by SIRB Certificates"
+                            >
+                              {counts.sirb} SIRB cert{counts.sirb !== 1 ? 's' : ''}
                             </button>
                           )}
                         </div>
@@ -1240,6 +1525,7 @@ function VesselList() {
                   <option value="expiry">With Expiry Certificates</option>
                   <option value="competency">Competency Certificates</option>
                   <option value="license">Competency Licenses</option>
+                  <option value="sirb">SIRB Certificates</option>
                 </select>
                 {expiredFilterType !== 'all' && (
                   <button
@@ -1309,6 +1595,18 @@ function VesselList() {
                               title="Filter by Competency Licenses"
                             >
                               {counts.license} license{counts.license !== 1 ? 's' : ''}
+                            </button>
+                          )}
+                          {counts.sirb > 0 && (
+                            <button 
+                              className={`sirb-count clickable-badge ${expiredFilterType === 'sirb' ? 'active-filter' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpiredFilterType('sirb');
+                              }}
+                              title="Filter by SIRB Certificates"
+                            >
+                              {counts.sirb} SIRB cert{counts.sirb !== 1 ? 's' : ''}
                             </button>
                           )}
                         </div>
@@ -1426,6 +1724,7 @@ function VesselList() {
                   <option value="expiry">With Expiry Certificates</option>
                   <option value="competency">Competency Certificates</option>
                   <option value="license">Competency Licenses</option>
+                  <option value="sirb">SIRB Certificates</option>
                 </select>
                 {expiringFilterType !== 'all' && (
                   <button
@@ -1495,6 +1794,18 @@ function VesselList() {
                               title="Filter by Competency Licenses"
                             >
                               {counts.license} license{counts.license !== 1 ? 's' : ''}
+                            </button>
+                          )}
+                          {counts.sirb > 0 && (
+                            <button 
+                              className={`sirb-count clickable-badge ${expiringFilterType === 'sirb' ? 'active-filter' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpiringFilterType('sirb');
+                              }}
+                              title="Filter by SIRB Certificates"
+                            >
+                              {counts.sirb} SIRB cert{counts.sirb !== 1 ? 's' : ''}
                             </button>
                           )}
                         </div>
@@ -1641,13 +1952,7 @@ function VesselList() {
                       title="Review Vessel Details"
                     >
                       <i className="fas fa-eye"></i>
-                    </button>
-                    <button
-                      className="table-edit-btn"
-                      onClick={() => navigate(`/vessels/edit/${vessel.id}`)}
-                      title="Edit Vessel"
-                    >
-                      <i className="fas fa-edit"></i>
+                      View
                     </button>
                     <button
                       className="table-delete-btn"
@@ -1655,6 +1960,7 @@ function VesselList() {
                       title="Delete Vessel"
                     >
                       <i className="fas fa-trash"></i>
+                      Delete
                     </button>
                   </div>
                 </td>

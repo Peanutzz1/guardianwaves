@@ -40,10 +40,12 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  // PRIORITY: Check if OTP verification is required FIRST (for new sign-up and Google login users)
+  // PRIORITY: Check if OTP verification is required FIRST (only for manual sign-up users)
+  // CRITICAL: Google sign-in users never need OTP verification
   // This must come before email verification check to prevent redirect to verify-email
-  if (user.role === 'client' && (user.accountStatus === 'pending-verification' || user.otpVerified === false || user.otpVerified === undefined)) {
-    console.log('🔍 ProtectedRoute - OTP verification required, redirecting to verify-otp');
+  const isGoogleSignIn = user.createdBy === 'google-signin';
+  if (user.role === 'client' && !isGoogleSignIn && (user.accountStatus === 'pending-verification' || user.otpVerified === false || user.otpVerified === undefined)) {
+    console.log('🔍 ProtectedRoute - OTP verification required for manual sign-up, redirecting to verify-otp');
     return <Navigate to="/verify-otp" replace />;
   }
 

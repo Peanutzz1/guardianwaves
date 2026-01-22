@@ -7,7 +7,7 @@ import unifiedCloudinaryService from '../services/unifiedCloudinaryService';
 import '../style.css';
 
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,7 +41,8 @@ const Profile = () => {
                 email: user.email || '',
                 role: 'client'
               });
-              setPhotoURL(user.photoURL || '');
+              // Read photoURL from Firestore (client collection uses photoUrl - camelCase)
+              setPhotoURL(clientData.photoUrl || clientData.photoURL || '');
             } else {
               // Fallback if client document not found
               setUserData({
@@ -49,7 +50,7 @@ const Profile = () => {
                 email: user.email || '',
                 role: 'client'
               });
-              setPhotoURL(user.photoURL || '');
+              setPhotoURL('');
             }
           } else {
             // Handle admin/other users in 'users' collection
@@ -57,11 +58,12 @@ const Profile = () => {
             if (userDoc.exists()) {
               const data = userDoc.data();
               setUserData({
-                displayName: user.displayName || '',
+                displayName: user.displayName || data.displayName || '',
                 email: user.email || '',
                 role: data.role || 'client'
               });
-              setPhotoURL(user.photoURL || '');
+              // Read photoURL from Firestore document
+              setPhotoURL(data.photoURL || data.photoUrl || '');
             }
           }
         } catch (error) {
@@ -115,13 +117,33 @@ const Profile = () => {
         clearInterval(progressInterval);
         setUploadProgress(100);
 
-        // Update Firestore document with photo URL
-        await updateDoc(doc(db, 'users', user.uid), {
-          photoURL: result.url,
-          updatedAt: new Date()
-        });
+        // Update Firestore document with photo URL in the correct collection
+        if (user.role === 'client') {
+          // For clients, find the client document by email and update it
+          const clientsQuery = query(collection(db, 'client'), where('email', '==', user.email));
+          const clientsSnapshot = await getDocs(clientsQuery);
+          
+          if (!clientsSnapshot.empty) {
+            const clientDoc = clientsSnapshot.docs[0];
+            await updateDoc(doc(db, 'client', clientDoc.id), {
+              photoUrl: result.url,
+              lastUpdated: new Date().toISOString()
+            });
+          } else {
+            throw new Error('Client document not found');
+          }
+        } else {
+          // For admin/other users, update in 'users' collection
+          await updateDoc(doc(db, 'users', user.uid), {
+            photoURL: result.url,
+            updatedAt: new Date()
+          });
+        }
 
         setPhotoURL(result.url);
+        
+        // Refresh user data to update photoURL in context immediately
+        await refreshUser();
         
         // Reset progress after successful upload
         setTimeout(() => {
@@ -149,19 +171,36 @@ const Profile = () => {
         
         if (!clientsSnapshot.empty) {
           const clientDoc = clientsSnapshot.docs[0];
-          await updateDoc(doc(db, 'client', clientDoc.id), {
+          const updateData = {
             vesselName: userData.displayName, // Store display name as vessel name
             lastUpdated: new Date().toISOString()
-          });
+          };
+          
+          // Include photoURL if it was uploaded
+          if (photoURL) {
+            updateData.photoUrl = photoURL;
+          }
+          
+          await updateDoc(doc(db, 'client', clientDoc.id), updateData);
         }
       } else {
         // Update admin/other users in 'users' collection
-        await updateDoc(doc(db, 'users', user.uid), {
+        const updateData = {
           displayName: userData.displayName,
           role: userData.role,
           updatedAt: new Date()
-        });
+        };
+        
+        // Include photoURL if it was uploaded
+        if (photoURL) {
+          updateData.photoURL = photoURL;
+        }
+        
+        await updateDoc(doc(db, 'users', user.uid), updateData);
       }
+
+      // Refresh user data to update photoURL in context
+      await refreshUser();
 
       // Navigate back to appropriate dashboard based on user role
       if (user.role === 'client') {
@@ -261,11 +300,7 @@ const Profile = () => {
               {user.role === 'client' ? (
                 <option value="client">Client</option>
               ) : (
-                <>
-                  <option value="admin">Administrator</option>
-                  <option value="officer">Coast Guard Officer</option>
-                  <option value="staff">Staff Member</option>
-                </>
+                <option value="admin">Administrator</option>
               )}
             </select>
 

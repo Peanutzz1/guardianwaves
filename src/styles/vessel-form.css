@@ -736,7 +736,8 @@ select.error:focus {
 /* Error States - Better visibility with enhanced animations for both Step 1 and Step 2 */
 .vessel-form-container .form-group input.error,
 .vessel-form-container .form-group select.error,
-.vessel-form-container .form-field .input-container input.error {
+.vessel-form-container .form-field .input-container input.error,
+.vessel-form-container .form-field .input-container select.error {
   border-color: #ef4444;
   background-color: #fef2f2;
   animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
@@ -756,7 +757,8 @@ select.error:focus {
 
 .vessel-form-container .form-group input.error:focus,
 .vessel-form-container .form-group select.error:focus,
-.vessel-form-container .form-field .input-container input.error:focus {
+.vessel-form-container .form-field .input-container input.error:focus,
+.vessel-form-container .form-field .input-container select.error:focus {
   border-color: #ef4444;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
 }
@@ -996,7 +998,8 @@ select.error:focus {
   width: 100%;
 }
 
-.vessel-form-container .form-field .input-container input {
+.vessel-form-container .form-field .input-container input,
+.vessel-form-container .form-field .input-container select {
   width: 100%;
   padding: 0.75rem 0.875rem;
   border: 1.5px solid #d1d5db;
@@ -1012,6 +1015,40 @@ select.error:focus {
   transform: translateZ(0);
 }
 
+/* Select dropdown specific styling */
+.vessel-form-container .form-field .input-container select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.875rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25em 1.25em;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+.vessel-form-container .form-field .input-container select:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px) translateZ(0);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.vessel-form-container .form-field .input-container select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 12px rgba(59, 130, 246, 0.1);
+  transform: translateY(0) translateZ(0);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Make dropdown options larger and more visible */
+.vessel-form-container .form-field .input-container select option {
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  min-height: 44px;
+  line-height: 1.5;
+}
+
 .vessel-form-container .form-field .input-container input::placeholder {
   color: #9ca3af;
   font-size: 0.8rem;
@@ -1020,13 +1057,15 @@ select.error:focus {
 }
 
 /* Step 2 Input Hover and Focus States */
-.vessel-form-container .form-field .input-container input:hover {
+.vessel-form-container .form-field .input-container input:hover,
+.vessel-form-container .form-field .input-container select:hover {
   border-color: #9ca3af;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   transform: translateY(-1px) translateZ(0);
 }
 
-.vessel-form-container .form-field .input-container input:focus {
+.vessel-form-container .form-field .input-container input:focus,
+.vessel-form-container .form-field .input-container select:focus {
   outline: none;
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 12px rgba(59, 130, 246, 0.1);

@@ -9,7 +9,7 @@ class VesselValidationService {
   /**
    * Validate vessel registration for uniqueness
    * @param {string} vesselName - The vessel name to validate
-   * @param {string} imoNumber - The IMO number to validate
+   * @param {string} imoNumber - The Official Number to validate
    * @param {string} userId - The user ID (optional, for checking user's existing vessels)
    * @returns {Promise<{canRegister: boolean, reason: string, existingVessel: object|null, validationType: string}>}
    */
@@ -36,18 +36,19 @@ class VesselValidationService {
         return existingName === newName;
       });
 
-      // Check for duplicate IMO number (if provided and not "NA")
-      const imoUpper = imoNumber?.trim().toUpperCase();
-      const isIMONA = imoUpper === 'NA' || imoUpper === 'N.A' || imoUpper === 'N.A.';
+      // Check for duplicate Official Number (if provided and not "NA")
+      // Compare full value including hyphens for exact uniqueness
+      const officialUpper = imoNumber?.trim().toUpperCase();
+      const isOfficialNA = officialUpper === 'NA' || officialUpper === 'N.A' || officialUpper === 'N.A.';
       
-      let duplicateIMO = null;
-      if (imoNumber && !isIMONA) {
-        // Strip non-digit characters for comparison
-        const imoDigits = imoNumber.replace(/\D/g, '');
-        duplicateIMO = allVessels.find(vessel => {
+      let duplicateOfficial = null;
+      if (imoNumber && !isOfficialNA) {
+        // Compare full official number (case-insensitive, trimmed) including hyphens
+        const officialNumberNormalized = imoNumber.trim().toUpperCase();
+        duplicateOfficial = allVessels.find(vessel => {
           if (!vessel.imoNumber) return false;
-          const vesselIMODigits = vessel.imoNumber.replace(/\D/g, '');
-          return vesselIMODigits === imoDigits;
+          const vesselOfficialNormalized = vessel.imoNumber.trim().toUpperCase();
+          return vesselOfficialNormalized === officialNumberNormalized;
         });
       }
 
@@ -70,13 +71,13 @@ class VesselValidationService {
         };
       }
 
-      // 2. Check for duplicate IMO number
-      if (duplicateIMO) {
-        const status = duplicateIMO.submissionStatus || 'pending';
+      // 2. Check for duplicate Official Number
+      if (duplicateOfficial) {
+        const status = duplicateOfficial.submissionStatus || 'pending';
         return {
           canRegister: false,
-          reason: `IMO Number ${imoNumber} is already registered for vessel "${duplicateIMO.vesselName}" (Status: ${status.toUpperCase()}). Each vessel must have a unique IMO number.`,
-          existingVessel: duplicateIMO,
+          reason: `Official Number ${imoNumber} is already registered for vessel "${duplicateOfficial.vesselName}" (Status: ${status.toUpperCase()}). Each vessel must have a unique official number.`,
+          existingVessel: duplicateOfficial,
           validationType: 'imo_duplicate'
         };
       }
@@ -170,16 +171,16 @@ class VesselValidationService {
   }
 
   /**
-   * Check if an IMO number exists in the database
-   * @param {string} imoNumber - The IMO number to check
+   * Check if an Official Number exists in the database
+   * @param {string} imoNumber - The Official Number to check
    * @returns {Promise<{exists: boolean, vessel: object|null}>}
    */
   async checkIMONumberExists(imoNumber) {
     try {
-      const imoUpper = imoNumber?.trim().toUpperCase();
-      const isIMONA = imoUpper === 'NA' || imoUpper === 'N.A' || imoUpper === 'N.A.';
+      const officialUpper = imoNumber?.trim().toUpperCase();
+      const isOfficialNA = officialUpper === 'NA' || officialUpper === 'N.A' || officialUpper === 'N.A.';
       
-      if (isIMONA) {
+      if (isOfficialNA) {
         return { exists: false, vessel: null };
       }
 
@@ -189,11 +190,12 @@ class VesselValidationService {
         ...doc.data()
       }));
 
-      const imoDigits = imoNumber.replace(/\D/g, '');
+      // Compare full official number (case-insensitive, trimmed) including hyphens
+      const officialNumberNormalized = imoNumber.trim().toUpperCase();
       const existingVessel = allVessels.find(vessel => {
         if (!vessel.imoNumber) return false;
-        const vesselIMODigits = vessel.imoNumber.replace(/\D/g, '');
-        return vesselIMODigits === imoDigits;
+        const vesselOfficialNormalized = vessel.imoNumber.trim().toUpperCase();
+        return vesselOfficialNormalized === officialNumberNormalized;
       });
 
       return {
@@ -201,7 +203,7 @@ class VesselValidationService {
         vessel: existingVessel
       };
     } catch (error) {
-      console.error('❌ Error checking IMO number existence:', error);
+      console.error('❌ Error checking Official Number existence:', error);
       return {
         exists: false,
         vessel: null
@@ -245,21 +247,21 @@ class VesselValidationService {
         });
       });
 
-      // Find vessels with similar IMO patterns
+      // Find vessels with similar Official Number patterns
       if (imoNumber && !['NA', 'N.A', 'N.A.'].includes(imoNumber.toUpperCase())) {
-        const imoDigits = imoNumber.replace(/\D/g, '');
-        const similarIMOs = allVessels.filter(vessel => {
+        const officialNormalized = imoNumber.trim().toUpperCase();
+        const similarOfficials = allVessels.filter(vessel => {
           if (!vessel.imoNumber) return false;
-          const vesselIMODigits = vessel.imoNumber.replace(/\D/g, '');
-          return vesselIMODigits.length === imoDigits.length && 
-                 this.calculateSimilarity(vesselIMODigits, imoDigits) > 0.8;
+          const vesselOfficialNormalized = vessel.imoNumber.trim().toUpperCase();
+          return vesselOfficialNormalized.length === officialNormalized.length && 
+                 this.calculateSimilarity(vesselOfficialNormalized, officialNormalized) > 0.8;
         });
 
-        similarIMOs.forEach(vessel => {
+        similarOfficials.forEach(vessel => {
           alternatives.push({
             type: 'similar_imo',
             vessel: vessel,
-            similarity: this.calculateSimilarity(vessel.imoNumber.replace(/\D/g, ''), imoDigits)
+            similarity: this.calculateSimilarity(vessel.imoNumber.trim().toUpperCase(), officialNormalized)
           });
         });
       }

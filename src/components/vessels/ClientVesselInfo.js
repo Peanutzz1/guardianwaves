@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../firebase';
@@ -52,9 +52,86 @@ function ClientVesselInfo() {
   const validTableRef = useRef(null);
   const officersCrewTableRef = useRef(null);
 
+  // Define fetchUserVessel before useEffect hooks to avoid initialization errors
+  const fetchUserVessel = useCallback(async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const allVessels = [];
+      
+      // First, get owned vessels
+      const vesselsQuery = query(collection(db, 'vessels'), where('userId', '==', user.uid));
+      const vesselsSnapshot = await getDocs(vesselsQuery);
+      
+      vesselsSnapshot.forEach(doc => {
+        allVessels.push({
+          id: doc.id,
+          ...doc.data(),
+          isOwned: true
+        });
+      });
+
+      // Then, get accessible vessels
+      const userDoc = await getDoc(doc(db, 'client', user.uid));
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        const vesselAccess = userData.vesselAccess || [];
+        
+        for (const access of vesselAccess) {
+          if (access.isActive && access.vesselId) {
+            try {
+              const vesselDoc = await getDoc(doc(db, 'vessels', access.vesselId));
+              if (vesselDoc.exists()) {
+                const vesselData = {
+                  id: vesselDoc.id,
+                  ...vesselDoc.data(),
+                  isOwned: false,
+                  isAccessGranted: true,
+                  accessLevel: access.accessLevel,
+                  grantedAt: access.grantedAt,
+                  validUntil: access.validUntil
+                };
+                // Only add if not already in the list (avoid duplicates)
+                if (!allVessels.find(v => v.id === vesselData.id)) {
+                  allVessels.push(vesselData);
+                }
+              }
+            } catch (error) {
+              console.error('Error fetching accessible vessel:', access.vesselId, error);
+            }
+          }
+        }
+      }
+
+      if (allVessels.length > 0) {
+        setVessels(allVessels);
+        setSelectedVessel(allVessels[0]); // Select first vessel by default
+      } else {
+        setVessels([]);
+        setSelectedVessel(null);
+        setError('No vessel found. You can register a new vessel or request access to an existing one.');
+      }
+      
+    } catch (error) {
+      console.error('Error fetching vessels:', error);
+      setError('Failed to load vessel information. Please try again.');
+      toast.error('Failed to load vessel information');
+      setVessels([]);
+      setSelectedVessel(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
     fetchUserVessel();
-  }, [user]);
+  }, [user, fetchUserVessel]);
 
   useEffect(() => {
     if (selectedVessel) {
@@ -160,16 +237,16 @@ function ClientVesselInfo() {
       if (officersCrewFilterType !== 'all') {
         if (officersCrewFilterType === 'valid') {
           filtered = filtered.filter(officer => {
-            const expiryDate = officer.licenseExpiry || officer.seafarerIdExpiry;
-            if (!expiryDate) return false;
-            const parsedDate = parseExpiryDate(expiryDate);
+            const expiryDateField = getOfficerExpiryDate(officer);
+            if (!expiryDateField) return false;
+            const parsedDate = parseExpiryDate(expiryDateField);
             return parsedDate && parsedDate > new Date();
           });
         } else if (officersCrewFilterType === 'expired') {
           filtered = filtered.filter(officer => {
-            const expiryDate = officer.licenseExpiry || officer.seafarerIdExpiry;
-            if (!expiryDate) return false;
-            const parsedDate = parseExpiryDate(expiryDate);
+            const expiryDateField = getOfficerExpiryDate(officer);
+            if (!expiryDateField) return false;
+            const parsedDate = parseExpiryDate(expiryDateField);
             return parsedDate && parsedDate <= new Date();
           });
         }
@@ -177,82 +254,6 @@ function ClientVesselInfo() {
 
     setFilteredOfficersCrew(filtered);
   }, [selectedVessel?.officersCrew, officersCrewSearchTerm, officersCrewFilterType]);
-
-  const fetchUserVessel = async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const allVessels = [];
-      
-      // First, get owned vessels
-      const vesselsQuery = query(collection(db, 'vessels'), where('userId', '==', user.uid));
-      const vesselsSnapshot = await getDocs(vesselsQuery);
-      
-      vesselsSnapshot.forEach(doc => {
-        allVessels.push({
-          id: doc.id,
-          ...doc.data(),
-          isOwned: true
-        });
-      });
-
-      // Then, get accessible vessels
-      const userDoc = await getDoc(doc(db, 'client', user.uid));
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        const vesselAccess = userData.vesselAccess || [];
-        
-        for (const access of vesselAccess) {
-          if (access.isActive && access.vesselId) {
-            try {
-              const vesselDoc = await getDoc(doc(db, 'vessels', access.vesselId));
-              if (vesselDoc.exists()) {
-                const vesselData = {
-                  id: vesselDoc.id,
-                  ...vesselDoc.data(),
-                  isOwned: false,
-                  isAccessGranted: true,
-                  accessLevel: access.accessLevel,
-                  grantedAt: access.grantedAt,
-                  validUntil: access.validUntil
-                };
-                // Only add if not already in the list (avoid duplicates)
-                if (!allVessels.find(v => v.id === vesselData.id)) {
-                  allVessels.push(vesselData);
-                }
-              }
-            } catch (error) {
-              console.error('Error fetching accessible vessel:', access.vesselId, error);
-            }
-          }
-        }
-      }
-
-      if (allVessels.length > 0) {
-        setVessels(allVessels);
-        setSelectedVessel(allVessels[0]); // Select first vessel by default
-      } else {
-        setVessels([]);
-        setSelectedVessel(null);
-        setError('No vessel found. You can register a new vessel or request access to an existing one.');
-      }
-      
-    } catch (error) {
-      console.error('Error fetching vessels:', error);
-      setError('Failed to load vessel information. Please try again.');
-      toast.error('Failed to load vessel information');
-      setVessels([]);
-      setSelectedVessel(null);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Helper function to extract file URL from certificate object
   const getCertificateFileUrl = (cert) => {
@@ -268,6 +269,71 @@ function ClientVesselInfo() {
            cert.documentUrl ||
            cert.attachmentUrl ||
            cert.cloudinaryUrl ||
+           null;
+  };
+
+  const getOfficerFileUrl = (officer) => {
+    if (!officer) return null;
+
+    const possibleUrls = [
+      officer.certificateFileUrl,
+      officer.certificateCloudinaryUrl,
+      officer.certificateFile?.secure_url,
+      officer.certificateFile?.url,
+      officer.certificateFile?.downloadURL,
+      officer.certificateFile?.fileUrl,
+      officer.fileUrl,
+      officer.url,
+      officer.downloadURL,
+      officer.scannedFileUrl,
+      officer.scannedFile?.url,
+      officer.documentUrl,
+      officer.attachmentUrl,
+      officer.uploadedPhotoUrl,
+      officer.uploadedPhoto?.url,
+      officer.sirbFileUrl,
+      officer.seafarerCertificateUrl,
+      officer.seafarerDocumentUrl,
+      officer.seafarerIdFileUrl
+    ];
+
+    for (const url of possibleUrls) {
+      if (typeof url === 'string' && url.trim() !== '') {
+        return url;
+      }
+    }
+
+    if (typeof officer.certificateFile === 'string' && officer.certificateFile.trim() !== '') {
+      if (officer.certificateFile.startsWith('http') || officer.certificateFile.startsWith('data:')) {
+        return officer.certificateFile;
+      }
+    }
+
+    if (officer.certificateFile && typeof officer.certificateFile === 'object') {
+      const nestedUrl =
+        officer.certificateFile.secure_url ||
+        officer.certificateFile.downloadURL ||
+        officer.certificateFile.link ||
+        officer.certificateFile.fileUrl ||
+        officer.certificateFile.path;
+
+      if (nestedUrl && typeof nestedUrl === 'string' && nestedUrl.trim() !== '') {
+        return nestedUrl;
+      }
+    }
+
+    return null;
+  };
+
+  // Helper function to get expiry date from officer/crew member
+  // Checks multiple possible field names in order of preference
+  const getOfficerExpiryDate = (officer) => {
+    // Check all possible expiry date fields in order of preference
+    // dateExpiry is the primary field used in VesselForm
+    return officer.dateExpiry || 
+           officer.expiryDate || 
+           officer.licenseExpiry || 
+           officer.seafarerIdExpiry ||
            null;
   };
 
@@ -326,7 +392,9 @@ function ClientVesselInfo() {
   const calculateCertificateStatus = () => {
     if (!selectedVessel) return;
 
+    // Normalize dates to start of day for accurate comparison
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
     
     const expiredCerts = [];
@@ -338,7 +406,8 @@ function ClientVesselInfo() {
       ...(selectedVessel.certificates || []).map(cert => ({ ...cert, source: 'certificates' })),
       ...(selectedVessel.expiryCertificates || []).map(cert => ({ ...cert, source: 'expiry' })),
       ...(selectedVessel.competencyCertificates || []).map(cert => ({ ...cert, source: 'competency' })),
-      ...(selectedVessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' }))
+      ...(selectedVessel.competencyLicenses || []).map(cert => ({ ...cert, source: 'license' })),
+      ...(selectedVessel.officersCrew || []).map(cert => ({ ...cert, source: 'officersCrew' }))
     ];
 
     certificates.forEach(cert => {
@@ -365,7 +434,7 @@ function ClientVesselInfo() {
       if (!expiryDateField) return;
 
       // Use the helper function to parse the date
-      const expiryDate = parseExpiryDate(expiryDateField);
+      let expiryDate = parseExpiryDate(expiryDateField);
 
       // Skip invalid dates
       if (!expiryDate || isNaN(expiryDate.getTime())) {
@@ -373,23 +442,34 @@ function ClientVesselInfo() {
         return;
       }
 
+      // Normalize expiry date to start of day for accurate comparison
+      expiryDate = new Date(expiryDate.getFullYear(), expiryDate.getMonth(), expiryDate.getDate());
+
       // Determine certificate name and type
       let certName = 'Unknown Certificate';
       let certType = 'Certificate';
       
-      const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName;
-      
-      if (nameField) {
-        certName = nameField;
-        if (cert.source === 'license') {
-          certType = 'License';
-        } else {
-          certType = 'Certificate';
+      if (cert.source === 'officersCrew') {
+        // For officersCrew, use position as the certificate name
+        certName = cert.position || cert.name || 'Unknown Position';
+        certType = 'SIRB';
+      } else {
+        const nameField = cert.certificateType || cert.name || cert.licenseType || cert.certificateName || cert.title || cert.certName;
+        
+        if (nameField) {
+          certName = nameField;
+          if (cert.source === 'license') {
+            certType = 'License';
+          } else {
+            certType = 'Certificate';
+          }
         }
       }
 
       // Extract file URL from certificate
-      const fileUrl = getCertificateFileUrl(cert);
+      const fileUrl = cert.source === 'officersCrew' 
+        ? getOfficerFileUrl(cert) 
+        : getCertificateFileUrl(cert);
 
       const certData = {
         name: certName,
@@ -448,7 +528,7 @@ function ClientVesselInfo() {
   const getValidOfficersCrewCount = () => {
     if (!selectedVessel?.officersCrew) return 0;
     return selectedVessel.officersCrew.filter(officer => {
-      const expiryDateField = officer.licenseExpiry || officer.seafarerIdExpiry;
+      const expiryDateField = getOfficerExpiryDate(officer);
       if (!expiryDateField) return false;
       const expiryDate = parseExpiryDate(expiryDateField);
       return expiryDate && expiryDate > new Date();
@@ -458,7 +538,7 @@ function ClientVesselInfo() {
   const getExpiredOfficersCrewCount = () => {
     if (!selectedVessel?.officersCrew) return 0;
     return selectedVessel.officersCrew.filter(officer => {
-      const expiryDateField = officer.licenseExpiry || officer.seafarerIdExpiry;
+      const expiryDateField = getOfficerExpiryDate(officer);
       if (!expiryDateField) return false;
       const expiryDate = parseExpiryDate(expiryDateField);
       return expiryDate && expiryDate <= new Date();
@@ -553,8 +633,15 @@ function ClientVesselInfo() {
     }, 100);
   };
 
-  const handleViewOfficer = (officerIndex) => {
-    navigate(`/vessels/edit/${selectedVessel.id}?section=officers-crew&officer=${officerIndex}&mode=view`);
+  const handleViewOfficer = (officer) => {
+    const fileUrl = getOfficerFileUrl(officer);
+
+    if (fileUrl) {
+      window.open(fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    toast.info('No file attached to this officer or crew member.', { autoClose: 3000 });
   };
 
   const handleUpdateOfficer = (officerIndex) => {
@@ -564,7 +651,7 @@ function ClientVesselInfo() {
   const handleDeleteOfficer = async (officerIndex) => {
     const officerToDelete = selectedVessel.officersCrew[officerIndex];
     
-    if (!window.confirm(`Are you sure you want to delete ${officerToDelete.name || 'this officer/crew member'}?\n\nThis will be archived and can be recovered anytime from Archive Records.`)) {
+    if (!window.confirm(`Are you sure you want to delete ${officerToDelete.name || 'this officer/crew member'}?\n\nThis will be moved to Trash and can be recovered anytime from there.`)) {
       return;
     }
 
@@ -608,7 +695,7 @@ function ClientVesselInfo() {
         officersCrew: updatedOfficersCrew
       }));
       
-      toast.success(`${officerToDelete.name || 'Officer/crew member'} archived successfully. Can be recovered from Archive Records anytime.`);
+      toast.success(`${officerToDelete.name || 'Officer/crew member'} moved to Trash successfully. You can restore it from Trash anytime.`);
     } catch (error) {
       console.error('Error archiving officer:', error);
       toast.error('Failed to archive officer/crew member. Please try again.');
@@ -1360,18 +1447,20 @@ function ClientVesselInfo() {
                   <td className="actions-col">
                     <div className="table-actions">
                       <button
-                        className="table-view-btn"
+                        className="table-view-cert-btn"
                         onClick={handleViewDetails}
                         title="View Vessel Details"
                       >
                         <i className="fas fa-eye"></i>
+                        View
                       </button>
                       <button
-                        className="table-edit-btn"
+                        className="table-update-btn"
                         onClick={handleEditVessel}
                         title="Edit Vessel"
                       >
                         <i className="fas fa-edit"></i>
+                        Update
                       </button>
                     </div>
                   </td>
@@ -1406,7 +1495,7 @@ function ClientVesselInfo() {
                         <span className="name-value">{cert.name}</span>
                       </td>
                       <td className="type-col">
-                        <span className="type-value">{cert.type}</span>
+                        <span className={`cert-type-badge ${cert.type.toLowerCase()}`}>{cert.type}</span>
                       </td>
                       <td className="date-col">
                         <span className="date-value">{cert.expiryDate}</span>
@@ -1507,7 +1596,7 @@ function ClientVesselInfo() {
                         <span className="name-value">{cert.name}</span>
                       </td>
                       <td className="type-col">
-                        <span className="type-value">{cert.type}</span>
+                        <span className={`cert-type-badge ${cert.type.toLowerCase()}`}>{cert.type}</span>
                       </td>
                       <td className="date-col">
                         <span className="date-value">{cert.expiryDate}</span>
@@ -1592,7 +1681,7 @@ function ClientVesselInfo() {
                         <span className="name-value">{cert.name}</span>
                       </td>
                       <td className="type-col">
-                        <span className="type-value">{cert.type}</span>
+                        <span className={`cert-type-badge ${cert.type.toLowerCase()}`}>{cert.type}</span>
                       </td>
                       <td className="date-col">
                         <span className="date-value">{cert.expiryDate}</span>
@@ -1710,15 +1799,21 @@ function ClientVesselInfo() {
                 </thead>
                 <tbody>
                   {filteredOfficersCrew.map((officer, index) => {
-                    const expiryDateField = officer.licenseExpiry || officer.seafarerIdExpiry;
+                    const expiryDateField = getOfficerExpiryDate(officer);
                     const expiryDate = parseExpiryDate(expiryDateField);
-                    const isExpired = expiryDate ? expiryDate <= new Date() : false;
+                    const now = new Date();
+                    const isExpired = expiryDate ? expiryDate < now : false;
+                    const isExpiringSoon = expiryDate && !isExpired && expiryDate >= now
+                      ? Math.floor((expiryDate - now) / (1000 * 60 * 60 * 24)) <= 30
+                      : false;
                     const daysExpired = expiryDate && isExpired 
-                      ? Math.floor((new Date() - expiryDate) / (1000 * 60 * 60 * 24))
+                      ? Math.floor((now - expiryDate) / (1000 * 60 * 60 * 24))
                       : 0;
                     const daysUntilExpiry = expiryDate && !isExpired
-                      ? Math.floor((expiryDate - new Date()) / (1000 * 60 * 60 * 24))
+                      ? Math.floor((expiryDate - now) / (1000 * 60 * 60 * 24))
                       : 0;
+                    const officerFileUrl = getOfficerFileUrl(officer);
+                    const hasFileAttachment = !!officerFileUrl;
 
                     return (
                       <tr key={index} className="vessel-row">
@@ -1740,6 +1835,10 @@ function ClientVesselInfo() {
                               <span className="status-badge expired">
                                 EXPIRED ({daysExpired} days)
                               </span>
+                            ) : isExpiringSoon ? (
+                              <span className="status-badge expiring">
+                                EXPIRING SOON ({daysUntilExpiry} days)
+                              </span>
                             ) : (
                               <span className="status-badge valid">
                                 VALID ({daysUntilExpiry} days)
@@ -1752,9 +1851,10 @@ function ClientVesselInfo() {
                         <td className="actions-col">
                           <div className="table-actions">
                             <button
-                              className="table-view-btn"
-                              onClick={() => handleViewOfficer(index)}
-                              title="View officer/crew member details"
+                              className={`table-view-cert-btn ${hasFileAttachment ? 'has-file' : 'no-file'}`}
+                              onClick={() => handleViewOfficer(officer)}
+                              disabled={!hasFileAttachment}
+                              title={hasFileAttachment ? 'View attached file' : 'No file attached'}
                             >
                               <i className="fas fa-eye"></i>
                               View

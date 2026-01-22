@@ -22,12 +22,15 @@ import ClientVesselInfo from './components/vessels/ClientVesselInfo';
 import ClientAccounts from './components/ClientAccounts';
 import ClientDashboard from './components/ClientDashboard';
 import ClientArchiveRecords from './components/ClientArchiveRecords';
+import VesselDepartureLog from './components/VesselDepartureLog';
+import ClientLayout from './components/ClientLayout';
 import RequestVesselAccess from './pages/RequestVesselAccess';
 import AdminDashboard from './components/AdminDashboard';
 import AuditLogsPage from './components/AuditLogsPage';
 import AdminVesselAccess from './pages/AdminVesselAccess';
 import AdminReview from './components/AdminReview';
 import AdminAnalytics from './components/AdminAnalytics';
+import AdminDepartureLog from './components/admin/AdminDepartureLog';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import FixSuperAdminPage from './pages/FixSuperAdminPage';
 import CreateSuperAdminPage from './pages/CreateSuperAdminPage';
@@ -116,15 +119,19 @@ function AppContent() {
                   });
                 }
                 
-                // Show VerifyOTP if user needs OTP verification
-                // Allow access if: pending-verification status, otpVerified is false/undefined, or user is on this route
+                // Show VerifyOTP if user needs OTP verification (only for manual sign-up users)
+                // CRITICAL: Google sign-in users never need OTP verification
                 if (user) {
-                  const needsOTP = user.accountStatus === 'pending-verification' || 
+                  const isGoogleSignIn = user.createdBy === 'google-signin';
+                  const needsOTP = !isGoogleSignIn && (user.accountStatus === 'pending-verification' || 
                                   user.otpVerified === false || 
-                                  user.otpVerified === undefined;
+                                  user.otpVerified === undefined);
                   
-                  if (needsOTP) {
-                    console.log('✅ Route /verify-otp - Showing VerifyOTP component');
+                  if (isGoogleSignIn) {
+                    console.log('✅ Route /verify-otp - Google sign-in user detected, redirecting to dashboard (NO OTP)');
+                    return <Navigate to="/dashboard" />;
+                  } else if (needsOTP) {
+                    console.log('✅ Route /verify-otp - Showing VerifyOTP component for manual sign-up');
                     return <VerifyOTP />;
                   } else if (user.otpVerified === true && user.accountStatus === 'active') {
                     console.log('✅ Route /verify-otp - User already verified, redirecting to dashboard');
@@ -212,6 +219,17 @@ function AppContent() {
             element={
               <ClientRoute>
                 <ClientArchiveRecords />
+              </ClientRoute>
+            } 
+          />
+
+          <Route 
+            path="/departure-log" 
+            element={
+              <ClientRoute>
+                <ClientLayout>
+                  <VesselDepartureLog />
+                </ClientLayout>
               </ClientRoute>
             } 
           />
@@ -331,6 +349,15 @@ function AppContent() {
             element={
               <AdminRoute>
                 <AdminVesselAccess />
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path="/admin/departure-log"
+            element={
+              <AdminRoute>
+                <AdminDepartureLog />
               </AdminRoute>
             }
           />

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { otpService } from '../services/otpService';
 import { db, auth } from '../firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import '../style.css';
 
 function VerifyOTP() {
@@ -18,6 +18,57 @@ function VerifyOTP() {
   const [cooldown, setCooldown] = useState(0);
   const inputRefs = useRef([]);
   const hasSentOTP = useRef(false); // Track if OTP has been sent
+  const hasCheckedGoogleSignIn = useRef(false); // Track if we've checked for Google sign-in
+
+  // CRITICAL: Check if user is Google sign-in BEFORE doing anything else
+  // Google sign-in users should never see this screen or receive OTP
+  useEffect(() => {
+    const checkGoogleSignIn = async () => {
+      // If we already checked, skip
+      if (hasCheckedGoogleSignIn.current) return;
+      
+      // If no user yet, wait a bit
+      if (!user || !user.uid) {
+        return;
+      }
+
+      hasCheckedGoogleSignIn.current = true;
+
+      // Check if user object has createdBy set
+      if (user.createdBy === 'google-signin') {
+        console.log('✅ VerifyOTP: Google sign-in user detected (from user object) - redirecting immediately (NO OTP)');
+        navigate('/client-dashboard', { replace: true });
+        return;
+      }
+
+      // If createdBy is not in user object yet, check Firestore directly
+      if (user.uid && user.role === 'client' && !user.createdBy) {
+        try {
+          console.log('🔍 VerifyOTP: Checking Firestore for createdBy...');
+          const clientRef = doc(db, 'client', user.uid);
+          const clientDoc = await getDoc(clientRef);
+          
+          if (clientDoc.exists()) {
+            const clientData = clientDoc.data();
+            const createdBy = clientData.createdBy;
+            
+            if (createdBy === 'google-signin') {
+              console.log('✅ VerifyOTP: Google sign-in user detected (from Firestore) - redirecting immediately (NO OTP)');
+              // Refresh user data to include createdBy
+              await refreshUser();
+              navigate('/client-dashboard', { replace: true });
+              return;
+            }
+          }
+        } catch (error) {
+          console.warn('⚠️ VerifyOTP: Error checking Firestore for createdBy:', error);
+          // Continue normally if check fails
+        }
+      }
+    };
+
+    checkGoogleSignIn();
+  }, [user, navigate, refreshUser]);
 
   useEffect(() => {
     // Give time for user state to load before redirecting
@@ -36,14 +87,58 @@ function VerifyOTP() {
       return () => clearTimeout(redirectTimer);
     }
 
-    // Auto-send OTP when component mounts (only once per mount)
-    if (!hasSentOTP.current && user.email) {
+    // CRITICAL: Don't send OTP if this is a Google sign-in user
+    if (user.createdBy === 'google-signin') {
+      console.log('✅ VerifyOTP: Google sign-in user - skipping OTP send, redirecting to dashboard');
+      navigate('/client-dashboard', { replace: true });
+      return;
+    }
+
+    // Auto-send OTP when component mounts (only once per mount) - only for manual sign-up users
+    if (!hasSentOTP.current && user.email && user.createdBy !== 'google-signin') {
       hasSentOTP.current = true;
-      console.log('📧 Auto-sending OTP for:', user.email);
+      console.log('📧 Auto-sending OTP for manual sign-up user:', user.email);
       sendOTP();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.email]); // Only depend on user email to prevent re-sending
+  }, [user?.email, user?.createdBy]); // Also depend on createdBy
+
+  // Watch for user state changes - if user becomes verified or is Google sign-in, redirect
+  useEffect(() => {
+    console.log('🔍 VerifyOTP useEffect - User state check:', {
+      hasUser: !!user,
+      otpVerified: user?.otpVerified,
+      accountStatus: user?.accountStatus,
+      createdBy: user?.createdBy,
+      email: user?.email
+    });
+    
+    // CRITICAL: Google sign-in users never need OTP - redirect immediately
+    if (user && user.createdBy === 'google-signin') {
+      console.log('✅ VerifyOTP - Google sign-in user detected, redirecting to dashboard (NO OTP)');
+      const redirectTimer = setTimeout(() => {
+        console.log('🚀 VerifyOTP - Executing redirect to client-dashboard for Google sign-in user');
+        navigate('/client-dashboard', { replace: true });
+      }, 100);
+      return () => clearTimeout(redirectTimer);
+    }
+    
+    // Manual sign-up users - check if verified
+    if (user && user.otpVerified === true && user.accountStatus === 'active') {
+      console.log('✅ VerifyOTP - User is now verified, redirecting to dashboard...');
+      console.log('🔍 VerifyOTP - User state:', {
+        email: user.email,
+        accountStatus: user.accountStatus,
+        otpVerified: user.otpVerified,
+        emailVerified: user.emailVerified
+      });
+      const redirectTimer = setTimeout(() => {
+        console.log('🚀 VerifyOTP - Executing redirect to client-dashboard');
+        navigate('/client-dashboard', { replace: true });
+      }, 500); // Reduced delay since state is already correct
+      return () => clearTimeout(redirectTimer);
+    }
+  }, [user, navigate]); // Watch entire user object to catch all changes
 
   useEffect(() => {
     // Auto-focus first input on mount
@@ -191,6 +286,8 @@ function VerifyOTP() {
           lastUpdated: new Date().toISOString()
         });
 
+        console.log('✅ User document updated in Firestore');
+
         // Also update Firebase Auth emailVerified status if user is authenticated
         try {
           if (auth.currentUser && !auth.currentUser.emailVerified) {
@@ -206,17 +303,44 @@ function VerifyOTP() {
         // Delete OTP after successful verification
         await otpService.deleteOTP(user.email);
 
-        // Refresh user data to get updated status
-        console.log('🔄 Refreshing user data...');
-        await refreshUser();
+        // Wait a moment for Firestore to propagate the update
+        await new Promise(resolve => setTimeout(resolve, 300));
 
+        setMessage('Verification successful! Refreshing account status...');
+        
+        // Refresh user data to get updated status
+        console.log('🔄 Refreshing user data after OTP verification...');
+        await refreshUser();
+        
+        // Wait for state to update
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Refresh again to ensure we have the latest data
+        console.log('🔄 Second refresh to ensure state is updated...');
+        await refreshUser();
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // The useEffect hook will automatically redirect when user state updates
+        // But set a fallback in case useEffect doesn't catch it
         setMessage('Verification successful! Redirecting to dashboard...');
         
-        // Give time for state to update before redirect
+        // Fallback redirect after 2 seconds if useEffect doesn't trigger
         setTimeout(() => {
-          console.log('🚀 Redirecting to dashboard...');
-          navigate('/client-dashboard', { replace: true });
-        }, 1500);
+          // Check if we're still on this page (useEffect should have redirected by now)
+          if (window.location.pathname === '/verify-otp') {
+            console.warn('⚠️ VerifyOTP - Still on verify-otp page, forcing redirect...');
+            console.log('🔍 Current user state:', {
+              accountStatus: user?.accountStatus,
+              otpVerified: user?.otpVerified
+            });
+            // Force one more refresh and redirect
+            refreshUser().then(() => {
+              setTimeout(() => {
+                navigate('/client-dashboard', { replace: true });
+              }, 300);
+            });
+          }
+        }, 2000);
       } else {
         setError(verifyResult.error || 'Invalid verification code. Please try again.');
         // Clear OTP on error
@@ -259,11 +383,24 @@ function VerifyOTP() {
     );
   }
 
+  // CRITICAL: Google sign-in users never need OTP verification
+  // If we detect Google sign-in, show loading and let useEffect redirect
+  if (user.createdBy === 'google-signin') {
+    console.log('✅ VerifyOTP: Google sign-in user detected - showing loading while redirecting...');
+    return (
+      <div className="loading-screen">
+        <div className="loading-spinner"></div>
+        <p>Redirecting to dashboard...</p>
+      </div>
+    );
+  }
+
   // Debug: Log user state
   console.log('🔍 VerifyOTP - User state:', {
     email: user.email,
     accountStatus: user.accountStatus,
     otpVerified: user.otpVerified,
+    createdBy: user.createdBy,
     role: user.role
   });
 

@@ -30,6 +30,13 @@ const AdminManagement = () => {
     loadAdmins();
   }, []);
 
+  useEffect(() => {
+    console.log('📊 showCreateModal state changed:', showCreateModal);
+    if (showCreateModal) {
+      console.log('✅ Modal should be visible now!');
+    }
+  }, [showCreateModal]);
+
   const loadAdmins = async () => {
     try {
       setLoading(true);
@@ -44,11 +51,37 @@ const AdminManagement = () => {
     }
   };
 
+  const openCreateModal = () => {
+    console.log('🔵 openCreateModal called');
+    setError(null);
+    setFormData({
+      email: '',
+      username: '',
+      fullName: '',
+      password: '',
+      permissions: {
+        canManageVessels: true,
+        canManageClients: true,
+        canManageVesselAccess: true,
+        canViewReports: true,
+        canManageCertificates: true,
+        canCreateClientAccounts: true
+      }
+    });
+    console.log('🟢 Setting showCreateModal to true...');
+    setShowCreateModal(true);
+    console.log('✅ Modal state should now be true. showCreateModal:', true);
+  };
+
   const handleCreateAdmin = async (e) => {
     e.preventDefault();
+    console.log('Form submitted with data:', { ...formData, password: '***' });
     try {
+      setError(null);
       setLoading(true);
-      await superAdminService.createAdmin(formData);
+      console.log('Calling superAdminService.createAdmin...');
+      const result = await superAdminService.createAdmin(formData);
+      console.log('Admin created successfully:', result);
       await loadAdmins();
       setShowCreateModal(false);
       setFormData({
@@ -65,9 +98,11 @@ const AdminManagement = () => {
           canCreateClientAccounts: true
         }
       });
+      alert('Administrator account created successfully!');
     } catch (err) {
       console.error('Error creating admin:', err);
-      setError('Failed to create administrator');
+      const errorMessage = err.message || 'Failed to create administrator. Please check the console for details.';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -154,7 +189,14 @@ const AdminManagement = () => {
         <h2>Administrator Management</h2>
         <button 
           className="super-admin-btn super-admin-btn-primary"
-          onClick={() => setShowCreateModal(true)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('🔵 Button clicked!');
+            openCreateModal();
+          }}
+          type="button"
+          style={{ cursor: 'pointer', zIndex: 10, position: 'relative' }}
         >
           <i className="fas fa-plus"></i> Create Admin
         </button>
@@ -248,9 +290,71 @@ const AdminManagement = () => {
 
       {/* Create Admin Modal */}
       {showCreateModal && (
-        <div className="modal">
-          <div className="modal-content">
+        <div 
+          className="modal"
+          style={{ 
+            display: 'flex',
+            zIndex: 10000,
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0
+          }}
+          onClick={(e) => {
+            // Close modal when clicking on backdrop
+            if (e.target === e.currentTarget) {
+              console.log('🔴 Backdrop clicked - closing modal');
+              setShowCreateModal(false);
+              setError(null);
+            }
+          }}
+        >
+          <div 
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'white',
+              borderRadius: '20px',
+              padding: '2rem',
+              width: '100%',
+              maxWidth: '500px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+              position: 'relative',
+              zIndex: 10001
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreateModal(false);
+                setError(null);
+              }}
+              style={{
+                position: 'absolute',
+                top: '1rem',
+                right: '1rem',
+                background: 'none',
+                border: 'none',
+                fontSize: '1.5rem',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: '0.5rem',
+                lineHeight: 1
+              }}
+              title="Close"
+            >
+              ×
+            </button>
             <h2>Create Administrator</h2>
+            {error && (
+              <div className="error-message" style={{ marginTop: '1rem', marginBottom: '1rem' }}>
+                <i className="fas fa-exclamation-circle"></i>
+                {error}
+              </div>
+            )}
             <form onSubmit={handleCreateAdmin}>
               {/* Form fields */}
               <div className="form-group">
@@ -309,9 +413,22 @@ const AdminManagement = () => {
                 ))}
               </div>
               <div className="modal-actions">
-                <button type="button" onClick={() => setShowCreateModal(false)}>Cancel</button>
-                <button type="submit" className="super-admin-btn super-admin-btn-primary">
-                  Create Administrator
+                <button 
+                  type="button" 
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setError(null);
+                  }}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  className="super-admin-btn super-admin-btn-primary"
+                  disabled={loading}
+                >
+                  {loading ? 'Creating...' : 'Create Administrator'}
                 </button>
               </div>
             </form>

@@ -76,21 +76,13 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
           return bTime.compareTo(aTime);
         });
 
-      debugPrint(
-        'AdminReview: found ${pendingVessels.length} pending out of ${vessels.length} total vessels.',
-      );
-      if (pendingVessels.isEmpty) {
-        for (final vessel in vessels) {
-          debugPrint(
-            'AdminReview vessel ${vessel.id} status=${vessel.status} submissionStatus=${(vessel.rawData['submissionStatus'] ?? '').toString().toLowerCase()}',
-          );
-        }
-      }
-
       setState(() {
         _vessels = pendingVessels;
       });
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('AdminReview error: $error');
+      debugPrintStack(stackTrace: stackTrace);
+
       setState(() {
         _errorMessage = 'Failed to load vessels. Please try again.';
       });
@@ -298,6 +290,8 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
         'status': newStatus,
       });
 
+      await _createStatusNotifications(vessel, newStatus);
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -344,6 +338,191 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _createStatusNotifications(
+    VesselSummary vessel,
+    String newStatus,
+  ) async {
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final adminData = authProvider.user ?? <String, dynamic>{};
+      final adminId = adminData['uid'] as String?;
+      final adminName = (adminData['username'] ??
+              adminData['email'] ??
+              adminData['displayName'] ??
+              'Admin')
+          .toString();
+
+      final ownerId = _extractVesselOwnerId(vessel.rawData);
+      final nowIso = DateTime.now().toIso8601String();
+      final rawReview = vessel.rawData['reviewComments'] ??
+          vessel.rawData['declineReason'] ??
+          vessel.rawData['adminRemarks'];
+      final reviewComments = rawReview is String ? rawReview.trim() : '';
+
+      final notificationsRef =
+          FirebaseFirestore.instance.collection('notifications');
+
+      if (ownerId != null && ownerId.isNotEmpty) {
+        final navigation = <String, dynamic>{
+          'type': 'vessel',
+          'vesselId': vessel.id,
+          'mode': (newStatus == 'approved' || newStatus == 'declined')
+              ? 'review'
+              : 'view',
+        };
+        if (newStatus == 'approved' || newStatus == 'declined') {
+          navigation['tab'] = 'status';
+        }
+
+        final userNotification = <String, dynamic>{
+          'userId': ownerId,
+          'vesselId': vessel.id,
+          'vesselName': vessel.name,
+          'timestamp': nowIso,
+          'isRead': false,
+          'actionType': newStatus,
+          'type': _notificationTypeForStatus(newStatus),
+          'title': _notificationTitleForStatus(newStatus),
+          'message': _notificationMessageForStatus(
+            vessel.name,
+            newStatus,
+            reviewComments,
+          ),
+          'priority': newStatus == 'declined' ? 'high' : 'normal',
+          'reviewedBy': adminName,
+          if (adminId != null) 'reviewedById': adminId,
+          'submittedAt': vessel.submittedAt?.toIso8601String(),
+          if (reviewComments.isNotEmpty) 'reviewComments': reviewComments,
+          'navigation': navigation,
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+          'source': 'mobile_admin',
+          'notificationScope': 'client',
+        };
+
+        userNotification.removeWhere((key, value) => value == null);
+        await notificationsRef.doc().set(userNotification);
+      } else {
+        debugPrint(
+          'AdminReviewScreen: Unable to determine vessel owner for notification (vesselId=${vessel.id})',
+        );
+      }
+
+      final adminsSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'admin')
+          .get();
+
+      if (adminsSnapshot.docs.isEmpty) {
+        debugPrint(
+          'AdminReviewScreen: No admin users found; skipping admin notifications.',
+        );
+        return;
+      }
+
+      final batch = FirebaseFirestore.instance.batch();
+
+      for (final adminDoc in adminsSnapshot.docs) {
+        final adminUserId = adminDoc.id;
+        if (adminUserId.isEmpty) continue;
+
+        final adminNotification = <String, dynamic>{
+          'userId': adminUserId,
+          'vesselId': vessel.id,
+          'vesselName': vessel.name,
+          'timestamp': nowIso,
+          'isRead': false,
+          'actionType': newStatus,
+          'type': _notificationTypeForStatus(newStatus),
+          'title': 'Vessel Status Updated',
+          'message':
+              '${adminName.isNotEmpty ? adminName : 'An admin'} marked ${vessel.name} as ${newStatus.toUpperCase()}.',
+          'priority': newStatus == 'declined' ? 'high' : 'normal',
+          'changedBy': adminId,
+          'changedByName': adminName,
+          'notificationType': 'vessel_status_change',
+          'isSystemNotification': true,
+          'navigation': {
+            'type': 'vessel',
+            'vesselId': vessel.id,
+            'mode': 'review',
+          },
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+          'source': 'mobile_admin',
+          'notificationScope': 'admin',
+        };
+
+        adminNotification.removeWhere((key, value) => value == null);
+        batch.set(notificationsRef.doc(), adminNotification);
+      }
+
+      await batch.commit();
+    } catch (error, stackTrace) {
+      debugPrint('AdminReviewScreen: Failed to create status notifications: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  String _notificationTypeForStatus(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return 'success';
+      case 'declined':
+        return 'error';
+      default:
+        return 'info';
+    }
+  }
+
+  String _notificationTitleForStatus(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return 'Vessel Approved';
+      case 'declined':
+        return 'Action Required';
+      default:
+        return 'Vessel Status Updated';
+    }
+  }
+
+  String _notificationMessageForStatus(
+    String vesselName,
+    String status,
+    String reviewComments,
+  ) {
+    final safeName = vesselName.isEmpty ? 'Your vessel' : vesselName;
+
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return 'Your vessel $safeName has been approved and is now compliant.';
+      case 'declined':
+        final trimmedComments = reviewComments.trim();
+        final commentsSection = trimmedComments.isNotEmpty
+            ? ' Review comments: $trimmedComments'
+            : ' Please review and resubmit.';
+        return 'Your vessel $safeName was declined.$commentsSection';
+      default:
+        return 'Your vessel $safeName status has been updated.';
+    }
+  }
+
+  String? _extractVesselOwnerId(Map<String, dynamic> rawData) {
+    for (final key in const [
+      'userId',
+      'ownerId',
+      'clientId',
+      'submittedBy',
+      'createdBy',
+    ]) {
+      final value = rawData[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+    return null;
   }
 }
 

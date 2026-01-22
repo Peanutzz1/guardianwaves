@@ -47,14 +47,14 @@ const VesselInformation = ({ form, handleChange, validation, loading, onNext, on
         {/* Second row */}
         <div className="form-field-group">
           <div className="form-field">
-            <label>IMO NUMBER</label>
+            <label>OFFICIAL NUMBER</label>
             <div className="input-container">
               <input
                 type="text"
                 name="imoNumber"
                 value={form.imoNumber}
                 onChange={handleChange}
-                placeholder="Enter 7-digit IMO number or 'NA'/'N.A'"
+                placeholder="Enter official number (numbers and hyphens allowed)"
                 className={validation.imoNumber ? 'error' : ''}
                 disabled={loading}
               />

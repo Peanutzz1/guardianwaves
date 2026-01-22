@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { auth, db } from '../firebase';
-import { collection, query, orderBy, getDocs, updateDoc, doc, addDoc, getDoc } from 'firebase/firestore';
-import CertificateValidationModal from './CertificateValidationModal';
-import VerificationGuidelines from './VerificationGuidelines';
+import { collection, query, orderBy, getDocs, updateDoc, doc, addDoc, getDoc, onSnapshot } from 'firebase/firestore';
 import certificateVerificationService from '../services/certificateVerificationService';
 import { calculateTimeUntilExpiry, formatExpiryDisplay } from '../utils/expiryUtils';
 import loggingService from '../services/loggingService';
 import { vesselNotificationService } from '../services/vesselNotificationService';
 import documentReviewService from '../services/documentReviewService'; // ⭐ NEW - Document notifications
 import archiveService from '../services/archiveService'; // Archive declined vessels
+import { sendVesselApprovalEmail } from '../services/vesselApprovalEmailService'; // Email notification for approvals
 import '../styles/admin-review.css';
 import '../styles/review-modal.css';
 import '../styles/certificate-validation.css';
+import AdminMenu from './admin/AdminMenu';
 
 const AdminReview = () => {
   const { user } = useAuth();
@@ -23,17 +23,53 @@ const AdminReview = () => {
   const [filterStatus, setFilterStatus] = useState('all'); // all, pending, approved, declined
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest'); // newest, oldest, name
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const [lastVerifiedCertificate, setLastVerifiedCertificate] = useState(null); // Track last verified cert for scrolling
   const [showCertificateViewer, setShowCertificateViewer] = useState(false);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [certificateValidation, setCertificateValidation] = useState({});
-  const [showEnhancedValidation, setShowEnhancedValidation] = useState(false);
   const [verificationHistory, setVerificationHistory] = useState([]);
-  const [showGuidelines, setShowGuidelines] = useState(false);
   const [userEmail, setUserEmail] = useState(null);
+  const [activeReviewTab, setActiveReviewTab] = useState('vessel-info'); // Tab navigation for review modal
+  const [certificatesSearch, setCertificatesSearch] = useState(''); // Search for certificates tab
+  const [officersCrewSearch, setOfficersCrewSearch] = useState(''); // Search for officers & crew tab
+  const [licensesSearch, setLicensesSearch] = useState(''); // Search for licenses tab
+  const [certificatesFilter, setCertificatesFilter] = useState('all'); // Filter for certificates: all, valid, expired, pending
+  const [officersCrewFilter, setOfficersCrewFilter] = useState('all'); // Filter for crew: all, valid, expired
+  const [licensesFilter, setLicensesFilter] = useState('all'); // Filter for licenses: all, valid, expired, pending
+  const [lastUpdateTime, setLastUpdateTime] = useState(null); // Track last real-time update
+  const [isRealtimeActive, setIsRealtimeActive] = useState(false); // Track if real-time listener is active
+  const [showRealtimeUpdateNotification, setShowRealtimeUpdateNotification] = useState(false); // Show notification when selected submission is updated
+  const [highlightedCrewMemberId, setHighlightedCrewMemberId] = useState(null); // Track which crew member to highlight
+  const [highlightedCertificateId, setHighlightedCertificateId] = useState(null); // Track which certificate to highlight
+  const [highlightedLicenseId, setHighlightedLicenseId] = useState(null); // Track which license to highlight
+  const archivedVesselIdsRef = useRef(new Set()); // Store archived vessel IDs in a ref
+  const previousOfficersCrewRef = useRef(null); // Track previous officersCrew array to detect changes
+  const previousCompetencyCertificatesRef = useRef(null); // Track previous competencyCertificates array to detect changes
+  const previousCompetencyLicensesRef = useRef(null); // Track previous competencyLicenses array to detect changes
+
+  // Helper function to normalize status class names for CSS
+  const getStatusClassName = (status) => {
+    if (!status) return '';
+    // Convert to lowercase and replace spaces with hyphens
+    let className = status.toLowerCase().replace(/\s+/g, '-');
+    // Handle special cases with parentheses: "VALID (WARNING)" -> "valid-warning"
+    className = className.replace(/\(/g, '-').replace(/\)/g, '').replace(/-+/g, '-');
+    // Remove trailing hyphens
+    className = className.replace(/-$/, '');
+    return className;
+  };
 
   const getCertificateFileUrl = (certificate) => {
     if (!certificate) return null;
+
+    // First check for photoUrls array (multiple photos support)
+    if (Array.isArray(certificate.photoUrls) && certificate.photoUrls.length > 0) {
+      return certificate.photoUrls[0]; // Return first photo for backward compatibility
+    }
 
     const possibleKeys = [
       'file',
@@ -87,9 +123,421 @@ const AdminReview = () => {
     return null;
   };
 
-  useEffect(() => {
-    fetchSubmissions();
+  // Helper function to get expiry date from competency certificate (checking all possible fields)
+  const getCompetencyCertificateExpiryDate = (cert) => {
+    if (!cert) return null;
+    // Check all possible expiry date fields (matching mobile app behavior)
+    return cert.certificateExpiry || 
+           cert.seafarerIdExpiry || 
+           cert.expiryDate || 
+           cert.dateExpiry || 
+           cert.dateExpiration || 
+           cert.expirationDate || 
+           null;
+  };
+
+  // Helper function to get expiry date from Officers & Crew (checking all possible fields)
+  const getOfficerCrewExpiryDate = (member) => {
+    if (!member) return null;
+    // Check all possible expiry date fields (matching mobile app behavior)
+    // For SIRB: seafarerIdExpiry is primary, but also check other fields
+    return member.seafarerIdExpiry || 
+           member.expiryDate || 
+           member.dateExpiry || 
+           member.dateExpiration || 
+           member.expirationDate || 
+           null;
+  };
+
+  // Helper function to get expiry date from License (checking all possible fields)
+  const getLicenseExpiryDate = (license) => {
+    if (!license) return null;
+    // Check licenseExpiry FIRST (what mobile app primarily uses), then other fields
+    // Mobile app saves to licenseExpiry and expiryDate, but NOT dateExpiry
+    return license.licenseExpiry || 
+           license.expiryDate || 
+           license.dateExpiry || 
+           license.dateExpiration || 
+           license.expirationDate || 
+           null;
+  };
+
+  const fetchSubmissions = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      
+      // Initialize archived vessel IDs ref
+      archivedVesselIdsRef.current.clear();
+      
+      // First, fetch archived vessels once to populate the ref
+      const archivedSnapshot = await getDocs(collection(db, 'archivedVessels'));
+      archivedSnapshot.docs.forEach(doc => {
+        const data = doc.data();
+        if (data.status === 'archived' && data.originalEntityId) {
+          archivedVesselIdsRef.current.add(data.originalEntityId);
+        }
+      });
+      console.log('📊 AdminReview - Initial archived vessel IDs:', Array.from(archivedVesselIdsRef.current));
+      
+      // Set up real-time listener for archived vessels
+      const archivedQuery = query(collection(db, 'archivedVessels'));
+      const archivedUnsubscribe = onSnapshot(
+        archivedQuery,
+        (archivedSnapshot) => {
+          archivedVesselIdsRef.current.clear();
+          archivedSnapshot.docs.forEach(doc => {
+            const data = doc.data();
+            if (data.status === 'archived' && data.originalEntityId) {
+              archivedVesselIdsRef.current.add(data.originalEntityId);
+            }
+          });
+          console.log('📊 AdminReview - Updated archived vessel IDs:', Array.from(archivedVesselIdsRef.current));
+        },
+        (error) => {
+          console.error('Error in archived vessels listener:', error);
+        }
+      );
+      
+      // Set up real-time listener for vessels
+      const vesselsQuery = query(
+        collection(db, 'vessels'), 
+        orderBy('submittedAt', 'desc')
+      );
+      
+      const unsubscribe = onSnapshot(
+        vesselsQuery,
+        (vesselsSnapshot) => {
+          console.log('🔄 Real-time vessel update received in AdminReview');
+          
+          const submissionsData = [];
+          vesselsSnapshot.forEach((doc) => {
+            const vessel = doc.data();
+            
+            // Skip archived vessels using the ref
+            if (archivedVesselIdsRef.current.has(doc.id) || vessel.isSoftDeleted) {
+              console.log(`🚫 AdminReview - Filtering out archived vessel: ${vessel.vesselName} (${doc.id})`);
+              return;
+            }
+            
+            submissionsData.push({
+              id: doc.id,
+              ...vessel
+            });
+          });
+          
+          setSubmissions(submissionsData);
+          setLastUpdateTime(new Date());
+          setIsRealtimeActive(true);
+          setLoading(false);
+          
+          console.log(`✅ AdminReview - Updated ${submissionsData.length} submissions at ${new Date().toLocaleTimeString()}`);
+        },
+        (error) => {
+          console.error('Error in real-time vessel listener:', error);
+          setIsRealtimeActive(false);
+          setLoading(false);
+        }
+      );
+      
+      // Return cleanup function for both listeners
+      return () => {
+        if (unsubscribe) unsubscribe();
+        if (archivedUnsubscribe) archivedUnsubscribe();
+      };
+    } catch (error) {
+      console.error('Error setting up submissions listener:', error);
+      setIsRealtimeActive(false);
+      setLoading(false);
+      return null;
+    }
   }, [user]);
+
+  useEffect(() => {
+    let unsubscribe = null;
+    
+    if (user) {
+      fetchSubmissions().then((unsub) => {
+        unsubscribe = unsub;
+      });
+    }
+    
+    // Cleanup listener on unmount or when user changes
+    return () => {
+      if (unsubscribe) {
+        console.log('🧹 Cleaning up AdminReview vessel listener');
+        unsubscribe();
+      }
+    };
+  }, [user, fetchSubmissions]);
+
+  // Reset tab and search when a new submission is selected
+  useEffect(() => {
+    if (selectedSubmission) {
+      setActiveReviewTab('vessel-info');
+      setCertificatesSearch('');
+      setOfficersCrewSearch('');
+      setLicensesSearch('');
+      setCertificatesFilter('all');
+      setOfficersCrewFilter('all');
+      setLicensesFilter('all');
+      
+      // Initialize previous arrays references
+      previousOfficersCrewRef.current = selectedSubmission.officersCrew ? 
+        JSON.parse(JSON.stringify(selectedSubmission.officersCrew)) : null;
+      previousCompetencyCertificatesRef.current = selectedSubmission.competencyCertificates ? 
+        JSON.parse(JSON.stringify(selectedSubmission.competencyCertificates)) : null;
+      previousCompetencyLicensesRef.current = selectedSubmission.competencyLicenses ? 
+        JSON.parse(JSON.stringify(selectedSubmission.competencyLicenses)) : null;
+      setHighlightedCrewMemberId(null); // Reset highlights
+      setHighlightedCertificateId(null);
+      setHighlightedLicenseId(null);
+    }
+  }, [selectedSubmission?.id]); // Only reset when vessel ID changes, not on every update
+
+  // Helper function to safely get timestamp value (handles Firestore Timestamp or string)
+  const getTimestampValue = (timestamp) => {
+    if (!timestamp) return null;
+    // If it's a Firestore Timestamp, use toMillis()
+    if (typeof timestamp.toMillis === 'function') {
+      return timestamp.toMillis();
+    }
+    // If it's a string, convert to milliseconds
+    if (typeof timestamp === 'string') {
+      return new Date(timestamp).getTime();
+    }
+    // If it's already a number (milliseconds), return as is
+    if (typeof timestamp === 'number') {
+      return timestamp;
+    }
+    return null;
+  };
+
+  // Update selectedSubmission in real-time when submissions array is updated
+  useEffect(() => {
+    if (selectedSubmission && submissions.length > 0) {
+      const updatedSubmission = submissions.find(sub => sub.id === selectedSubmission.id);
+      if (updatedSubmission) {
+        // Check if relevant data has changed (officersCrew, competencyCertificates, competencyLicenses, etc.)
+        const officersCrewChanged = JSON.stringify(updatedSubmission.officersCrew) !== JSON.stringify(selectedSubmission.officersCrew);
+        const competencyCertificatesChanged = JSON.stringify(updatedSubmission.competencyCertificates) !== JSON.stringify(selectedSubmission.competencyCertificates);
+        const competencyLicensesChanged = JSON.stringify(updatedSubmission.competencyLicenses) !== JSON.stringify(selectedSubmission.competencyLicenses);
+        const expiryCertificatesChanged = JSON.stringify(updatedSubmission.expiryCertificates) !== JSON.stringify(selectedSubmission.expiryCertificates);
+        const lastUpdatedChanged = getTimestampValue(updatedSubmission.lastUpdated) !== getTimestampValue(selectedSubmission.lastUpdated);
+        
+        if (officersCrewChanged || competencyCertificatesChanged || competencyLicensesChanged || 
+            expiryCertificatesChanged || lastUpdatedChanged) {
+          console.log('🔄 AdminReview - Updating selectedSubmission with real-time data');
+          console.log('   Changes detected:', {
+            officersCrew: officersCrewChanged,
+            competencyCertificates: competencyCertificatesChanged,
+            competencyLicenses: competencyLicensesChanged,
+            expiryCertificates: expiryCertificatesChanged,
+            lastUpdated: lastUpdatedChanged
+          });
+          
+          // Helper function to find changed/added items in an array
+          const findChangedItem = (previousArray, newArray, getIdFn, getMatchFn) => {
+            if (!previousArray || !newArray) return null;
+            
+            // Check for new additions
+            const newItems = newArray.filter(newItem => {
+              const exists = previousArray.some(oldItem => getMatchFn(oldItem, newItem));
+              return !exists;
+            });
+            
+            if (newItems.length > 0) {
+              // Return the newest item (highest ID)
+              return newItems.reduce((latest, current) => {
+                const latestId = getIdFn(latest) || 0;
+                const currentId = getIdFn(current) || 0;
+                return currentId > latestId ? current : latest;
+              });
+            }
+            
+            // Check for updates (same ID but different content)
+            for (const newItem of newArray) {
+              const oldItem = previousArray.find(old => getMatchFn(old, newItem));
+              if (oldItem) {
+                // Compare content to see if it was updated
+                const oldContent = JSON.stringify(oldItem);
+                const newContent = JSON.stringify(newItem);
+                if (oldContent !== newContent) {
+                  return newItem; // This item was updated
+                }
+              }
+            }
+            
+            return null;
+          };
+          
+          // Detect changes in Officers & Crew (SIRB)
+          if (officersCrewChanged && previousOfficersCrewRef.current) {
+            const changedMember = findChangedItem(
+              previousOfficersCrewRef.current,
+              updatedSubmission.officersCrew || [],
+              (member) => member.id,
+              (oldMember, newMember) => {
+                if (oldMember.id && newMember.id) {
+                  return oldMember.id === newMember.id;
+                }
+                return oldMember.name === newMember.name && 
+                       oldMember.position === newMember.position;
+              }
+            );
+            
+            if (changedMember) {
+              const memberId = changedMember.id || `crew_${(updatedSubmission.officersCrew || []).indexOf(changedMember)}`;
+              setHighlightedCrewMemberId(memberId);
+              
+              // Switch to Officers & Crew tab if not already there
+              if (activeReviewTab !== 'officers-crew') {
+                setActiveReviewTab('officers-crew');
+              }
+              
+              // Clear any search/filter that might hide the member
+              setOfficersCrewSearch('');
+              setOfficersCrewFilter('all');
+              
+              // Scroll to the member after a short delay
+              setTimeout(() => {
+                const element = document.getElementById(`crew-member-${memberId}`);
+                if (element) {
+                  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  setTimeout(() => {
+                    setHighlightedCrewMemberId(null);
+                  }, 5000);
+                }
+              }, 300);
+              
+              console.log('📍 AdminReview - Crew member changed, scrolling to:', memberId);
+            }
+          }
+          
+          // Detect changes in Competency Certificates (COC)
+          if (competencyCertificatesChanged && previousCompetencyCertificatesRef.current) {
+            const changedCert = findChangedItem(
+              previousCompetencyCertificatesRef.current,
+              updatedSubmission.competencyCertificates || [],
+              (cert) => cert.id,
+              (oldCert, newCert) => {
+                if (oldCert.id && newCert.id) {
+                  return oldCert.id === newCert.id;
+                }
+                return oldCert.name === newCert.name && 
+                       oldCert.position === newCert.position;
+              }
+            );
+            
+            if (changedCert) {
+              const certId = changedCert.id || `competency_cert_${(updatedSubmission.competencyCertificates || []).indexOf(changedCert)}`;
+              setHighlightedCertificateId(certId);
+              
+              // Switch to Officers & Crew tab (COC is shown there)
+              if (activeReviewTab !== 'officers-crew') {
+                setActiveReviewTab('officers-crew');
+              }
+              
+              // Clear any search/filter
+              setOfficersCrewSearch('');
+              setOfficersCrewFilter('all');
+              
+              // Scroll to the certificate after a short delay
+              setTimeout(() => {
+                const element = document.getElementById(`cert-${updatedSubmission.id}-competency_${certId}`);
+                if (!element) {
+                  // Try alternative ID format
+                  const altElement = document.getElementById(`cert-${updatedSubmission.id}-competency_cert_${(updatedSubmission.competencyCertificates || []).indexOf(changedCert)}`);
+                  if (altElement) {
+                    altElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => {
+                      setHighlightedCertificateId(null);
+                    }, 5000);
+                  }
+                } else {
+                  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  setTimeout(() => {
+                    setHighlightedCertificateId(null);
+                  }, 5000);
+                }
+              }, 300);
+              
+              console.log('📍 AdminReview - COC certificate changed, scrolling to:', certId);
+            }
+          }
+          
+          // Detect changes in Competency Licenses
+          if (competencyLicensesChanged && previousCompetencyLicensesRef.current) {
+            const changedLicense = findChangedItem(
+              previousCompetencyLicensesRef.current,
+              updatedSubmission.competencyLicenses || [],
+              (license) => license.id,
+              (oldLicense, newLicense) => {
+                if (oldLicense.id && newLicense.id) {
+                  return oldLicense.id === newLicense.id;
+                }
+                return oldLicense.name === newLicense.name && 
+                       oldLicense.licenseType === newLicense.licenseType;
+              }
+            );
+            
+            if (changedLicense) {
+              const licenseId = changedLicense.id || `competency_license_${(updatedSubmission.competencyLicenses || []).indexOf(changedLicense)}`;
+              setHighlightedLicenseId(licenseId);
+              
+              // Switch to Licenses tab if not already there
+              if (activeReviewTab !== 'licenses') {
+                setActiveReviewTab('licenses');
+              }
+              
+              // Clear any search/filter
+              setLicensesSearch('');
+              setLicensesFilter('all');
+              
+              // Scroll to the license after a short delay
+              setTimeout(() => {
+                const element = document.getElementById(`license-${updatedSubmission.id}-license_${licenseId}`);
+                if (!element) {
+                  // Try alternative ID format
+                  const altElement = document.getElementById(`license-${updatedSubmission.id}-competency_license_${(updatedSubmission.competencyLicenses || []).indexOf(changedLicense)}`);
+                  if (altElement) {
+                    altElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => {
+                      setHighlightedLicenseId(null);
+                    }, 5000);
+                  }
+                } else {
+                  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  setTimeout(() => {
+                    setHighlightedLicenseId(null);
+                  }, 5000);
+                }
+              }, 300);
+              
+              console.log('📍 AdminReview - License changed, scrolling to:', licenseId);
+            }
+          }
+          
+          // Update previous arrays references
+          previousOfficersCrewRef.current = updatedSubmission.officersCrew ? 
+            JSON.parse(JSON.stringify(updatedSubmission.officersCrew)) : null;
+          previousCompetencyCertificatesRef.current = updatedSubmission.competencyCertificates ? 
+            JSON.parse(JSON.stringify(updatedSubmission.competencyCertificates)) : null;
+          previousCompetencyLicensesRef.current = updatedSubmission.competencyLicenses ? 
+            JSON.parse(JSON.stringify(updatedSubmission.competencyLicenses)) : null;
+          
+          setSelectedSubmission(updatedSubmission);
+          
+          // Show notification that data was updated
+          setShowRealtimeUpdateNotification(true);
+          setTimeout(() => {
+            setShowRealtimeUpdateNotification(false);
+          }, 3000); // Hide after 3 seconds
+        }
+      }
+    }
+  }, [submissions, selectedSubmission?.id]);
 
   // Function to fetch user email from userId
   const fetchUserEmail = async (userId) => {
@@ -193,59 +641,51 @@ const AdminReview = () => {
     if (vesselId && submissions.length > 0) {
       const targetSubmission = submissions.find(s => s.id === vesselId);
       if (targetSubmission) {
+        // Debug: Log submission structure to check for photoUrls
+        console.log('📋 Selected submission:', targetSubmission.vesselName);
+        console.log('📋 Submission ID:', targetSubmission.id);
+        console.log('📋 All submission keys:', Object.keys(targetSubmission));
+        
+        // Check for photoUrls in various arrays
+        if (targetSubmission.expiryCertificates) {
+          console.log('📋 expiryCertificates:', targetSubmission.expiryCertificates.length, 'items');
+          targetSubmission.expiryCertificates.forEach((cert, idx) => {
+            if (cert.photoUrls) {
+              console.log(`   ✅ Certificate ${idx} (${cert.certificateType || cert.name}) has photoUrls:`, cert.photoUrls);
+            }
+          });
+        }
+        if (targetSubmission.competencyCertificates) {
+          console.log('📋 competencyCertificates:', targetSubmission.competencyCertificates.length, 'items');
+          targetSubmission.competencyCertificates.forEach((cert, idx) => {
+            if (cert.photoUrls) {
+              console.log(`   ✅ Certificate ${idx} (${cert.name || cert.position}) has photoUrls:`, cert.photoUrls);
+            }
+          });
+        }
+        if (targetSubmission.officersCrew) {
+          console.log('📋 officersCrew:', targetSubmission.officersCrew.length, 'items');
+          targetSubmission.officersCrew.forEach((member, idx) => {
+            if (member.photoUrls) {
+              console.log(`   ✅ Crew ${idx} (${member.name || member.position}) has photoUrls:`, member.photoUrls);
+            }
+          });
+        }
+        if (targetSubmission.competencyLicenses) {
+          console.log('📋 competencyLicenses:', targetSubmission.competencyLicenses.length, 'items');
+          targetSubmission.competencyLicenses.forEach((license, idx) => {
+            if (license.photoUrls) {
+              console.log(`   ✅ License ${idx} (${license.name || license.licenseType}) has photoUrls:`, license.photoUrls);
+            }
+          });
+        }
+        
         setSelectedSubmission(targetSubmission);
         // Clear URL parameter to avoid auto-selecting again
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
   }, [submissions]);
-
-  const fetchSubmissions = async () => {
-    try {
-      setLoading(true);
-      // Fetch all vessel submissions ordered by submission date
-      const vesselsQuery = query(
-        collection(db, 'vessels'), 
-        orderBy('submittedAt', 'desc')
-      );
-      const vesselsSnapshot = await getDocs(vesselsQuery);
-      
-      // Get archived vessels to check which ones are archived
-      const archivedSnapshot = await getDocs(collection(db, 'archivedVessels'));
-      const archivedVesselIds = new Set();
-      
-      archivedSnapshot.docs.forEach(doc => {
-        const data = doc.data();
-        if (data.status === 'archived' && data.originalEntityId) {
-          archivedVesselIds.add(data.originalEntityId);
-        }
-      });
-      
-      console.log('📊 AdminReview - Archived vessel IDs:', Array.from(archivedVesselIds));
-      
-      const submissionsData = [];
-      vesselsSnapshot.forEach((doc) => {
-        const vessel = doc.data();
-        
-        // Skip archived vessels
-        if (archivedVesselIds.has(doc.id) || vessel.isSoftDeleted) {
-          console.log(`🚫 AdminReview - Filtering out archived vessel: ${vessel.vesselName} (${doc.id})`);
-          return;
-        }
-        
-        submissionsData.push({
-          id: doc.id,
-          ...vessel
-        });
-      });
-      
-      setSubmissions(submissionsData);
-    } catch (error) {
-      console.error('Error fetching submissions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleStatusUpdate = async (submissionId, newStatus) => {
     try {
@@ -291,6 +731,64 @@ const AdminReview = () => {
           // Don't fail the entire operation if notification creation fails
         }
 
+        // Send email notification when vessel is approved
+        if (newStatus === 'approved') {
+          try {
+            const vesselName = submission.vesselName || 'Unknown Vessel';
+            const userId = submission.userId;
+
+            if (userId) {
+              // Fetch client email from client collection
+              let clientEmail = null;
+              let clientName = null;
+
+              try {
+                // Try to get from 'client' collection first
+                const clientDoc = await getDoc(doc(db, 'client', userId));
+                if (clientDoc.exists()) {
+                  const clientData = clientDoc.data();
+                  clientEmail = clientData.email;
+                  clientName = clientData.name || clientData.displayName || clientData.username;
+                } else {
+                  // Try 'users' collection as fallback
+                  const userDoc = await getDoc(doc(db, 'users', userId));
+                  if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    clientEmail = userData.email;
+                    clientName = userData.name || userData.displayName || userData.username;
+                  }
+                }
+              } catch (emailFetchError) {
+                console.error('❌ Error fetching client email:', emailFetchError);
+              }
+
+              if (clientEmail) {
+                console.log('📧 Sending approval email notification to:', clientEmail);
+                const emailResult = await sendVesselApprovalEmail(
+                  submissionId,
+                  vesselName,
+                  clientEmail,
+                  clientName
+                );
+
+                if (emailResult.success) {
+                  console.log('✅ Approval email notification sent successfully');
+                } else {
+                  console.warn('⚠️ Failed to send approval email notification:', emailResult.error);
+                  // Don't fail the approval process if email fails
+                }
+              } else {
+                console.warn('⚠️ Client email not found for userId:', userId);
+              }
+            } else {
+              console.warn('⚠️ No userId found for vessel:', submissionId);
+            }
+          } catch (emailError) {
+            console.error('❌ Error sending approval email notification:', emailError);
+            // Don't fail the approval process if email fails
+          }
+        }
+
         // Auto-archive declined vessels
         if (newStatus === 'declined') {
           try {
@@ -313,15 +811,17 @@ const AdminReview = () => {
         }
       }
 
-      // Log admin action
+      // Log admin action - always use 'admin' role for audit logs
+      // This ensures the action appears in admin audit logs
       await loggingService.logAdminEvent(
         newStatus === 'approved' ? 'VESSEL_APPROVED' : 'VESSEL_REJECTED',
         user?.uid,
         user?.email,
-        'Admin',
+        'admin', // Always use 'admin' for regular admin actions (not super_admin)
         `${newStatus === 'approved' ? 'Approved' : 'Rejected'} vessel submission: ${submission?.vesselName || 'Unknown Vessel'}`,
         {
           submissionId,
+          vesselId: submissionId,
           vesselName: submission?.vesselName,
           vesselOwner: submission?.userEmail,
           reviewComments: reviewComments,
@@ -366,6 +866,11 @@ const AdminReview = () => {
     }
   };
 
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterStatus, searchQuery, startDate, endDate, sortBy]);
+
   const filteredSubmissions = submissions
     .filter(submission => {
       // Status filter
@@ -378,7 +883,34 @@ const AdminReview = () => {
         submission.companyOwner?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         submission.master?.toLowerCase().includes(searchQuery.toLowerCase());
       
-      return statusMatch && searchMatch;
+      // Date filter
+      let dateMatch = true;
+      if (startDate || endDate) {
+        const submissionDate = submission.submittedAt ? new Date(submission.submittedAt) : null;
+        if (!submissionDate) {
+          dateMatch = false;
+        } else {
+          const submissionDateOnly = new Date(submissionDate.getFullYear(), submissionDate.getMonth(), submissionDate.getDate());
+          
+          if (startDate && endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            const startDateOnly = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+            const endDateOnly = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+            dateMatch = submissionDateOnly >= startDateOnly && submissionDateOnly <= endDateOnly;
+          } else if (startDate) {
+            const start = new Date(startDate);
+            const startDateOnly = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+            dateMatch = submissionDateOnly >= startDateOnly;
+          } else if (endDate) {
+            const end = new Date(endDate);
+            const endDateOnly = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+            dateMatch = submissionDateOnly <= endDateOnly;
+          }
+        }
+      }
+      
+      return statusMatch && searchMatch && dateMatch;
     })
     .sort((a, b) => {
       switch (sortBy) {
@@ -391,6 +923,12 @@ const AdminReview = () => {
           return new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0);
       }
     });
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredSubmissions.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedSubmissions = filteredSubmissions.slice(startIndex, endIndex);
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
@@ -406,35 +944,107 @@ const AdminReview = () => {
   // Certificate validation functions
   const handleViewCertificate = (certificate, submissionId) => {
     console.log('=== CERTIFICATE DEBUG INFO ===');
-    console.log('Full certificate object:', certificate);
-    console.log('Certificate keys:', Object.keys(certificate));
-    console.log('Certificate values:', Object.values(certificate));
-    
-    // Log each property individually to see what's there
-    Object.keys(certificate).forEach(key => {
-      console.log(`${key}:`, certificate[key]);
+    console.log('Certificate being viewed:', {
+      name: certificate.name,
+      certificateType: certificate.certificateType,
+      id: certificate.id,
+      position: certificate.position,
+      licenseType: certificate.licenseType,
+      photoUrls: certificate.photoUrls
     });
+    console.log('Full certificate object:', certificate);
+    console.log('photoUrls in passed certificate:', certificate.photoUrls);
+    console.log('photoUrls type:', typeof certificate.photoUrls);
+    console.log('photoUrls is array?', Array.isArray(certificate.photoUrls));
     
-    console.log('File object:', certificate.file);
-    console.log('File keys:', certificate.file ? Object.keys(certificate.file) : 'No file object');
+    // Find the full certificate data from the submission to get photoUrls
+    const submission = submissions.find(s => s.id === submissionId);
+    let enrichedCertificate = { ...certificate };
+    
+    // First, check if the certificate already has photoUrls (it should if coming from arrays)
+    if (certificate.photoUrls && Array.isArray(certificate.photoUrls) && certificate.photoUrls.length > 0) {
+      console.log('✅ Certificate already has photoUrls:', certificate.photoUrls);
+      enrichedCertificate.photoUrls = certificate.photoUrls;
+    } else if (submission) {
+      // If not, search in all certificate arrays to find the full certificate data
+      console.log('🔍 Certificate does not have photoUrls, searching in submission arrays...');
+      const searchArrays = [
+        { name: 'expiryDocs', array: submission.expiryDocs },
+        { name: 'noExpiryDocs', array: submission.noExpiryDocs },
+        { name: 'endorsementDocs', array: submission.endorsementDocs },
+        { name: 'expiryCertificates', array: submission.expiryCertificates },
+        { name: 'competencyCertificates', array: submission.competencyCertificates },
+        { name: 'competencyLicenses', array: submission.competencyLicenses },
+        { name: 'licenses', array: submission.licenses },
+        { name: 'officersCrew', array: submission.officersCrew },
+        { name: 'certificates', array: submission.certificates }
+      ];
+      
+      for (const searchArray of searchArrays) {
+        if (searchArray.array && Array.isArray(searchArray.array)) {
+          const fullCert = searchArray.array.find(item => {
+            const typeMatch = item.certificateType === certificate.certificateType;
+            const nameMatch = item.name === certificate.certificateType || item.name === certificate.name;
+            const idMatch = item.id === certificate.id;
+            const licenseTypeMatch = item.licenseType === certificate.certificateType;
+            const positionMatch = item.position === certificate.certificateType || item.position === certificate.name;
+            // Also check if names match (case-insensitive)
+            const nameMatchCI = item.name?.toLowerCase() === certificate.name?.toLowerCase() || 
+                               item.name?.toLowerCase() === certificate.certificateType?.toLowerCase();
+            return typeMatch || nameMatch || idMatch || licenseTypeMatch || positionMatch || nameMatchCI;
+          });
+          
+          if (fullCert) {
+            console.log(`✅ Found full certificate in ${searchArray.name}:`, fullCert);
+            console.log(`   Certificate name: ${fullCert.name || fullCert.certificateType || fullCert.position}`);
+            console.log(`   photoUrls:`, fullCert.photoUrls);
+            console.log(`   photoUrls length:`, fullCert.photoUrls?.length);
+            // Merge the full certificate data with the passed certificate, prioritizing fullCert data
+            enrichedCertificate = { ...certificate, ...fullCert };
+            // Ensure photoUrls from fullCert takes precedence
+            if (fullCert.photoUrls && Array.isArray(fullCert.photoUrls)) {
+              enrichedCertificate.photoUrls = fullCert.photoUrls;
+            }
+            break;
+          }
+        }
+      }
+      
+      // If still no photoUrls found, log all certificates for debugging
+      if (!enrichedCertificate.photoUrls || !Array.isArray(enrichedCertificate.photoUrls) || enrichedCertificate.photoUrls.length === 0) {
+        console.log('⚠️ No photoUrls found after search. Checking all arrays...');
+        for (const searchArray of searchArrays) {
+          if (searchArray.array && Array.isArray(searchArray.array)) {
+            console.log(`${searchArray.name} has ${searchArray.array.length} items`);
+            searchArray.array.forEach((item, idx) => {
+              if (item.photoUrls) {
+                console.log(`   Item ${idx}: ${item.name || item.certificateType || item.position} has photoUrls:`, item.photoUrls);
+              }
+            });
+          }
+        }
+      }
+    }
     
     // Check all possible URL sources
     const urlSources = {
-      directUrl: certificate.url,
-      fileUrl: certificate.file?.url,
-      fileUrlPath: certificate.file?.file?.url,
-      cloudinaryUrl: certificate.cloudinaryUrl,
-      downloadURL: certificate.downloadURL,
-      fileDownloadURL: certificate.file?.downloadURL,
-      uploadUrl: certificate.uploadUrl,
-      documentUrl: certificate.documentUrl,
-      attachmentUrl: certificate.attachmentUrl
+      directUrl: enrichedCertificate.url,
+      fileUrl: enrichedCertificate.file?.url,
+      fileUrlPath: enrichedCertificate.file?.file?.url,
+      cloudinaryUrl: enrichedCertificate.cloudinaryUrl,
+      downloadURL: enrichedCertificate.downloadURL,
+      fileDownloadURL: enrichedCertificate.file?.downloadURL,
+      uploadUrl: enrichedCertificate.uploadUrl,
+      documentUrl: enrichedCertificate.documentUrl,
+      attachmentUrl: enrichedCertificate.attachmentUrl,
+      photoUrls: enrichedCertificate.photoUrls
     };
     
     console.log('All possible URL sources:', urlSources);
+    console.log('Enriched certificate photoUrls:', enrichedCertificate.photoUrls);
     console.log('=== END DEBUG INFO ===');
     
-    setSelectedCertificate({ ...certificate, submissionId });
+    setSelectedCertificate({ ...enrichedCertificate, submissionId });
     setShowCertificateViewer(true);
   };
 
@@ -697,252 +1307,7 @@ const AdminReview = () => {
   };
   // ⭐ END - Document Notification Helper Functions
 
-  // Enhanced certificate approval with verification tracking
-  const approveCertificate = async (certificateId, approvalData) => {
-    console.log('🎯 approveCertificate called with:', {
-      certificateId,
-      approvalData,
-      availableSubmissions: submissions.map(s => ({ id: s.id, vesselName: s.vesselName }))
-    });
-    
-    try {
-      const submission = submissions.find(s => s.id === approvalData.submissionId);
-      if (!submission) {
-        console.error('❌ Submission not found for certificate approval. Looking for:', approvalData.submissionId);
-        console.error('Available submissions:', submissions.map(s => s.id));
-        alert(`Error: Submission not found (ID: ${approvalData.submissionId}). Please refresh and try again.`);
-        return;
-      }
 
-      const approvalRecord = {
-        certificateId,
-        submissionId: approvalData.submissionId,
-        approvedBy: user?.uid,
-        approvedAt: new Date().toISOString(),
-        autoVerificationResults: approvalData.verificationResults,
-        manualVerificationResults: approvalData.manualChecks,
-        verificationScore: calculateVerificationScore(approvalData.verificationResults, approvalData.manualChecks),
-        status: 'APPROVED',
-        vesselName: submission.vesselName,
-        certificateType: approvalData.certificateType
-      };
-
-      // Update local state
-      const validationKey = `${approvalData.submissionId}_${certificateId}`;
-      setCertificateValidation(prev => ({
-        ...prev,
-        [validationKey]: {
-          ...approvalRecord,
-          status: 'verified'
-        }
-      }));
-
-      // Add to verification history
-      setVerificationHistory(prev => [approvalRecord, ...prev]);
-
-        // Save to Firestore for verification record
-        try {
-          await addDoc(collection(db, 'certificateVerifications'), approvalRecord);
-          console.log('✅ Certificate verification record saved to database');
-        } catch (dbError) {
-          console.error('❌ Failed to save verification record to database:', dbError);
-          // Continue with approval even if database save fails
-        }
-      
-      console.log('✅ Certificate approved:', approvalRecord);
-
-      // Log certificate approval
-      await loggingService.logAdminEvent(
-        'CERTIFICATE_APPROVED',
-        user?.uid,
-        user?.email,
-        'Admin',
-        `Approved certificate: ${approvalRecord.certificateType} for vessel ${approvalRecord.vesselName}`,
-        {
-          certificateId,
-          certificateType: approvalRecord.certificateType,
-          vesselName: approvalRecord.vesselName,
-          verificationScore: approvalRecord.verificationScore,
-          vesselOwner: approvalRecord.vesselOwner
-        }
-      );
-
-      setShowEnhancedValidation(false);
-      setSelectedCertificate(null);
-      
-      // Show success notification
-      alert(`🎉 Certificate approved successfully!\n\nVerification Details:\n• Certificate: ${approvalRecord.certificateType}\n• Vessel: ${approvalRecord.vesselName}\n• Verification Score: ${approvalRecord.verificationScore}%\n• Approved by: ${user?.displayName || user?.email}\n• Approved at: ${new Date().toLocaleString()}`);
-    } catch (error) {
-      console.error('❌ Error approving certificate:', error);
-      alert('Error approving certificate. Please try again.');
-    }
-  };
-
-  // Enhanced certificate rejection with reasons
-  const rejectCertificate = async (certificateId, reason) => {
-    try {
-      const submission = submissions.find(s => s.id === selectedCertificate?.submissionId);
-      if (!submission) {
-        console.error('Submission not found for certificate rejection');
-        return;
-      }
-
-      const rejectionRecord = {
-        certificateId,
-        submissionId: selectedCertificate.submissionId,
-        rejectedBy: user?.uid,
-        rejectedAt: new Date().toISOString(),
-        reason,
-        status: 'REJECTED',
-        vesselName: submission.vesselName,
-        certificateType: selectedCertificate.certificateType
-      };
-
-      // Update local state
-      const validationKey = `${selectedCertificate.submissionId}_${certificateId}`;
-      setCertificateValidation(prev => ({
-        ...prev,
-        [validationKey]: {
-          ...rejectionRecord,
-          status: 'invalid'
-        }
-      }));
-
-      // Add to verification history
-      setVerificationHistory(prev => [rejectionRecord, ...prev]);
-
-      // Here you would typically save to Firestore
-      // await addDoc(collection(db, 'certificateVerifications'), rejectionRecord);
-      
-      console.log('❌ Certificate rejected:', rejectionRecord);
-
-      // Log certificate rejection
-      await loggingService.logAdminEvent(
-        'CERTIFICATE_REJECTED',
-        user?.uid,
-        user?.email,
-        'Admin',
-        `Rejected certificate: ${rejectionRecord.certificateType} for vessel ${rejectionRecord.vesselName}`,
-        {
-          certificateId,
-          certificateType: rejectionRecord.certificateType,
-          vesselName: rejectionRecord.vesselName,
-          reason: reason,
-          vesselOwner: rejectionRecord.vesselOwner
-        }
-      );
-
-      setShowEnhancedValidation(false);
-      setSelectedCertificate(null);
-      
-      alert(`Certificate rejected: ${reason}`);
-    } catch (error) {
-      console.error('❌ Error rejecting certificate:', error);
-      alert('Error rejecting certificate. Please try again.');
-    }
-  };
-
-  // Calculate verification score
-  const calculateVerificationScore = (autoResults, manualChecks) => {
-    let score = 0;
-    let totalChecks = 0;
-
-    // Auto verification (40% weight)
-    if (autoResults && autoResults.overallScore) {
-      score += autoResults.overallScore * 0.4;
-      totalChecks += 40;
-    }
-
-    // Manual verification (60% weight)
-    if (manualChecks) {
-      const manualCheckValues = Object.values(manualChecks);
-      const passedManualChecks = manualCheckValues.filter(check => check === true).length;
-      const manualScore = (passedManualChecks / manualCheckValues.length) * 100;
-      score += manualScore * 0.6;
-      totalChecks += 60;
-    }
-
-    return totalChecks > 0 ? Math.round(score / totalChecks) : 0;
-  };
-
-  // Enhanced certificate viewing function
-  const handleViewCertificateEnhanced = (certificate, submissionId) => {
-    console.log('🔍 Opening enhanced certificate validation for:', certificate.certificateType);
-    
-    // Find the actual file URL from the submission data
-    const submission = submissions.find(s => s.id === submissionId);
-    let fileUrl = null;
-    let foundInArray = null;
-    
-    if (submission) {
-      // Search through all certificate arrays for matching file
-      const searchArrays = [
-        { name: 'expiryCertificates', array: submission.expiryCertificates },
-        { name: 'expiryDocs', array: submission.expiryDocs },
-        { name: 'noExpiryDocs', array: submission.noExpiryDocs },
-        { name: 'endorsementDocs', array: submission.endorsementDocs },
-        { name: 'competencyCertificates', array: submission.competencyCertificates },
-        { name: 'certificates', array: submission.certificates }
-      ].filter(item => item.array && Array.isArray(item.array));
-
-      console.log('🔍 Searching for certificate file in submission arrays:', {
-        certificateType: certificate.certificateType,
-        certificateId: certificate.id,
-        searchArrays: searchArrays.map(item => ({ name: item.name, length: item.array.length }))
-      });
-
-      for (const { name, array } of searchArrays) {
-        const matchingCert = array.find(cert => 
-          cert.certificateType === certificate.certificateType ||
-          cert.id === certificate.id ||
-          cert.name === certificate.certificateType
-        );
-        
-        if (matchingCert) {
-          console.log(`✅ Found matching certificate in ${name}:`, matchingCert);
-
-          fileUrl = getCertificateFileUrl(matchingCert);
-          
-          foundInArray = name;
-          break;
-        }
-      }
-      
-      console.log('🔍 File URL search result:', {
-        found: !!fileUrl,
-        fileUrl,
-        foundInArray
-      });
-    }
-
-    // Prepare certificate data for the enhanced modal with proper property mapping
-    const enhancedCertificate = {
-      ...certificate,
-      submissionId,
-      fileUrl: fileUrl || getCertificateFileUrl(certificate),
-      vesselName: submission?.vesselName || 'Unknown Vessel',
-      foundInArray: foundInArray,
-      cloudinaryUrl: fileUrl?.includes('cloudinary') ? fileUrl : null,
-      
-      // Map certificate properties to expected format for CertificateValidationModal
-      certificateType: certificate.certificateType || certificate.name || certificate.licenseType || 'Unknown Certificate',
-      certificateNumber: certificate.certificateNumber || certificate.certNumber || certificate.number || certificate.refNumber || certificate.certificateNo || 'N/A',
-      issuingAuthority: certificate.issuingAuthority || certificate.authority || certificate.issuer || certificate.marinaBoard || certificate.issuerAuthority || 'N/A',
-      dateIssued: certificate.dateIssued || certificate.dateOfIssue || certificate.issueDate || certificate.dateIssued || certificate.dateOfIssue || 'N/A',
-      expiryDate: certificate.expiryDate || certificate.dateExpiry || certificate.expiry || certificate.expirationDate || certificate.dateOfExpiry || null,
-      remarks: certificate.remarks || certificate.notes || certificate.comments || '',
-      
-      // Critical certificate information for authenticity verification
-      certificateHolder: certificate.certificateHolder || certificate.holder || certificate.company || certificate.applicant || null,
-      authorizedVesselsService: certificate.authorizedVesselsService || certificate.authorizedService || certificate.serviceAuthorization || certificate.vesselAuthorization || null,
-      legalBasis: certificate.legalBasis || certificate.legalFramework || certificate.regulatoryBasis || certificate.pursuantTo || null
-    };
-
-    console.log('🔍 Enhanced certificate data being passed to modal:', enhancedCertificate);
-
-    setSelectedCertificate(enhancedCertificate);
-    setShowEnhancedValidation(true);
-  };
 
   // Get verification statistics
   const getVerificationStats = () => {
@@ -1014,24 +1379,6 @@ const AdminReview = () => {
     }
   };
 
-  const handleCrewEnhancedReview = (crewMember, submissionId) => {
-    console.log('🔍 Opening enhanced crew review for:', crewMember.name);
-    
-    // For now, we'll use the same enhanced validation modal but adapt it for crew members
-    const crewCertificate = {
-      id: `crew_${crewMember.name}_${submissionId}`,
-      certificateType: `SEAFARER'S ID - ${crewMember.position}`,
-      name: crewMember.name,
-      position: crewMember.position,
-      dateExpiry: crewMember.dateExpiry,
-      file: crewMember.seafarerIdFile || null,
-      submissionId: submissionId,
-      type: 'crew_member'
-    };
-    
-    setSelectedCertificate(crewCertificate);
-    setShowEnhancedValidation(true);
-  };
 
   const getCrewValidationStatus = (crewMemberId, submissionId) => {
     const validationKey = `${submissionId}_crew_${crewMemberId}`;
@@ -1043,6 +1390,947 @@ const AdminReview = () => {
 
     return { status: 'pending' };
   };
+
+  // Helper function to render Manning tab content
+  const renderManningTab = () => {
+    // Check if this is a mobile format submission (has deckDepartment/engineDepartment arrays with valid data)
+    // Mobile format has arrays with entries that have valid positions and numbers (license can be empty)
+    const hasMobileDeckData = selectedSubmission.deckDepartment && 
+      Array.isArray(selectedSubmission.deckDepartment) && 
+      selectedSubmission.deckDepartment.length > 0 &&
+      selectedSubmission.deckDepartment.some(entry => {
+        const position = (entry.position || '').toString().trim();
+        const number = (entry.number || '').toString().trim();
+        const numberUpper = number.toUpperCase();
+        // Valid entry if it has position and valid number (license can be empty in mobile)
+        return position !== '' && number !== '' && number !== '0' && numberUpper !== 'N/A' && numberUpper !== 'NULL';
+      });
+    
+    const hasMobileEngineData = selectedSubmission.engineDepartment && 
+      Array.isArray(selectedSubmission.engineDepartment) && 
+      selectedSubmission.engineDepartment.length > 0 &&
+      selectedSubmission.engineDepartment.some(entry => {
+        const position = (entry.position || '').toString().trim();
+        const number = (entry.number || '').toString().trim();
+        const numberUpper = number.toUpperCase();
+        // Valid entry if it has position and valid number (license can be empty in mobile)
+        return position !== '' && number !== '' && number !== '0' && numberUpper !== 'N/A' && numberUpper !== 'NULL';
+      });
+
+    // Filter out invalid entries from mobile format (N/A, empty, etc.)
+    // Keep entries that have valid position and number, even if license is empty
+    const filterValidEntries = (entries) => {
+      if (!entries || !Array.isArray(entries)) return [];
+      return entries.filter(entry => {
+        const license = (entry.license || '').toString().trim();
+        const licenseUpper = license.toUpperCase();
+        const number = (entry.number || '').toString().trim();
+        const numberUpper = number.toUpperCase();
+        const position = (entry.position || '').toString().trim();
+        
+        // Skip entries with empty positions
+        if (position === '') {
+          return false;
+        }
+        
+        // Skip entries with empty/invalid numbers
+        if (number === '' || number === '0' || numberUpper === 'N/A' || numberUpper === 'NULL') {
+          return false;
+        }
+        
+        // Skip entries with explicitly invalid licenses (N/A, NULL, UNDEFINED)
+        // BUT allow empty licenses if number is valid (mobile allows blank licenses)
+        // AND allow "N.A" for RATINGS position
+        if (license !== '') {
+          const positionUpper = position.toUpperCase();
+          // Allow "N.A" for RATINGS position
+          if (licenseUpper === 'N.A' && positionUpper === 'RATINGS') {
+            // Keep this entry
+          } 
+          // Filter out invalid license values
+          else if (licenseUpper === 'N/A' || licenseUpper === 'NULL' || licenseUpper === 'UNDEFINED') {
+            return false;
+          }
+          // Other non-empty licenses are valid, keep the entry
+        }
+        // Empty license is also valid if number is valid (already checked above)
+        
+        // Entry is valid if it has position and valid number
+        return true;
+      });
+    };
+
+    const validDeckEntries = hasMobileDeckData ? filterValidEntries(selectedSubmission.deckDepartment) : [];
+    const validEngineEntries = hasMobileEngineData ? filterValidEntries(selectedSubmission.engineDepartment) : [];
+
+    return (
+      <div className="vessel-details-sections">
+        {/* Departments - 2 Column Layout */}
+        <div className="departments-container">
+          {/* Deck Department */}
+          <div className="detail-section department-section">
+            <h4><i className="fas fa-anchor"></i> Deck Department</h4>
+            <table className="department-table">
+              <thead>
+                <tr>
+                  <th>POSITION</th>
+                  <th>LICENSE</th>
+                  <th>NUMBER</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hasMobileDeckData ? (
+                  // Mobile format: Display only array entries
+                  <>
+                    {validDeckEntries.map((member, index) => (
+                      <tr key={member.id || index}>
+                        <td>{member.position || 'N/A'}</td>
+                        <td>{member.license || (member.position?.toUpperCase() === 'RATINGS' ? 'N.A' : '')}</td>
+                        <td>{member.number || 'N/A'}</td>
+                      </tr>
+                    ))}
+                    <tr className="department-total-row">
+                      <td><strong>TOTAL</strong></td>
+                      <td></td>
+                      <td><strong>
+                        {validDeckEntries.reduce((sum, member) => sum + parseInt(member.number || 0), 0)}
+                      </strong></td>
+                    </tr>
+                  </>
+                ) : (
+                  // Web format: Display hardcoded entries
+                  <>
+                    {/* Master */}
+                    <tr>
+                      <td>MASTER</td>
+                      <td>{selectedSubmission.masterLicense || 'N/A'}</td>
+                      <td>{selectedSubmission.masterNumber || 'N/A'}</td>
+                    </tr>
+                    
+                    {/* Chief Officer */}
+                    <tr>
+                      <td>CHIEF OFFICER</td>
+                      <td>{selectedSubmission.chiefOfficerLicense || 'N/A'}</td>
+                      <td>{selectedSubmission.chiefOfficerNumber || 'N/A'}</td>
+                    </tr>
+                    
+                    {/* Ratings */}
+                    <tr>
+                      <td>RATINGS</td>
+                      <td>N.A</td>
+                      <td>{selectedSubmission.deckRatingsNumber || 'N/A'}</td>
+                    </tr>
+                    
+                    {/* Total Row */}
+                    <tr className="department-total-row">
+                      <td><strong>TOTAL</strong></td>
+                      <td></td>
+                      <td><strong>
+                        {(parseInt(selectedSubmission.masterNumber || 0) + 
+                          parseInt(selectedSubmission.chiefOfficerNumber || 0) + 
+                          parseInt(selectedSubmission.deckRatingsNumber || 0))}
+                      </strong></td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Engine Department */}
+          <div className="detail-section department-section">
+            <h4><i className="fas fa-engine"></i> Engine Department</h4>
+            <table className="department-table">
+              <thead>
+                <tr>
+                  <th>POSITION</th>
+                  <th>LICENSE</th>
+                  <th>NUMBER</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hasMobileEngineData ? (
+                  // Mobile format: Display only array entries
+                  <>
+                    {validEngineEntries.map((member, index) => (
+                      <tr key={member.id || index}>
+                        <td>{member.position || 'N/A'}</td>
+                        <td>{member.license || (member.position?.toUpperCase() === 'RATINGS' ? 'N.A' : '')}</td>
+                        <td>{member.number || 'N/A'}</td>
+                      </tr>
+                    ))}
+                    <tr className="department-total-row">
+                      <td><strong>TOTAL</strong></td>
+                      <td></td>
+                      <td><strong>
+                        {validEngineEntries.reduce((sum, member) => sum + parseInt(member.number || 0), 0)}
+                      </strong></td>
+                    </tr>
+                  </>
+                ) : (
+                  // Web format: Display hardcoded entries
+                  <>
+                    {/* Chief Engine Officer */}
+                    <tr>
+                      <td>CHIEF ENGINE OFFICER</td>
+                      <td>{selectedSubmission.chiefEngineOfficerLicense || 'N/A'}</td>
+                      <td>{selectedSubmission.chiefEngineOfficerNumber || 'N/A'}</td>
+                    </tr>
+                    
+                    {/* Engine Officer */}
+                    <tr>
+                      <td>ENGINE OFFICER</td>
+                      <td>{selectedSubmission.engineOfficerLicense || 'N/A'}</td>
+                      <td>{selectedSubmission.engineOfficerNumber || 'N/A'}</td>
+                    </tr>
+                    
+                    {/* Ratings */}
+                    <tr>
+                      <td>RATINGS</td>
+                      <td>N.A</td>
+                      <td>{selectedSubmission.engineRatingsNumber || 'N/A'}</td>
+                    </tr>
+                    
+                    {/* Total Row */}
+                    <tr className="department-total-row">
+                      <td><strong>TOTAL</strong></td>
+                      <td></td>
+                      <td><strong>
+                        {(parseInt(selectedSubmission.chiefEngineOfficerNumber || 0) + 
+                          parseInt(selectedSubmission.engineOfficerNumber || 0) + 
+                          parseInt(selectedSubmission.engineRatingsNumber || 0))}
+                      </strong></td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Total Number of Persons Allowed Onboard (PSSC) */}
+        <div className="detail-section">
+          <h4><i className="fas fa-clipboard-list"></i> Total Number of Persons Allowed Onboard (PSSC)</h4>
+          <table className="pssc-table">
+            <thead>
+              <tr>
+                <th>CATEGORY</th>
+                <th>NUMBER</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Passenger with Accommodation:</td>
+                <td>{selectedSubmission.passengerAccommodation || 'N.A'}</td>
+              </tr>
+              <tr>
+                <td>Authorized Number of Crew:</td>
+                <td>{selectedSubmission.authorizedCrew || 'N/A'}</td>
+              </tr>
+              <tr>
+                <td>Others (Support/Ancillaries etc.):</td>
+                <td>{selectedSubmission.othersNumber || 'N/A'}</td>
+              </tr>
+              <tr className="pssc-total-row">
+                <td><strong>TOTAL</strong></td>
+                <td><strong>
+                  {(parseInt(selectedSubmission.authorizedCrew || 0) + parseInt(selectedSubmission.othersNumber || 0)) || 'N/A'}
+                </strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  // Helper function to render document viewer content
+  const renderDocumentViewer = () => {
+    if (!selectedCertificate || !selectedSubmission) return null;
+    
+    // Debug: Log the full submission to see all arrays
+    console.log('📋 Full submission data:', selectedSubmission);
+    console.log('📋 Submission keys:', Object.keys(selectedSubmission));
+    console.log('📋 expiryCertificates:', selectedSubmission.expiryCertificates);
+    console.log('📋 competencyCertificates:', selectedSubmission.competencyCertificates);
+    console.log('📋 officersCrew:', selectedSubmission.officersCrew);
+    console.log('📋 Selected certificate:', selectedCertificate);
+
+    // Try to find matching file by certificate type or ID in certificate arrays
+    const matchingExpiryDoc = selectedSubmission?.expiryDocs?.find(doc => 
+      doc.certificateType === selectedCertificate.certificateType || 
+      doc.id === selectedCertificate.id
+    );
+    const matchingNoExpiryDoc = selectedSubmission?.noExpiryDocs?.find(doc => 
+      doc.certificateType === selectedCertificate.certificateType || 
+      doc.id === selectedCertificate.id
+    );
+    // NEW: Also check in expiryCertificates array where files might be stored
+    const matchingExpiryCert = selectedSubmission?.expiryCertificates?.find(cert => 
+      cert.certificateType === selectedCertificate.certificateType || 
+      cert.id === selectedCertificate.id
+    );
+    
+    // COMPREHENSIVE FILE SEARCH across all possible arrays
+    let foundFileUrl = null;
+    let foundFileName = null;
+    
+    // Search in all file-containing arrays for matching certificate type
+    const searchArrays = [
+      { name: 'expiryDocs', array: selectedSubmission?.expiryDocs },
+      { name: 'noExpiryDocs', array: selectedSubmission?.noExpiryDocs },
+      { name: 'endorsementDocs', array: selectedSubmission?.endorsementDocs },
+      { name: 'expiryCertificates', array: selectedSubmission?.expiryCertificates },
+      { name: 'competencyCertificates', array: selectedSubmission?.competencyCertificates },
+      { name: 'competencyLicenses', array: selectedSubmission?.competencyLicenses },
+      { name: 'licenses', array: selectedSubmission?.licenses },
+      { name: 'deckDepartment', array: selectedSubmission?.deckDepartment },
+      { name: 'officersCrew', array: selectedSubmission?.officersCrew },
+      { name: 'certificates', array: selectedSubmission?.certificates }
+    ];
+    
+    for (const searchArray of searchArrays) {
+      if (searchArray.array && Array.isArray(searchArray.array)) {
+        const foundFile = searchArray.array.find(item => {
+          const typeMatch = item.certificateType === selectedCertificate.certificateType;
+          const nameMatch = item.name === selectedCertificate.certificateType;
+          const idMatch = item.id === selectedCertificate.id;
+          const licenseTypeMatch = item.licenseType === selectedCertificate.certificateType;
+          return typeMatch || nameMatch || idMatch || licenseTypeMatch;
+        });
+        
+        if (foundFile) {
+          foundFileUrl = foundFile.url || 
+                        foundFile.file?.url || 
+                        foundFile.downloadURL || 
+                        foundFile.cloudinaryUrl ||
+                        foundFile.fileUrl ||
+                        foundFile.licenseFile?.url ||
+                        foundFile.certificateFile?.url ||
+                        foundFile.documentUrl ||
+                        foundFile.attachmentUrl ||
+                        foundFile.uploadUrl ||
+                        foundFile.imageUrl ||
+                        foundFile.pdfUrl;
+                          
+          foundFileName = foundFile.name || 
+                         foundFile.fileName || 
+                         foundFile.file?.name ||
+                         foundFile.licenseFile?.name ||
+                         foundFile.certificateFile?.name;
+          
+          if (foundFileUrl) break;
+        }
+      }
+    }
+    
+    // Check for photoUrls array first (multiple photos support)
+    // PRIORITY: Use selectedCertificate.photoUrls first (set by handleViewCertificate)
+    let photoUrls = null;
+    
+    // Debug logging
+    console.log('🔍 Searching for photoUrls...');
+    console.log('selectedCertificate:', selectedCertificate);
+    console.log('selectedCertificate.photoUrls:', selectedCertificate.photoUrls);
+    console.log('selectedCertificate.photoUrls type:', typeof selectedCertificate.photoUrls);
+    console.log('selectedCertificate.photoUrls is array?', Array.isArray(selectedCertificate.photoUrls));
+    console.log('selectedCertificate.photoUrls length:', selectedCertificate.photoUrls?.length);
+    
+    // First priority: photoUrls from selectedCertificate (set by handleViewCertificate)
+    if (selectedCertificate.photoUrls && Array.isArray(selectedCertificate.photoUrls) && selectedCertificate.photoUrls.length > 0) {
+      photoUrls = selectedCertificate.photoUrls;
+      console.log('✅ Using photoUrls from selectedCertificate:', photoUrls);
+    } else {
+      // Fallback: search in matching documents
+      photoUrls = matchingExpiryDoc?.photoUrls || 
+                   matchingNoExpiryDoc?.photoUrls ||
+                   matchingExpiryCert?.photoUrls;
+      console.log('matchingExpiryDoc?.photoUrls:', matchingExpiryDoc?.photoUrls);
+      console.log('matchingNoExpiryDoc?.photoUrls:', matchingNoExpiryDoc?.photoUrls);
+      console.log('matchingExpiryCert?.photoUrls:', matchingExpiryCert?.photoUrls);
+    }
+    
+    // Also search in the search arrays for photoUrls
+    if (!photoUrls || !Array.isArray(photoUrls) || photoUrls.length === 0) {
+      console.log('🔍 photoUrls not found in direct matches, searching in arrays...');
+      for (const searchArray of searchArrays) {
+        if (searchArray.array && Array.isArray(searchArray.array)) {
+          const foundFile = searchArray.array.find(item => {
+            const typeMatch = item.certificateType === selectedCertificate.certificateType;
+            const nameMatch = item.name === selectedCertificate.certificateType;
+            const idMatch = item.id === selectedCertificate.id;
+            const licenseTypeMatch = item.licenseType === selectedCertificate.certificateType;
+            const positionMatch = item.position === selectedCertificate.certificateType;
+            return typeMatch || nameMatch || idMatch || licenseTypeMatch || positionMatch;
+          });
+          
+          if (foundFile) {
+            console.log(`✅ Found file in ${searchArray.name}:`, foundFile);
+            console.log(`   photoUrls:`, foundFile.photoUrls);
+            
+            if (foundFile.photoUrls && Array.isArray(foundFile.photoUrls) && foundFile.photoUrls.length > 0) {
+              photoUrls = foundFile.photoUrls;
+              console.log(`✅ Using photoUrls from ${searchArray.name}:`, photoUrls);
+              break;
+            }
+          }
+        }
+      }
+    } else {
+      console.log('✅ Found photoUrls in direct matches:', photoUrls);
+    }
+    
+    // Final check - if still no photoUrls, try to get from the certificate object itself more thoroughly
+    if (!photoUrls || !Array.isArray(photoUrls) || photoUrls.length === 0) {
+      console.log('🔍 Still no photoUrls, checking selectedCertificate more thoroughly...');
+      console.log('selectedCertificate keys:', Object.keys(selectedCertificate));
+      
+      // Try to find photoUrls in nested objects
+      if (selectedCertificate.file && selectedCertificate.file.photoUrls) {
+        photoUrls = selectedCertificate.file.photoUrls;
+        console.log('✅ Found photoUrls in selectedCertificate.file.photoUrls:', photoUrls);
+      } else if (selectedCertificate.certificate && selectedCertificate.certificate.photoUrls) {
+        photoUrls = selectedCertificate.certificate.photoUrls;
+        console.log('✅ Found photoUrls in selectedCertificate.certificate.photoUrls:', photoUrls);
+      }
+    }
+    
+    console.log('📸 Final photoUrls:', photoUrls);
+    
+    // Try multiple URL sources - comprehensive search including all possible property names
+    // Use photoUrls[0] as fallback if no foundFileUrl, but prefer photoUrls for display
+    const docUrl = foundFileUrl ||
+                  (photoUrls && Array.isArray(photoUrls) && photoUrls.length > 0 ? photoUrls[0] : null) ||
+                  selectedCertificate.url || 
+                  selectedCertificate.file?.url || 
+                  selectedCertificate.file?.file?.url ||
+                  selectedCertificate.cloudinaryUrl || 
+                  selectedCertificate.downloadURL ||
+                  selectedCertificate.file?.downloadURL ||
+                  selectedCertificate.fileUrl ||
+                  selectedCertificate.uploadUrl ||
+                  selectedCertificate.documentUrl ||
+                  selectedCertificate.attachmentUrl ||
+                  selectedCertificate.certificateUrl ||
+                  selectedCertificate.docUrl ||
+                  selectedCertificate.imageUrl ||
+                  selectedCertificate.pdfUrl ||
+                  selectedCertificate.document?.url ||
+                  selectedCertificate.attachment?.url ||
+                  selectedCertificate.upload?.url ||
+                  selectedCertificate.certificate?.url ||
+                  selectedCertificate.certificateFile?.url ||
+                  selectedCertificate.certificateDocument?.url ||
+                  matchingExpiryDoc?.url ||
+                  matchingNoExpiryDoc?.url ||
+                  matchingExpiryDoc?.file?.url ||
+                  matchingNoExpiryDoc?.file?.url ||
+                  matchingExpiryDoc?.downloadURL ||
+                  matchingNoExpiryDoc?.downloadURL ||
+                  matchingExpiryCert?.url ||
+                  matchingExpiryCert?.file?.url ||
+                  matchingExpiryCert?.downloadURL ||
+                  matchingExpiryCert?.cloudinaryUrl ||
+                  matchingExpiryCert?.fileUrl ||
+                  matchingExpiryCert?.documentUrl;
+    
+    const fileName = foundFileName ||
+                    selectedCertificate.file?.name || 
+                    selectedCertificate.fileName || 
+                    selectedCertificate.name || 
+                    selectedCertificate.document?.name ||
+                    selectedCertificate.certificateFile?.name ||
+                    matchingExpiryDoc?.name ||
+                    matchingNoExpiryDoc?.name ||
+                    matchingExpiryDoc?.file?.name ||
+                    matchingNoExpiryDoc?.file?.name ||
+                    matchingExpiryCert?.name ||
+                    matchingExpiryCert?.file?.name ||
+                    matchingExpiryCert?.fileName ||
+                    'certificate';
+    
+    const fileExtension = fileName.split('.').pop()?.toLowerCase();
+    
+    // Return early if no document URL found and no photoUrls
+    if (!docUrl && (!photoUrls || !Array.isArray(photoUrls) || photoUrls.length === 0)) {
+      return (
+        <div className="no-document">
+          <div className="no-document-header">
+            <i className="fas fa-file-slash"></i>
+            <h4>Missing Certificate Document</h4>
+          </div>
+          <div className="no-document-content">
+            <p><strong>Certificate:</strong> {selectedCertificate.certificateType}</p>
+            <p><strong>Status:</strong> Document file not found</p>
+            <p><strong>Issue:</strong> The certificate metadata exists but no file was uploaded or the file upload failed.</p>
+          </div>
+          
+          <div className="missing-file-actions">
+            <div className="action-item">
+              <i className="fas fa-exclamation-triangle" style={{color: '#ff6b35'}}></i>
+              <span><strong>Action Required:</strong> Request the client to re-upload this certificate document.</span>
+            </div>
+            <div className="action-item">
+              <i className="fas fa-info-circle" style={{color: '#4285f4'}}></i>
+              <span>This certificate cannot be validated without the supporting document.</span>
+            </div>
+          </div>
+          
+          <div className="missing-file-recommendations">
+            <h5>Recommended Actions:</h5>
+            <ul>
+              <li>Contact the vessel owner to provide the missing certificate document</li>
+              <li>Mark this submission as "Pending" until the document is provided</li>
+              <li>Add a review comment requesting the specific missing document</li>
+            </ul>
+          </div>
+        </div>
+      );
+    }
+    
+    return (
+      <div className="document-preview">
+        {/* PRIORITY: Check for photoUrls FIRST - if they exist, show them regardless of file extension */}
+        {photoUrls && Array.isArray(photoUrls) && photoUrls.length > 0 ? (
+          <div className="image-viewer-multiple">
+            {/* Photo Count Header */}
+            <div style={{
+              marginBottom: '12px',
+              padding: '10px 12px',
+              background: '#e8f4fd',
+              borderRadius: '6px',
+              border: '1px solid #b3d9f2'
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '8px'
+              }}>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  color: '#0066cc'
+                }}>
+                  <i className="fas fa-images"></i>
+                  <span>Certificate Photos: <strong>{photoUrls.length}</strong> {photoUrls.length === 1 ? 'photo' : 'photos'} available</span>
+                </div>
+                {photoUrls.length > 1 && (
+                  <div style={{
+                    fontSize: '12px',
+                    color: '#0066cc',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}>
+                    <i className="fas fa-mouse-pointer"></i>
+                    <span>Click any photo thumbnail to view full size</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Photos Grid */}
+            <div className="photos-grid" style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '12px',
+              marginBottom: '16px'
+            }}>
+              {photoUrls.map((photoUrl, index) => (
+                <div key={index} className="photo-item" style={{
+                  position: 'relative',
+                  border: '2px solid #ddd',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  background: '#fff'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = '#0066cc';
+                  e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,102,204,0.2)';
+                  const overlay = e.currentTarget.querySelector('.photo-hover-overlay');
+                  if (overlay) overlay.style.opacity = '1';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = '#ddd';
+                  e.currentTarget.style.boxShadow = 'none';
+                  const overlay = e.currentTarget.querySelector('.photo-hover-overlay');
+                  if (overlay) overlay.style.opacity = '0';
+                }}
+                onClick={() => window.open(photoUrl, '_blank')}
+                title={`Click to view Photo ${index + 1} in full size`}>
+                  <img
+                    src={photoUrl}
+                    alt={`Certificate Photo ${index + 1} of ${photoUrls.length}`}
+                    style={{
+                      width: '100%',
+                      height: '200px',
+                      objectFit: 'cover',
+                      display: 'block'
+                    }}
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'flex';
+                    }}
+                  />
+                  <div className="image-error" style={{
+                    display: 'none',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    height: '200px',
+                    background: '#f5f5f5',
+                    padding: '16px',
+                    textAlign: 'center'
+                  }}>
+                    <i className="fas fa-exclamation-triangle" style={{color: '#ff6b35', marginBottom: '8px'}}></i>
+                    <p style={{margin: '0 0 8px 0', fontSize: '12px'}}>Unable to load image</p>
+                    <a href={photoUrl} target="_blank" rel="noopener noreferrer" style={{fontSize: '12px'}}>View Original</a>
+                  </div>
+                  {photoUrls.length > 1 && (
+                    <div className="photo-number" style={{
+                      position: 'absolute',
+                      top: '8px',
+                      right: '8px',
+                      background: 'rgba(0,0,0,0.75)',
+                      color: 'white',
+                      padding: '4px 10px',
+                      borderRadius: '4px',
+                      fontSize: '12px',
+                      fontWeight: 'bold',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.3)'
+                    }}>
+                      Photo {index + 1} of {photoUrls.length}
+                    </div>
+                  )}
+                  {/* Hover overlay */}
+                  <div style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
+                    padding: '8px',
+                    color: 'white',
+                    fontSize: '11px',
+                    opacity: 0,
+                    transition: 'opacity 0.2s ease',
+                    pointerEvents: 'none'
+                  }}
+                  className="photo-hover-overlay">
+                    Click to view full size
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : fileExtension === 'pdf' ? (
+          <div className="pdf-viewer">
+            <iframe
+              src={`${docUrl}#toolbar=1&navpanes=1&scrollbar=1`}
+              title="Certificate PDF"
+              className="document-iframe"
+              frameBorder="0"
+            />
+            <div className="pdf-fallback">
+              <p>PDF not displaying? <a href={docUrl} target="_blank" rel="noopener noreferrer">Click here to open</a></p>
+            </div>
+          </div>
+        ) : ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(fileExtension) ? (
+          // Single image viewer (when no photoUrls but file extension is an image)
+          <div className="image-viewer">
+            <img
+              src={docUrl}
+              alt="Certificate Document"
+              className="certificate-image"
+              onError={(e) => {
+                e.target.style.display = 'none';
+                e.target.nextSibling.style.display = 'block';
+              }}
+            />
+            <div className="image-error" style={{display: 'none'}}>
+              <i className="fas fa-exclamation-triangle"></i>
+              <p>Unable to load image</p>
+              <a href={docUrl} target="_blank" rel="noopener noreferrer">View Original</a>
+            </div>
+          </div>
+        ) : (
+          <div className="generic-file-viewer">
+            <div className="file-icon">
+              <i className="fas fa-file-alt"></i>
+            </div>
+            <div className="file-info">
+              <h4>{fileName || 'Certificate Document'}</h4>
+              <p>File type: {fileExtension?.toUpperCase() || 'Unknown'}</p>
+              <p>This file type cannot be previewed directly.</p>
+            </div>
+          </div>
+        )}
+        
+        <div className="document-actions">
+          {/* If photoUrls exist, use first photo for download/open, otherwise use docUrl */}
+          {(photoUrls && Array.isArray(photoUrls) && photoUrls.length > 0) ? (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}>
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '10px',
+                alignItems: 'center'
+              }}>
+                {photoUrls.length === 1 ? (
+                  <a
+                    href={photoUrls[0]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-open-external"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '10px 16px',
+                      textDecoration: 'none',
+                      borderRadius: '6px',
+                      fontWeight: '500'
+                    }}
+                  >
+                    <i className="fas fa-external-link-alt"></i> 
+                    <span>Open Photo in New Tab</span>
+                  </a>
+                ) : (
+                  <>
+                    <a
+                      href={photoUrls[0]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-open-external"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '10px 16px',
+                        textDecoration: 'none',
+                        borderRadius: '6px',
+                        fontWeight: '500'
+                      }}
+                    >
+                      <i className="fas fa-image"></i> 
+                      <span>Open Photo 1</span>
+                    </a>
+                    <button
+                      onClick={() => {
+                        // Open all photos in separate tabs
+                        photoUrls.forEach((photoUrl, index) => {
+                          setTimeout(() => {
+                            window.open(photoUrl, '_blank');
+                          }, index * 100); // Small delay to avoid popup blockers
+                        });
+                      }}
+                      style={{
+                        cursor: 'pointer',
+                        border: '2px solid #0066cc',
+                        background: '#0066cc',
+                        color: 'white',
+                        padding: '10px 18px',
+                        borderRadius: '6px',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = '#0052a3';
+                        e.currentTarget.style.borderColor = '#0052a3';
+                        e.currentTarget.style.transform = 'translateY(-1px)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = '#0066cc';
+                        e.currentTarget.style.borderColor = '#0066cc';
+                        e.currentTarget.style.transform = 'translateY(0)';
+                      }}
+                    >
+                      <i className="fas fa-images"></i> 
+                      <span>Open All {photoUrls.length} Photos</span>
+                    </button>
+                    <div style={{
+                      padding: '8px 12px',
+                      background: '#fff3cd',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      color: '#856404',
+                      border: '1px solid #ffeaa7',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}>
+                      <i className="fas fa-lightbulb" style={{fontSize: '14px'}}></i>
+                      <span><strong>Tip:</strong> You can also click directly on any photo thumbnail above to view it individually</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : docUrl ? (
+            <>
+              <a
+                href={docUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-open-external"
+              >
+                <i className="fas fa-external-link-alt"></i> Open in New Tab
+              </a>
+              <a
+                href={docUrl}
+                download={fileName}
+                className="btn-download"
+              >
+                <i className="fas fa-download"></i> Download
+              </a>
+              {['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(fileExtension) && (
+                <button
+                  className="btn-zoom"
+                  onClick={() => {
+                    const img = document.querySelector('.certificate-image');
+                    if (img) {
+                      if (img.style.transform === 'scale(1.5)') {
+                        img.style.transform = 'scale(1)';
+                      } else {
+                        img.style.transform = 'scale(1.5)';
+                      }
+                    }
+                  }}
+                >
+                  <i className="fas fa-search-plus"></i> Zoom
+                </button>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  // Compute filtered crew data (must be before any early returns)
+  const filteredOfficersCrew = useMemo(() => {
+    if (!selectedSubmission?.officersCrew || selectedSubmission.officersCrew.length === 0) {
+      return [];
+    }
+    return selectedSubmission.officersCrew.filter((member) => {
+      // Get expiry date from all possible fields
+      const expiryDateField = getOfficerCrewExpiryDate(member);
+      
+      // Apply status filter
+      if (officersCrewFilter !== 'all') {
+        if (!expiryDateField) return false;
+        const expiryInfo = calculateTimeUntilExpiry(expiryDateField);
+        if (officersCrewFilter === 'valid' && expiryInfo && expiryInfo.days < 0) return false;
+        if (officersCrewFilter === 'expired' && (!expiryInfo || expiryInfo.days >= 0)) return false;
+      }
+      
+      // Apply search filter
+      if (!officersCrewSearch) return true;
+      const searchLower = officersCrewSearch.toLowerCase();
+      const name = (member.name || '').toLowerCase();
+      const position = (member.position || '').toLowerCase();
+      const expiryDate = (expiryDateField || '').toLowerCase();
+      return name.includes(searchLower) || position.includes(searchLower) || expiryDate.includes(searchLower);
+    });
+  }, [selectedSubmission?.officersCrew, officersCrewFilter, officersCrewSearch]);
+
+  // Compute filtered licenses data (must be before any early returns)
+  const filteredLicenses = useMemo(() => {
+    if (!selectedSubmission?.competencyLicenses || selectedSubmission.competencyLicenses.length === 0) {
+      return [];
+    }
+    return selectedSubmission.competencyLicenses.filter((license) => {
+      const expiryDateField = getLicenseExpiryDate(license);
+      
+      // Apply status filter
+      if (licensesFilter !== 'all') {
+        if (!expiryDateField) return false;
+        const expiryInfo = calculateTimeUntilExpiry(expiryDateField);
+        if (licensesFilter === 'valid' && expiryInfo && expiryInfo.days < 0) return false;
+        if (licensesFilter === 'expired' && (!expiryInfo || expiryInfo.days >= 0)) return false;
+      }
+      
+      // Apply search filter
+      if (!licensesSearch) return true;
+      const searchLower = licensesSearch.toLowerCase();
+      const name = (license.name || '').toLowerCase();
+      const licenseType = (license.licenseType || '').toLowerCase();
+      const expiryDate = (expiryDateField || '').toLowerCase();
+      const status = (license.status || '').toLowerCase();
+      return name.includes(searchLower) || licenseType.includes(searchLower) || expiryDate.includes(searchLower) || status.includes(searchLower);
+    });
+  }, [selectedSubmission?.competencyLicenses, licensesFilter, licensesSearch]);
+
+  // Compute filtered expiry certificates data
+  const filteredExpiryCertificates = useMemo(() => {
+    if (!selectedSubmission?.expiryCertificates || selectedSubmission.expiryCertificates.length === 0) {
+      return [];
+    }
+    return selectedSubmission.expiryCertificates.filter((cert) => {
+      // Apply status filter
+      if (certificatesFilter !== 'all') {
+        if (!cert.dateExpiry) {
+          if (certificatesFilter !== 'valid') return false; // No expiry certs are considered valid
+        } else {
+          const expiryInfo = calculateTimeUntilExpiry(cert.dateExpiry);
+          if (certificatesFilter === 'valid' && expiryInfo && expiryInfo.days < 0) return false;
+          if (certificatesFilter === 'expired' && (!expiryInfo || expiryInfo.days >= 0)) return false;
+        }
+      }
+      
+      // Apply search filter
+      if (!certificatesSearch) return true;
+      const searchLower = certificatesSearch.toLowerCase();
+      const certType = (cert.certificateType || cert.licenseType || cert.name || '').toLowerCase();
+      const expiryDate = (cert.dateExpiry || '').toLowerCase();
+      const status = (cert.status || '').toLowerCase();
+      return certType.includes(searchLower) || expiryDate.includes(searchLower) || status.includes(searchLower);
+    });
+  }, [selectedSubmission?.expiryCertificates, certificatesFilter, certificatesSearch]);
+
+  // Compute filtered competency certificates data
+  const filteredCompetencyCertificates = useMemo(() => {
+    if (!selectedSubmission?.competencyCertificates || selectedSubmission.competencyCertificates.length === 0) {
+      return [];
+    }
+    return selectedSubmission.competencyCertificates.filter((cert) => {
+      // Apply status filter
+      if (certificatesFilter !== 'all') {
+        if (!cert.dateExpiry) {
+          if (certificatesFilter !== 'valid') return false; // No expiry certs are considered valid
+        } else {
+          const expiryInfo = calculateTimeUntilExpiry(cert.dateExpiry);
+          if (certificatesFilter === 'valid' && expiryInfo && expiryInfo.days < 0) return false;
+          if (certificatesFilter === 'expired' && (!expiryInfo || expiryInfo.days >= 0)) return false;
+        }
+      }
+      
+      // Apply search filter
+      if (!certificatesSearch) return true;
+      const searchLower = certificatesSearch.toLowerCase();
+      const name = (cert.name || '').toLowerCase();
+      const position = (cert.position || '').toLowerCase();
+      const expiryDateField = getCompetencyCertificateExpiryDate(cert);
+      const expiryDate = (expiryDateField || '').toLowerCase();
+      const status = (cert.status || '').toLowerCase();
+      return name.includes(searchLower) || position.includes(searchLower) || expiryDate.includes(searchLower) || status.includes(searchLower);
+    });
+  }, [selectedSubmission?.competencyCertificates, certificatesFilter, certificatesSearch]);
 
   if (loading) {
     return (
@@ -1057,21 +2345,33 @@ const AdminReview = () => {
 
   return (
     <div className="admin-review-container">
+      <AdminMenu />
       <div className="admin-header">
         <div className="admin-header-content">
           <div className="admin-title">
             <h1>Vessel Submissions Review</h1>
             <p>Review and approve vessel registration submissions</p>
             
-            <div className="admin-actions">
-              <button 
-                className="btn-guidelines"
-                onClick={() => setShowGuidelines(true)}
-              >
-                <i className="fas fa-book"></i>
-                Verification Guidelines
-              </button>
+            {/* Real-time Update Indicator */}
+            <div className="realtime-status-indicator">
+              {isRealtimeActive ? (
+                <span className="realtime-active" title="Real-time updates are active">
+                  <i className="fas fa-circle" style={{ color: '#4CAF50', fontSize: '8px', marginRight: '6px' }}></i>
+                  Live Updates Active
+                  {lastUpdateTime && (
+                    <span className="last-update-time" style={{ marginLeft: '8px', fontSize: '0.85em', opacity: 0.7 }}>
+                      (Last updated: {lastUpdateTime.toLocaleTimeString()})
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="realtime-inactive" title="Real-time updates are not active">
+                  <i className="fas fa-circle" style={{ color: '#ff9800', fontSize: '8px', marginRight: '6px' }}></i>
+                  Connecting...
+                </span>
+              )}
             </div>
+            
             
             {/* Verification Statistics */}
             {verificationHistory.length > 0 && (
@@ -1107,7 +2407,7 @@ const AdminReview = () => {
           <div className="search-bar">
             <input
               type="text"
-              placeholder="Search vessels, IMO, company, or master..."
+              placeholder="Search vessels, official number, company, or master..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="search-input"
@@ -1135,6 +2435,46 @@ const AdminReview = () => {
               <option value="oldest">Oldest First</option>
               <option value="name">Vessel Name A-Z</option>
             </select>
+          </div>
+        </div>
+
+        {/* Date Filter */}
+        <div className="date-filter-section">
+          <span className="filter-label">Filter by Date:</span>
+          <div className="date-filters">
+            <div className="date-input-group">
+              <label htmlFor="start-date">Start Date:</label>
+              <input
+                type="date"
+                id="start-date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="date-input"
+              />
+            </div>
+            <div className="date-input-group">
+              <label htmlFor="end-date">End Date:</label>
+              <input
+                type="date"
+                id="end-date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="date-input"
+                min={startDate || undefined}
+              />
+            </div>
+            {(startDate || endDate) && (
+              <button 
+                className="clear-date-filter"
+                onClick={() => {
+                  setStartDate('');
+                  setEndDate('');
+                }}
+                title="Clear date filter"
+              >
+                <i className="fas fa-times"></i> Clear
+              </button>
+            )}
           </div>
         </div>
 
@@ -1176,14 +2516,19 @@ const AdminReview = () => {
         {/* Results Summary */}
         <div className="results-summary">
           <span className="results-count">
-            Showing {filteredSubmissions.length} of {submissions.length} submissions
+            Showing {startIndex + 1}-{Math.min(endIndex, filteredSubmissions.length)} of {filteredSubmissions.length} submissions
             {searchQuery && ` for "${searchQuery}"`}
+            {(startDate || endDate) && (
+              <span className="date-filter-indicator">
+                {' '}• Filtered by date range
+              </span>
+            )}
           </span>
         </div>
       </div>
 
-      {/* Submissions List */}
-      <div className="submissions-list">
+      {/* Submissions Table */}
+      <div className="submissions-table-container">
         {filteredSubmissions.length === 0 ? (
           <div className="no-submissions">
             <i className="fas fa-inbox"></i>
@@ -1191,89 +2536,188 @@ const AdminReview = () => {
             <p>No vessel submissions match the current filter.</p>
           </div>
         ) : (
-          filteredSubmissions.map((submission) => (
-            <div key={submission.id} className="submission-card" data-vessel-id={submission.id}>
-              <div className="submission-header">
-                <div className="vessel-info">
-                  <h3>{submission.vesselName || 'Unnamed Vessel'}</h3>
-                  <p className="imo-number">{submission.imoNumber}</p>
-                  <p className="vessel-type">{submission.vesselType}</p>
-                </div>
-                <div className="submission-meta">
-                  <span 
-                    className="status-badge"
-                    style={{ backgroundColor: getStatusColor(submission.submissionStatus) }}
-                  >
-                    {(submission.submissionStatus || 'pending').toUpperCase()}
-                  </span>
-                  <p className="submission-date">
-                    Submitted: {formatDate(submission.submittedAt)}
-                  </p>
-                  {submission.reviewedAt && (
-                    <p className="review-date">
-                      Reviewed: {formatDate(submission.reviewedAt)}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="submission-details">
-                <div className="detail-item">
-                  <strong>Company:</strong> {submission.companyOwner || 'N/A'}
-                </div>
-                <div className="detail-item">
-                  <strong>Master:</strong> {submission.master || 'N/A'}
-                </div>
-                <div className="detail-item">
-                  <strong>Contact:</strong> {submission.contactNumber || 'N/A'}
-                </div>
-                <div className="detail-item">
-                  <strong>Gross Tonnage:</strong> {submission.grossTonnage || 'N/A'}
-                </div>
-              </div>
-
-              {submission.reviewComments && (
-                <div className="review-comments">
-                  <strong>Review Comments:</strong>
-                  <p>{submission.reviewComments}</p>
-                </div>
-              )}
-
-              <div className="submission-actions">
-                <button 
-                  className="btn-view"
-                  onClick={() => setSelectedSubmission(submission)}
-                >
-                  <i className="fas fa-eye"></i>
-                  Review Details
-                </button>
-                {submission.submissionStatus === 'pending' && (
-                  <>
-                    <button 
-                      className="btn-approve"
-                      onClick={() => {
-                        setSelectedSubmission(submission);
-                        setReviewComments('');
-                      }}
-                    >
-                      <i className="fas fa-check"></i>
-                      Quick Approve
-                    </button>
-                    <button 
-                      className="btn-decline"
-                      onClick={() => {
-                        setSelectedSubmission(submission);
-                        setReviewComments('');
-                      }}
-                    >
-                      <i className="fas fa-times"></i>
-                      Decline
-                    </button>
-                  </>
-                )}
-              </div>
+          <>
+            <div className="table-wrapper">
+              <table className="submissions-table">
+                <thead>
+                  <tr>
+                    <th>Vessel Name</th>
+                    <th>Type</th>
+                    <th>Master</th>
+                    <th>Contact</th>
+                    <th>Gross Tonnage</th>
+                    <th>Submitted</th>
+                    <th>Reviewed</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedSubmissions.map((submission) => (
+                  <tr key={submission.id} className="submission-row" data-vessel-id={submission.id}>
+                    <td className="vessel-name-cell">
+                      <strong>{submission.vesselName || 'Unnamed Vessel'}</strong>
+                    </td>
+                    <td>{submission.vesselType || 'N/A'}</td>
+                    <td>{submission.master || 'N/A'}</td>
+                    <td>{submission.contactNumber || 'N/A'}</td>
+                    <td>{submission.grossTonnage || 'N/A'}</td>
+                    <td className="date-cell">
+                      {submission.submittedAt ? formatDate(submission.submittedAt) : 'N/A'}
+                    </td>
+                    <td className="date-cell">
+                      {submission.reviewedAt ? formatDate(submission.reviewedAt) : '-'}
+                    </td>
+                    <td>
+                      <span 
+                        className="status-badge-table"
+                        style={{ backgroundColor: getStatusColor(submission.submissionStatus) }}
+                      >
+                        {(submission.submissionStatus || 'pending').toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="actions-cell">
+                      <div className="table-actions">
+                        <button 
+                          className="btn-view-table"
+                          onClick={() => {
+                            // Debug: Log submission structure when clicked
+                            console.log('📋 Clicked submission:', submission.vesselName);
+                            console.log('📋 Submission ID:', submission.id);
+                            
+                            // Check each array for photoUrls and log details
+                            console.log('=== PHOTOURLS CHECK ===');
+                            
+                            if (submission.expiryCertificates) {
+                              const withPhotoUrls = submission.expiryCertificates.filter(c => c.photoUrls && Array.isArray(c.photoUrls) && c.photoUrls.length > 0);
+                              console.log(`📋 expiryCertificates: ${submission.expiryCertificates.length} total, ${withPhotoUrls.length} with photoUrls`);
+                              withPhotoUrls.forEach((cert, idx) => {
+                                console.log(`   ✅ Certificate ${idx}: ${cert.certificateType || cert.name}`, cert.photoUrls);
+                              });
+                            }
+                            
+                            if (submission.competencyCertificates) {
+                              const withPhotoUrls = submission.competencyCertificates.filter(c => c.photoUrls && Array.isArray(c.photoUrls) && c.photoUrls.length > 0);
+                              console.log(`📋 competencyCertificates: ${submission.competencyCertificates.length} total, ${withPhotoUrls.length} with photoUrls`);
+                              withPhotoUrls.forEach((cert, idx) => {
+                                console.log(`   ✅ Certificate ${idx}: ${cert.name || cert.position}`, cert.photoUrls);
+                              });
+                            }
+                            
+                            if (submission.officersCrew) {
+                              const withPhotoUrls = submission.officersCrew.filter(c => c.photoUrls && Array.isArray(c.photoUrls) && c.photoUrls.length > 0);
+                              console.log(`📋 officersCrew: ${submission.officersCrew.length} total, ${withPhotoUrls.length} with photoUrls`);
+                              withPhotoUrls.forEach((member, idx) => {
+                                console.log(`   ✅ Crew ${idx}: ${member.name || member.position}`, member.photoUrls);
+                              });
+                            }
+                            
+                            if (submission.competencyLicenses) {
+                              const withPhotoUrls = submission.competencyLicenses.filter(c => c.photoUrls && Array.isArray(c.photoUrls) && c.photoUrls.length > 0);
+                              console.log(`📋 competencyLicenses: ${submission.competencyLicenses.length} total, ${withPhotoUrls.length} with photoUrls`);
+                              withPhotoUrls.forEach((license, idx) => {
+                                console.log(`   ✅ License ${idx}: ${license.name || license.licenseType}`, license.photoUrls);
+                              });
+                            }
+                            
+                            console.log('=== END PHOTOURLS CHECK ===');
+                            
+                            setSelectedSubmission(submission);
+                          }}
+                          title="Review Details"
+                        >
+                          <i className="fas fa-eye"></i>
+                        </button>
+                        {submission.submissionStatus === 'pending' && (
+                          <>
+                            <button 
+                              className="btn-approve-table"
+                              onClick={() => {
+                                setSelectedSubmission(submission);
+                                setReviewComments('');
+                              }}
+                              title="Quick Approve"
+                            >
+                              <i className="fas fa-check"></i>
+                            </button>
+                            <button 
+                              className="btn-decline-table"
+                              onClick={() => {
+                                setSelectedSubmission(submission);
+                                setReviewComments('');
+                              }}
+                              title="Decline"
+                            >
+                              <i className="fas fa-times"></i>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))
+            
+            {/* Pagination Controls */}
+            {filteredSubmissions.length > 0 && (
+              <div className="pagination-controls">
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  title="Previous page"
+                >
+                  <i className="fas fa-chevron-left"></i>
+                  Previous
+                </button>
+                
+                <div className="pagination-info">
+                  <span>Page {currentPage} of {totalPages}</span>
+                </div>
+                
+                {totalPages > 1 && (
+                  <div className="pagination-numbers">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => {
+                      // Show first page, last page, current page, and pages around current
+                      if (
+                        pageNum === 1 ||
+                        pageNum === totalPages ||
+                        (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                      ) {
+                        return (
+                          <button
+                            key={pageNum}
+                            className={`pagination-number ${currentPage === pageNum ? 'active' : ''}`}
+                            onClick={() => setCurrentPage(pageNum)}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      } else if (
+                        pageNum === currentPage - 2 ||
+                        pageNum === currentPage + 2
+                      ) {
+                        return <span key={pageNum} className="pagination-ellipsis">...</span>;
+                      }
+                      return null;
+                    })}
+                  </div>
+                )}
+                
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  title="Next page"
+                >
+                  Next
+                  <i className="fas fa-chevron-right"></i>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -1290,6 +2734,24 @@ const AdminReview = () => {
                 <i className="fas fa-times"></i>
               </button>
             </div>
+
+            {/* Real-time Update Notification */}
+            {showRealtimeUpdateNotification && (
+              <div style={{
+                background: '#10b981',
+                color: 'white',
+                padding: '0.75rem 1rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: '500',
+                animation: 'slideDown 0.3s ease-out'
+              }}>
+                <i className="fas fa-sync-alt" style={{ animation: 'spin 1s linear infinite' }}></i>
+                <span>Vessel data updated in real-time</span>
+              </div>
+            )}
 
             <div className="modal-content">
                 {/* Enhanced Vessel Data Inspection for MV REGGIE HANNAH */}
@@ -1325,8 +2787,53 @@ const AdminReview = () => {
                   </div>
                 )}
 
-                {/* Comprehensive Vessel Details */}
-              <div className="vessel-details-sections">
+                {/* Tab Navigation */}
+                <div className="review-tabs-container">
+                  <div className="review-tabs">
+                    <button
+                      className={`review-tab ${activeReviewTab === 'vessel-info' ? 'active' : ''}`}
+                      onClick={() => setActiveReviewTab('vessel-info')}
+                    >
+                      <i className="fas fa-ship"></i> Vessel Info
+                    </button>
+                    <button
+                      className={`review-tab ${activeReviewTab === 'manning' ? 'active' : ''}`}
+                      onClick={() => setActiveReviewTab('manning')}
+                    >
+                      <i className="fas fa-users"></i> Manning
+                    </button>
+                    <button
+                      className={`review-tab ${activeReviewTab === 'certificates' ? 'active' : ''}`}
+                      onClick={() => setActiveReviewTab('certificates')}
+                    >
+                      <i className="fas fa-certificate"></i> Certificates
+                    </button>
+                    <button
+                      className={`review-tab ${activeReviewTab === 'officers-crew' ? 'active' : ''}`}
+                      onClick={() => setActiveReviewTab('officers-crew')}
+                    >
+                      <i className="fas fa-id-card"></i> Officers & Crew
+                    </button>
+                    <button
+                      className={`review-tab ${activeReviewTab === 'licenses' ? 'active' : ''}`}
+                      onClick={() => setActiveReviewTab('licenses')}
+                    >
+                      <i className="fas fa-file-alt"></i> Licenses
+                    </button>
+                    <button
+                      className={`review-tab ${activeReviewTab === 'review' ? 'active' : ''}`}
+                      onClick={() => setActiveReviewTab('review')}
+                    >
+                      <i className="fas fa-clipboard-check"></i> Review
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tab Content */}
+                <div className="review-tab-content">
+                  {/* Vessel Information Tab */}
+                  {activeReviewTab === 'vessel-info' && (
+                    <div className="vessel-details-sections">
                 
                 {/* Vessel Information */}
                 <div className="detail-section vessel-info-section">
@@ -1345,7 +2852,7 @@ const AdminReview = () => {
                       <span className="gmail-value">{userEmail || 'N/A'}</span>
                     </div>
                     <div className="detail-item imo-card">
-                      <strong><i className="fas fa-hashtag"></i> IMO Number:</strong>
+                      <strong><i className="fas fa-hashtag"></i> Official Number:</strong>
                       <span className="imo-highlight">{selectedSubmission.imoNumber || 'N/A'}</span>
                     </div>
                     <div className="detail-item company-card">
@@ -1422,145 +2929,84 @@ const AdminReview = () => {
                     </div>
                   </div>
                 </div>
+                    </div>
+                  )}
 
+                  {/* Manning Tab */}
+                  {activeReviewTab === 'manning' && renderManningTab()}
 
-
-                {/* Deck Department */}
-                <div className="detail-section">
-                  <h4><i className="fas fa-anchor"></i> Deck Department</h4>
-                  <div className="department-table">
-                    <div className="department-header">
-                      <div className="header-position">POSITION</div>
-                      <div className="header-license">LICENSE</div>
-                      <div className="header-number">NUMBER</div>
-                    </div>
-                    
-                    {/* Master */}
-                    <div className="department-row">
-                      <div className="row-position">MASTER</div>
-                      <div className="row-license">{selectedSubmission.masterLicense || 'N/A'}</div>
-                      <div className="row-number">{selectedSubmission.masterNumber || 'N/A'}</div>
-                    </div>
-                    
-                    {/* Chief Officer */}
-                    <div className="department-row">
-                      <div className="row-position">CHIEF OFFICER</div>
-                      <div className="row-license">{selectedSubmission.chiefOfficerLicense || 'N/A'}</div>
-                      <div className="row-number">{selectedSubmission.chiefOfficerNumber || 'N/A'}</div>
-                    </div>
-                    
-                    {/* Ratings */}
-                    <div className="department-row">
-                      <div className="row-position">RATINGS</div>
-                      <div className="row-license">N.A</div>
-                      <div className="row-number">{selectedSubmission.deckRatingsNumber || 'N/A'}</div>
-                    </div>
-                    
-                    {/* Dynamic Deck Department Entries */}
-                    {selectedSubmission.deckDepartment && selectedSubmission.deckDepartment.length > 0 && 
-                      selectedSubmission.deckDepartment.map((member, index) => (
-                        <div key={index} className="department-row">
-                          <div className="row-position">{member.position || 'N/A'}</div>
-                          <div className="row-license">{member.license || 'N/A'}</div>
-                          <div className="row-number">{member.number || 'N/A'}</div>
+                  {/* Certificates Tab */}
+                  {activeReviewTab === 'certificates' && (
+                    <div className="vessel-details-sections">
+                      {/* Certificates Search and Summary */}
+                      <div className="certificates-search-section">
+                        <div className="search-bar-container">
+                          <div className="search-input-wrapper">
+                            <i className="fas fa-search"></i>
+                            <input
+                              type="text"
+                              placeholder="Search certificates by type, status, or expiry date..."
+                              value={certificatesSearch}
+                              onChange={(e) => setCertificatesSearch(e.target.value)}
+                              className="certificates-search-input"
+                            />
+                            {certificatesSearch && (
+                              <button
+                                className="clear-search-btn"
+                                onClick={() => setCertificatesSearch('')}
+                                title="Clear search"
+                              >
+                                <i className="fas fa-times"></i>
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      ))
-                    }
-                    
-                    <div className="department-total-row">
-                      <div className="total-label">TOTAL</div>
-                      <div className="total-number">
-                        {(parseInt(selectedSubmission.masterNumber || 0) + 
-                          parseInt(selectedSubmission.chiefOfficerNumber || 0) + 
-                          parseInt(selectedSubmission.deckRatingsNumber || 0) +
-                          (selectedSubmission.deckDepartment || []).reduce((sum, member) => sum + parseInt(member.number || 0), 0))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Engine Department */}
-                <div className="detail-section">
-                  <h4><i className="fas fa-engine"></i> Engine Department</h4>
-                  <div className="department-table">
-                    <div className="department-header">
-                      <div className="header-position">POSITION</div>
-                      <div className="header-license">LICENSE</div>
-                      <div className="header-number">NUMBER</div>
-                    </div>
-                    
-                    {/* Chief Engine Officer */}
-                    <div className="department-row">
-                      <div className="row-position">CHIEF ENGINE OFFICER</div>
-                      <div className="row-license">{selectedSubmission.chiefEngineOfficerLicense || 'N/A'}</div>
-                      <div className="row-number">{selectedSubmission.chiefEngineOfficerNumber || 'N/A'}</div>
-                    </div>
-                    
-                    {/* Engine Officer */}
-                    <div className="department-row">
-                      <div className="row-position">ENGINE OFFICER</div>
-                      <div className="row-license">{selectedSubmission.engineOfficerLicense || 'N/A'}</div>
-                      <div className="row-number">{selectedSubmission.engineOfficerNumber || 'N/A'}</div>
-                    </div>
-                    
-                    {/* Ratings */}
-                    <div className="department-row">
-                      <div className="row-position">RATINGS</div>
-                      <div className="row-license">N.A</div>
-                      <div className="row-number">{selectedSubmission.engineRatingsNumber || 'N/A'}</div>
-                    </div>
-                    
-                    {/* Dynamic Engine Department Entries */}
-                    {selectedSubmission.engineDepartment && selectedSubmission.engineDepartment.length > 0 && 
-                      selectedSubmission.engineDepartment.map((member, index) => (
-                        <div key={index} className="department-row">
-                          <div className="row-position">{member.position || 'N/A'}</div>
-                          <div className="row-license">{member.license || 'N/A'}</div>
-                          <div className="row-number">{member.number || 'N/A'}</div>
+                        <div className="certificates-summary-badges">
+                          <div 
+                            className={`summary-badge ${certificatesFilter === 'all' ? 'active' : ''}`}
+                            onClick={() => setCertificatesFilter('all')}
+                            style={{cursor: 'pointer'}}
+                            title="Show all certificates"
+                          >
+                            <span className="badge-label">Total:</span>
+                            <span className="badge-value">
+                              {(selectedSubmission.expiryCertificates?.length || 0) + 
+                               (selectedSubmission.competencyCertificates?.length || 0) + 
+                               (selectedSubmission.noExpiryDocs?.length || 0)}
+                            </span>
+                          </div>
+                          <div 
+                            className={`summary-badge summary-badge-valid ${certificatesFilter === 'valid' ? 'active' : ''}`}
+                            onClick={() => setCertificatesFilter('valid')}
+                            style={{cursor: 'pointer'}}
+                            title="Show only valid certificates"
+                          >
+                            <span className="badge-label">Valid:</span>
+                            <span className="badge-value">
+                              {[...(selectedSubmission.expiryCertificates || []), ...(selectedSubmission.competencyCertificates || [])].filter(cert => {
+                                if (!cert.dateExpiry) return false;
+                                const expiryInfo = calculateTimeUntilExpiry(cert.dateExpiry);
+                                return expiryInfo && expiryInfo.days >= 0;
+                              }).length}
+                            </span>
+                          </div>
+                          <div 
+                            className={`summary-badge summary-badge-expired ${certificatesFilter === 'expired' ? 'active' : ''}`}
+                            onClick={() => setCertificatesFilter('expired')}
+                            style={{cursor: 'pointer'}}
+                            title="Show only expired certificates"
+                          >
+                            <span className="badge-label">Expired:</span>
+                            <span className="badge-value">
+                              {[...(selectedSubmission.expiryCertificates || []), ...(selectedSubmission.competencyCertificates || [])].filter(cert => {
+                                if (!cert.dateExpiry) return false;
+                                const expiryInfo = calculateTimeUntilExpiry(cert.dateExpiry);
+                                return expiryInfo && expiryInfo.days < 0;
+                              }).length}
+                            </span>
+                          </div>
                         </div>
-                      ))
-                    }
-                    
-                    <div className="department-total-row">
-                      <div className="total-label">TOTAL</div>
-                      <div className="total-number">
-                        {(parseInt(selectedSubmission.chiefEngineOfficerNumber || 0) + 
-                          parseInt(selectedSubmission.engineOfficerNumber || 0) + 
-                          parseInt(selectedSubmission.engineRatingsNumber || 0) +
-                          (selectedSubmission.engineDepartment || []).reduce((sum, member) => sum + parseInt(member.number || 0), 0))}
                       </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Total Number of Persons Allowed Onboard (PSSC) */}
-                <div className="detail-section">
-                  <h4><i className="fas fa-clipboard-list"></i> Total Number of Persons Allowed Onboard (PSSC)</h4>
-                  <div className="pssc-table">
-                    <div className="pssc-header">
-                      <div className="pssc-category">CATEGORY</div>
-                      <div className="pssc-number">NUMBER</div>
-                    </div>
-                    <div className="pssc-row">
-                      <div className="pssc-category">Passenger with Accommodation:</div>
-                      <div className="pssc-number">{selectedSubmission.passengerAccommodation || 'N.A'}</div>
-                    </div>
-                    <div className="pssc-row">
-                      <div className="pssc-category">Authorized Number of Crew:</div>
-                      <div className="pssc-number">{selectedSubmission.authorizedCrew || 'N/A'}</div>
-                    </div>
-                    <div className="pssc-row">
-                      <div className="pssc-category">Others (Support/Ancillaries etc.):</div>
-                      <div className="pssc-number">{selectedSubmission.othersNumber || 'N/A'}</div>
-                    </div>
-                    <div className="pssc-total-row">
-                      <div className="pssc-category">TOTAL</div>
-                      <div className="pssc-number">
-                        {(parseInt(selectedSubmission.authorizedCrew || 0) + parseInt(selectedSubmission.othersNumber || 0)) || 'N/A'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
 
                 {/* No Expiry Certificates */}
                 <div className="detail-section">
@@ -1570,7 +3016,7 @@ const AdminReview = () => {
                     <div className="no-expiry-header">
                       <div className="no-expiry-type">TYPE OF CERTIFICATE</div>
                       <div className="no-expiry-date">DATE ISSUED</div>
-                      <div className="no-expiry-remarks">REMARKS</div>
+                      <div className="no-expiry-remarks">STATUS</div>
                       <div className="no-expiry-file">UPLOAD FILE</div>
                       <div className="no-expiry-actions">ACTIONS</div>
                     </div>
@@ -1607,18 +3053,24 @@ const AdminReview = () => {
                             </div>
                             <div className="no-expiry-actions">
                               <button
-                                className="btn-view-cert enhanced"
-                                onClick={() => handleViewCertificateEnhanced(certWithFile, selectedSubmission.id)}
+                                className={`btn-view ${fileUrl || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? 'enabled' : 'disabled'}`}
+                                onClick={() => {
+                                  if (fileUrl || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0)) {
+                                    handleViewCertificate(cert, selectedSubmission.id);
+                                  }
+                                }}
+                                disabled={!fileUrl && (!cert.photoUrls || !Array.isArray(cert.photoUrls) || cert.photoUrls.length === 0)}
+                                title={fileUrl || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? "View File" : "No file attached"}
                               >
-                                <i className="fas fa-file-alt"></i> Enhanced Review
+                                View
                               </button>
                             </div>
                           </div>
                         );
                       })
                     ) : (
-                      (() => {
-                        const fallbackCertificates = [
+                      <>
+                        {[
                           {
                             certificateType: 'CERTIFICATE OF PHILIPPINE REGISTRY',
                             dateIssued: selectedSubmission.philippineRegistryDate,
@@ -1655,18 +3107,9 @@ const AdminReview = () => {
                               documentUrl: selectedSubmission.tonnageFileUrl
                             }
                           }
-                        ];
-
-                        return (
-                          <>
-                            {fallbackCertificates.map((cert, index) => {
+                        ].map((cert, index) => {
                               const fileUrl = getCertificateFileUrl(cert.fileData);
-                              const certificatePayload = {
-                                certificateType: cert.certificateType,
-                                dateIssued: cert.dateIssued,
-                                ...cert.fileData,
-                                fileUrl
-                              };
+                              const hasFile = !!fileUrl;
 
                               return (
                                 <div key={index} className="no-expiry-row">
@@ -1690,331 +3133,234 @@ const AdminReview = () => {
                                   </div>
                                   <div className="no-expiry-actions">
                                     <button
-                                      className="btn-view-cert enhanced"
-                                      onClick={() => handleViewCertificateEnhanced(certificatePayload, selectedSubmission.id)}
+                                      className={`btn-view ${hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? 'enabled' : 'disabled'}`}
+                                      onClick={() => {
+                                        if (hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0)) {
+                                          handleViewCertificate(cert, selectedSubmission.id);
+                                        }
+                                      }}
+                                      disabled={!hasFile && (!cert.photoUrls || !Array.isArray(cert.photoUrls) || cert.photoUrls.length === 0)}
+                                      title={hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? "View File" : "No file attached"}
                                     >
-                                      <i className="fas fa-file-alt"></i> Enhanced Review
+                                      View
                                     </button>
                                   </div>
                                 </div>
                               );
                             })}
                           </>
-                        );
-                      })()
                     )}
                   </div>
                 </div>
 
                 {/* Standalone Expiry Certificates section removed */}
 
-                {/* Certificates & Shipping Company */}
-                {(() => {
-                  return (selectedSubmission.certificates?.length > 0 || 
+                {/* Certificates & Shipping Company - Table Layout */}
+                {(selectedSubmission.certificates?.length > 0 || 
                           selectedSubmission.expiryCertificates?.length > 0 || 
                           selectedSubmission.noExpiryDocs?.length > 0 ||
                           selectedSubmission.expiryDocs?.length > 0 ||
                           selectedSubmission.endorsementDocs?.length > 0 ||
-                          selectedSubmission.competencyCertificates?.length > 0);
-                })() && (
+                  selectedSubmission.competencyCertificates?.length > 0) && (
                   <div className="detail-section">
                     <h4><i className="fas fa-certificate"></i> Certificates & Shipping Company</h4>
                     
-                    {/* Expiry Certificates */}
+                    {/* Expiry Certificates Table */}
                     {selectedSubmission.expiryCertificates?.length > 0 && (
                       <div className="cert-category">
-                        <h5>Expiry Certificates ({selectedSubmission.expiryCertificates.length} documents):</h5>
-                        <div className="certificate-details-list">
-                          {selectedSubmission.expiryCertificates.map((cert, index) => {
-                            const certId = cert.id || `cert_${index}`;
-                            const fileUrl = getCertificateFileUrl(cert);
-                            const certWithFile = fileUrl ? { ...cert, fileUrl } : cert;
-                            const hasFile = !!fileUrl;
-                            const validation = getCertificateValidationStatus(certId, selectedSubmission.id);
-                            const expiryInfo = cert.dateExpiry ? calculateTimeUntilExpiry(cert.dateExpiry) : null;
-                            const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
-                            
-                            return (
-                              <div 
-                                key={index} 
-                                id={`cert-${selectedSubmission.id}-${certId}`}
-                                className="certificate-detail-item"
-                              >
-                                <div className="cert-info">
-                                  <span className="cert-number">{index + 1}.</span>
-                                  <span className="cert-type">{cert.certificateType || cert.licenseType || cert.name || 'Unknown Certificate'}</span>
-                                  {cert.dateExpiry && (
-                                    <span className="cert-expiry">Expires: {cert.dateExpiry}</span>
-                                  )}
-                                  {expiryDisplay && (
-                                    <span className={`cert-remaining-days ${expiryDisplay.cssClass}`}>
-                                      {expiryDisplay.displayText}
-                                    </span>
-                                  )}
-                                  {cert.status && (
-                                    <span className={`cert-status ${cert.status.toLowerCase()}`}>{cert.status}</span>
-                                  )}
-                                  <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
-                                    <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
-                                    {hasFile ? 'File attached' : 'No file'}
-                                  </span>
-                                  <span className={`validation-status ${validation.status}`}>
-                                    {validation.status === 'verified' && <i className="fas fa-check-circle"></i>}
-                                    {validation.status === 'invalid' && <i className="fas fa-times-circle"></i>}
-                                    {validation.status === 'pending' && <i className="fas fa-clock"></i>}
-                                    {validation.status.charAt(0).toUpperCase() + validation.status.slice(1)}
-                                  </span>
-                                </div>
-                                <div className="cert-actions">
-                                  <div className="cert-buttons">
-                                    <div className="cert-action-row">
-                                      {hasFile && (
-                                        <button
-                                          className="btn-view-document"
-                                          onClick={() => window.open(fileUrl, '_blank')}
-                                        >
-                                          <i className="fas fa-file-download"></i> View File
-                                        </button>
+                        <h5>Expiry Certificates ({filteredExpiryCertificates.length} of {selectedSubmission.expiryCertificates.length} documents):</h5>
+                        <div className="certificates-table-container">
+                          <table className="certificates-table">
+                            <thead>
+                              <tr>
+                                <th>#</th>
+                                <th>Certificate Type</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>File</th>
+                                <th>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {filteredExpiryCertificates.length === 0 ? (
+                                <tr>
+                                  <td colSpan="6" style={{textAlign: 'center', padding: '40px', color: '#6c757d'}}>
+                                    <i className="fas fa-search" style={{fontSize: '32px', marginBottom: '12px', display: 'block', opacity: 0.5}}></i>
+                                    No certificates found matching "{certificatesSearch}"
+                                  </td>
+                                </tr>
+                              ) : (
+                              filteredExpiryCertificates.map((cert, index) => {
+                                const certId = cert.id ? `expiry_${cert.id}` : `expiry_cert_${index}`;
+                                const fileUrl = getCertificateFileUrl(cert);
+                                const hasFile = !!fileUrl || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0);
+                                const validation = getCertificateValidationStatus(certId, selectedSubmission.id);
+                                const expiryInfo = cert.dateExpiry ? calculateTimeUntilExpiry(cert.dateExpiry) : null;
+                                const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
+                                // Use calculated status from expiryInfo if available, otherwise fall back to cert.status
+                                const displayStatus = expiryInfo?.status || cert.status;
+                                
+                                return (
+                                  <tr key={index} id={`cert-${selectedSubmission.id}-${certId}`}>
+                                    <td>{index + 1}</td>
+                                    <td className="cert-type-cell">
+                                      {cert.certificateType || cert.licenseType || cert.name || 'Unknown Certificate'}
+                                    </td>
+                                    <td>
+                                      {cert.dateExpiry ? (
+                                        <div>
+                                          <div>{cert.dateExpiry}</div>
+                                          {expiryDisplay && (
+                                            <span className={`cert-remaining-days ${expiryDisplay.cssClass}`}>
+                                              {expiryDisplay.displayText}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ) : 'N/A'}
+                                    </td>
+                                    <td>
+                                      {displayStatus && (
+                                        <span className={`cert-status-badge ${getStatusClassName(displayStatus)}`}>
+                                          {displayStatus}
+                                        </span>
                                       )}
-                                      <button
-                                        className={`btn-view-cert enhanced ${hasFile ? 'has-file' : ''}`}
-                                        onClick={() => handleViewCertificateEnhanced(certWithFile, selectedSubmission.id)}
-                                        title={hasFile ? 'Enhanced review with attached file' : 'Enhanced review (no file detected)'}
-                                      >
-                                        <i className="fas fa-file-alt"></i> Enhanced Review
-                                      </button>
-                                    </div>
-                                    <div className="validation-buttons">
-                                      <button
-                                        className="btn-verify"
-                                        onClick={() => handleCertificateValidation(certId, selectedSubmission.id, 'verified')}
-                                        disabled={validation.status === 'verified'}
-                                      >
-                                        <i className="fas fa-check"></i> VERIFY
-                                      </button>
-                                      <button
-                                        className="btn-invalid"
-                                        onClick={() => handleCertificateValidation(certId, selectedSubmission.id, 'invalid')}
-                                        disabled={validation.status === 'invalid'}
-                                      >
-                                        <i className="fas fa-times"></i> INVALID
-                                      </button>
-                                    </div>
-                                    {/* ⭐ NEW - Approve/Reject with Notifications */}
-                                    <div className="notification-buttons" style={{ marginTop: '8px', display: 'flex', gap: '8px' }}>
-                                      <button
-                                        className="btn-approve-notify"
-                                        onClick={() => handleApproveCertificate(cert, selectedSubmission)}
-                                        disabled={validation.status === 'verified' || validation.status === 'invalid'}
-                                        style={{
-                                          padding: '8px 15px',
-                                          backgroundColor: validation.status === 'verified' ? '#6c757d' : validation.status === 'invalid' ? '#6c757d' : '#28a745',
-                                          color: 'white',
-                                          border: 'none',
-                                          borderRadius: '5px',
-                                          cursor: validation.status === 'verified' || validation.status === 'invalid' ? 'not-allowed' : 'pointer',
-                                          fontSize: '0.9rem',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '5px',
-                                          opacity: validation.status === 'verified' || validation.status === 'invalid' ? 0.6 : 1
-                                        }}
-                                        title={
-                                          validation.status === 'verified' ? 'Certificate already approved' :
-                                          validation.status === 'invalid' ? 'Certificate already rejected' :
-                                          'Approve and notify user'
+                                    </td>
+                                    <td>
+                                      <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
+                                        <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
+                                        {hasFile ? 'File attached' : 'No file'}
+                                      </span>
+                                    </td>
+                                    <td className="actions-cell">
+                                      <div className="table-actions">
+                                        <button
+                                          className={`btn-view ${hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? 'enabled' : 'disabled'}`}
+                                          onClick={() => {
+                                        if (hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0)) {
+                                          handleViewCertificate(cert, selectedSubmission.id);
                                         }
-                                      >
-                                        <i className="fas fa-check-circle"></i> 
-                                        {validation.status === 'verified' ? 'Approved' : 
-                                         validation.status === 'invalid' ? 'Cannot Approve' : 'Approve & Notify'}
-                                      </button>
-                                      <button
-                                        className="btn-reject-notify"
-                                        onClick={() => {
-                                          const reason = prompt('Enter rejection reason (this will be sent to the user):');
-                                          if (reason) handleRejectCertificate(cert, selectedSubmission, reason);
-                                        }}
-                                        disabled={validation.status === 'verified' || validation.status === 'invalid'}
-                                        style={{
-                                          padding: '8px 15px',
-                                          backgroundColor: validation.status === 'verified' ? '#6c757d' : validation.status === 'invalid' ? '#6c757d' : '#dc3545',
-                                          color: 'white',
-                                          border: 'none',
-                                          borderRadius: '5px',
-                                          cursor: validation.status === 'verified' || validation.status === 'invalid' ? 'not-allowed' : 'pointer',
-                                          fontSize: '0.9rem',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '5px',
-                                          opacity: validation.status === 'verified' || validation.status === 'invalid' ? 0.6 : 1
-                                        }}
-                                        title={
-                                          validation.status === 'verified' ? 'Certificate already approved' :
-                                          validation.status === 'invalid' ? 'Certificate already rejected' :
-                                          'Reject and notify user with reason'
-                                        }
-                                      >
-                                        <i className="fas fa-times-circle"></i> 
-                                        {validation.status === 'verified' ? 'Cannot Reject' : 
-                                         validation.status === 'invalid' ? 'Rejected' : 'Reject & Notify'}
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
+                                      }}
+                                          disabled={!hasFile && (!cert.photoUrls || !Array.isArray(cert.photoUrls) || cert.photoUrls.length === 0)}
+                                          title={hasFile ? "View File" : "No file attached"}
+                                        >
+                                          View
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                              )}
+                            </tbody>
+                          </table>
                         </div>
                       </div>
                     )}
 
-                    {/* Competency Certificates */}
+                    {/* Competency Certificates Table */}
                     {selectedSubmission.competencyCertificates?.length > 0 && (
                       <div className="cert-category">
-                        <h5><strong>Competency Certificates ({selectedSubmission.competencyCertificates.length} documents):</strong></h5>
-                        <div className="certificate-details-list">
-                          {selectedSubmission.competencyCertificates.map((cert, index) => {
-                            const certId = cert.id || `competency_${index}`;
-                            const fileUrl = getCertificateFileUrl(cert);
-                            const hasFile = !!fileUrl;
-                            const certWithFile = hasFile ? { ...cert, fileUrl } : cert;
-                            const validation = getCertificateValidationStatus(certId, selectedSubmission.id);
-                            const expiryInfo = cert.dateExpiry ? calculateTimeUntilExpiry(cert.dateExpiry) : null;
-                            const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
-                            
-                            return (
-                              <div 
-                                key={index} 
-                                id={`cert-${selectedSubmission.id}-${certId}`}
-                                className="certificate-detail-item"
-                              >
-                                <div className="cert-info">
-                                  <span className="cert-number">{index + 1}.</span>
-                                  <span className="cert-type">{cert.certificateType || cert.licenseType || cert.name || 'Competency Certificate'}</span>
-                                  {cert.dateExpiry && (
-                                    <span className="cert-expiry">Expires: {cert.dateExpiry}</span>
-                                  )}
-                                  {expiryDisplay && (
-                                    <span className={`cert-remaining-days ${expiryDisplay.cssClass}`}>
-                                      {expiryDisplay.displayText}
-                                    </span>
-                                  )}
-                                  {cert.status && (
-                                    <span className={`cert-status ${cert.status.toLowerCase()}`}>{cert.status}</span>
-                                  )}
-                                  <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
-                                    <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
-                                    {hasFile ? 'File attached' : 'No file'}
-                                  </span>
-                                  <span className={`validation-status ${validation.status}`}>
-                                    {validation.status === 'verified' && <i className="fas fa-check-circle"></i>}
-                                    {validation.status === 'invalid' && <i className="fas fa-times-circle"></i>}
-                                    {validation.status === 'pending' && <i className="fas fa-clock"></i>}
-                                    {validation.status.charAt(0).toUpperCase() + validation.status.slice(1)}
-                                  </span>
-                                </div>
-                                <div className="cert-actions">
-                                  <div className="cert-buttons">
-                                    <div className="cert-action-row">
-                                      {hasFile && (
-                                        <button
-                                          className="btn-view-document"
-                                          onClick={() => window.open(fileUrl, '_blank')}
-                                        >
-                                          <i className="fas fa-file-download"></i> View File
-                                        </button>
+                        <h5><strong>Competency Certificates ({filteredCompetencyCertificates.length} of {selectedSubmission.competencyCertificates.length} documents):</strong></h5>
+                        <div className="certificates-table-container">
+                          <table className="certificates-table">
+                            <thead>
+                              <tr>
+                                <th>#</th>
+                                <th>Name</th>
+                                <th>Position</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>File</th>
+                                <th>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {filteredCompetencyCertificates.length === 0 ? (
+                                <tr>
+                                  <td colSpan="7" style={{textAlign: 'center', padding: '40px', color: '#6c757d'}}>
+                                    <i className="fas fa-search" style={{fontSize: '32px', marginBottom: '12px', display: 'block', opacity: 0.5}}></i>
+                                    No certificates found matching "{certificatesSearch}"
+                                  </td>
+                                </tr>
+                              ) : (
+                              filteredCompetencyCertificates.map((cert, index) => {
+                                const certId = cert.id ? `competency_${cert.id}` : `competency_cert_${index}`;
+                                const fileUrl = getCertificateFileUrl(cert);
+                                const hasFile = !!fileUrl;
+                                const validation = getCertificateValidationStatus(certId, selectedSubmission.id);
+                                // Get expiry date from all possible fields (matching mobile app)
+                                const expiryDateField = getCompetencyCertificateExpiryDate(cert);
+                                const expiryInfo = expiryDateField ? calculateTimeUntilExpiry(expiryDateField) : null;
+                                const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
+                                // Use calculated status from expiryInfo if available, otherwise fall back to cert.status
+                                const displayStatus = expiryInfo?.status || cert.status;
+                                
+                                // Check if this certificate should be highlighted
+                                const isHighlighted = highlightedCertificateId === certId || 
+                                                      highlightedCertificateId === cert.id ||
+                                                      highlightedCertificateId === `competency_${cert.id}` ||
+                                                      highlightedCertificateId === `competency_cert_${index}`;
+                                
+                                return (
+                                  <tr 
+                                    key={index} 
+                                    id={`cert-${selectedSubmission.id}-${certId}`}
+                                    className={isHighlighted ? 'certificate-highlighted' : ''}
+                                  >
+                                    <td>{index + 1}</td>
+                                    <td className="cert-name-cell">
+                                      {cert.name || 'N/A'}
+                                    </td>
+                                    <td className="cert-position-cell">
+                                      {cert.position || 'N/A'}
+                                    </td>
+                                    <td>
+                                      {expiryDateField ? (
+                                        <div>
+                                          <div>{expiryDateField}</div>
+                                          {expiryDisplay && (
+                                            <span className={`cert-remaining-days ${expiryDisplay.cssClass}`}>
+                                              {expiryDisplay.displayText}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ) : 'N/A'}
+                                    </td>
+                                    <td>
+                                      {displayStatus && (
+                                        <span className={`cert-status-badge ${getStatusClassName(displayStatus)}`}>
+                                          {displayStatus}
+                                        </span>
                                       )}
-                                      <button
-                                        className={`btn-view-cert enhanced ${hasFile ? 'has-file' : ''}`}
-                                        onClick={() => handleViewCertificateEnhanced(certWithFile, selectedSubmission.id)}
-                                        title={hasFile ? 'Enhanced review with attached file' : 'Enhanced review (no file detected)'}
-                                      >
-                                        <i className="fas fa-shield-alt"></i> 
-                                        Enhanced Review
-                                      </button>
-                                    </div>
-                                    <div className="validation-buttons">
-                                      <button
-                                        className="btn-verify"
-                                        onClick={() => handleCertificateValidation(certId, selectedSubmission.id, 'verified')}
-                                        disabled={validation.status === 'verified'}
-                                      >
-                                        <i className="fas fa-check"></i> Verify
-                                      </button>
-                                      <button
-                                        className="btn-invalid"
-                                        onClick={() => handleCertificateValidation(certId, selectedSubmission.id, 'invalid')}
-                                        disabled={validation.status === 'invalid'}
-                                      >
-                                        <i className="fas fa-times"></i> Invalid
-                                      </button>
-                                    </div>
-                                    {/* ⭐ NEW - Approve/Reject with Notifications (Competency Certificates) */}
-                                    <div className="notification-buttons" style={{ marginTop: '8px', display: 'flex', gap: '8px' }}>
-                                      <button
-                                        className="btn-approve-notify"
-                                        onClick={() => handleApproveCertificate(cert, selectedSubmission)}
-                                        disabled={validation.status === 'verified' || validation.status === 'invalid'}
-                                        style={{
-                                          padding: '8px 15px',
-                                          backgroundColor: validation.status === 'verified' ? '#6c757d' : validation.status === 'invalid' ? '#6c757d' : '#28a745',
-                                          color: 'white',
-                                          border: 'none',
-                                          borderRadius: '5px',
-                                          cursor: validation.status === 'verified' || validation.status === 'invalid' ? 'not-allowed' : 'pointer',
-                                          fontSize: '0.9rem',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '5px',
-                                          opacity: validation.status === 'verified' || validation.status === 'invalid' ? 0.6 : 1
-                                        }}
-                                        title={
-                                          validation.status === 'verified' ? 'Certificate already approved' :
-                                          validation.status === 'invalid' ? 'Certificate already rejected' :
-                                          'Approve and notify user'
-                                        }
-                                      >
-                                        <i className="fas fa-check-circle"></i> 
-                                        {validation.status === 'verified' ? 'Approved' : 
-                                         validation.status === 'invalid' ? 'Cannot Approve' : 'Approve & Notify'}
-                                      </button>
-                                      <button
-                                        className="btn-reject-notify"
-                                        onClick={() => {
-                                          const reason = prompt('Enter rejection reason (this will be sent to the user):');
-                                          if (reason) handleRejectCertificate(cert, selectedSubmission, reason);
-                                        }}
-                                        disabled={validation.status === 'verified' || validation.status === 'invalid'}
-                                        style={{
-                                          padding: '8px 15px',
-                                          backgroundColor: validation.status === 'verified' ? '#6c757d' : validation.status === 'invalid' ? '#6c757d' : '#dc3545',
-                                          color: 'white',
-                                          border: 'none',
-                                          borderRadius: '5px',
-                                          cursor: validation.status === 'verified' || validation.status === 'invalid' ? 'not-allowed' : 'pointer',
-                                          fontSize: '0.9rem',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '5px',
-                                          opacity: validation.status === 'verified' || validation.status === 'invalid' ? 0.6 : 1
-                                        }}
-                                        title={
-                                          validation.status === 'verified' ? 'Certificate already approved' :
-                                          validation.status === 'invalid' ? 'Certificate already rejected' :
-                                          'Reject and notify user with reason'
-                                        }
-                                      >
-                                        <i className="fas fa-times-circle"></i> 
-                                        {validation.status === 'verified' ? 'Cannot Reject' : 
-                                         validation.status === 'invalid' ? 'Rejected' : 'Reject & Notify'}
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
+                                    </td>
+                                    <td>
+                                      <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
+                                        <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
+                                        {hasFile ? 'File attached' : 'No file'}
+                                      </span>
+                                    </td>
+                                    <td className="actions-cell">
+                                      <div className="table-actions">
+                                        <button
+                                          className={`btn-view ${hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? 'enabled' : 'disabled'}`}
+                                          onClick={() => {
+                                            if (hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0)) {
+                                              handleViewCertificate(cert, selectedSubmission.id);
+                                            }
+                                          }}
+                                          disabled={!hasFile && (!cert.photoUrls || !Array.isArray(cert.photoUrls) || cert.photoUrls.length === 0)}
+                                          title={hasFile || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0) ? "View File" : "No file attached"}
+                                        >
+                                          View
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                              )}
+                            </tbody>
+                          </table>
                         </div>
                       </div>
                     )}
@@ -2058,7 +3404,7 @@ const AdminReview = () => {
                                   )}
                                   <div className="cert-buttons">
                                     <div className="cert-action-row">
-                                      {(cert.url || cert.file?.url || cert.file?.file?.url || cert.cloudinaryUrl || cert.downloadURL || cert.file?.downloadURL || cert.fileUrl || cert.uploadUrl || cert.documentUrl || cert.attachmentUrl || cert.certificateUrl || cert.docUrl || cert.imageUrl || cert.pdfUrl || cert.document?.url || cert.attachment?.url || cert.upload?.url || cert.certificate?.url || cert.certificateFile?.url || cert.certificateDocument?.url) && (
+                                      {(cert.url || cert.file?.url || cert.file?.file?.url || cert.cloudinaryUrl || cert.downloadURL || cert.file?.downloadURL || cert.fileUrl || cert.uploadUrl || cert.documentUrl || cert.attachmentUrl || cert.certificateUrl || cert.docUrl || cert.imageUrl || cert.pdfUrl || cert.document?.url || cert.attachment?.url || cert.upload?.url || cert.certificate?.url || cert.certificateFile?.url || cert.certificateDocument?.url || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0)) && (
                                         <button
                                           className="btn-view-document"
                                           onClick={() => handleViewCertificate(cert, selectedSubmission.id)}
@@ -2066,14 +3412,6 @@ const AdminReview = () => {
                                           <i className="fas fa-file-image"></i> View Document
                                         </button>
                                       )}
-                                      <button
-                                        className="btn-view-cert enhanced"
-                                        onClick={() => handleViewCertificateEnhanced(cert, selectedSubmission.id)}
-                                        title={validation.status === 'verified' ? "View Verification Details (Read-Only)" : "Enhanced Review"}
-                                      >
-                                        <i className="fas fa-shield-alt"></i> 
-                                        Enhanced Review
-                                      </button>
                                     </div>
                                     <div className="validation-buttons">
                                       <button
@@ -2100,73 +3438,7 @@ const AdminReview = () => {
                       </div>
                     )}
                     
-                    {/* No Expiry Documents */}
-                    {selectedSubmission.noExpiryDocs?.length > 0 && (
-                      <div className="cert-category">
-                        <h5><strong>No Expiry Documents ({selectedSubmission.noExpiryDocs.length} documents):</strong></h5>
-                        <div className="certificate-details-list">
-                          {selectedSubmission.noExpiryDocs.map((cert, index) => {
-                            const certId = cert.id || `noexpiry_${index}`;
-                            const validation = getCertificateValidationStatus(certId, selectedSubmission.id);
-                            
-                            return (
-                              <div key={index} className="certificate-detail-item">
-                                <div className="cert-info">
-                                  <span className="cert-number">{index + 1}.</span>
-                                  <span className="cert-type">{cert.certificateType || cert.name || 'No Expiry Document'}</span>
-                                  <span className="cert-expiry">No Expiry</span>
-                                  <span className={`validation-status ${validation.status}`}>
-                                    {validation.status === 'verified' && <i className="fas fa-check-circle"></i>}
-                                    {validation.status === 'invalid' && <i className="fas fa-times-circle"></i>}
-                                    {validation.status === 'pending' && <i className="fas fa-clock"></i>}
-                                    {validation.status.charAt(0).toUpperCase() + validation.status.slice(1)}
-                                  </span>
-                                </div>
-                                <div className="cert-actions">
-                                  <div className="cert-file">
-                                    <i className="fas fa-file"></i> {cert.name || 'Document attached'}
-                                  </div>
-                                  <div className="cert-buttons">
-                                    <div className="cert-action-row">
-                                      {cert.url && (
-                                        <button
-                                          className="btn-view-document"
-                                          onClick={() => handleViewCertificate(cert, selectedSubmission.id)}
-                                        >
-                                          <i className="fas fa-file-image"></i> View Document
-                                        </button>
-                                      )}
-                                      <button
-                                        className="btn-view-cert"
-                                        onClick={() => handleViewCertificate(cert, selectedSubmission.id)}
-                                      >
-                                        <i className="fas fa-eye"></i> Review
-                                      </button>
-                                    </div>
-                                    <div className="validation-buttons">
-                                      <button
-                                        className="btn-verify"
-                                        onClick={() => handleCertificateValidation(certId, selectedSubmission.id, 'verified')}
-                                        disabled={validation.status === 'verified'}
-                                      >
-                                        <i className="fas fa-check"></i> Verify
-                                      </button>
-                                      <button
-                                        className="btn-invalid"
-                                        onClick={() => handleCertificateValidation(certId, selectedSubmission.id, 'invalid')}
-                                        disabled={validation.status === 'invalid'}
-                                      >
-                                        <i className="fas fa-times"></i> Invalid
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                    {/* No Expiry Documents - Removed duplicate card view since table view already displays this data */}
 
                     {/* Expiry Documents */}
                     {selectedSubmission.expiryDocs?.length > 0 && (
@@ -2198,7 +3470,7 @@ const AdminReview = () => {
                                   </div>
                                   <div className="cert-buttons">
                                     <div className="cert-action-row">
-                                      {cert.url && (
+                                      {(cert.url || (cert.photoUrls && Array.isArray(cert.photoUrls) && cert.photoUrls.length > 0)) && (
                                         <button
                                           className="btn-view-document"
                                           onClick={() => handleViewCertificate(cert, selectedSubmission.id)}
@@ -2247,240 +3519,370 @@ const AdminReview = () => {
                     </div>
                   </div>
                 )}
+                  </div>
+                )}
 
-                {/* Officers & Crew */}
-                {selectedSubmission.officersCrew && selectedSubmission.officersCrew.length > 0 && (
-                  <div className="detail-section">
-                    <h4><i className="fas fa-id-card"></i> Officers & Crew (Seafarer's ID)</h4>
-                    <div className="crew-cards-container">
-                      {selectedSubmission.officersCrew.map((member, index) => {
-                        const expiryInfo = member.dateExpiry ? calculateTimeUntilExpiry(member.dateExpiry) : null;
-                        const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
-                        
-                        // Calculate overdue days
-                        const isOverdue = member.days !== undefined && member.days < 0;
-                        const overdueDays = isOverdue ? Math.abs(member.days) : 0;
-                        
-                        // Get crew member validation status
-                        const crewMemberId = member.id || `crew_${index}`;
-                        const validation = getCrewValidationStatus(crewMemberId, selectedSubmission.id);
-                        
-                        // Determine status tags
-                        const statusTags = [];
-                        
-                        // Expiry date tag
-                        if (member.dateExpiry) {
-                          statusTags.push({
-                            type: 'expiry',
-                            text: `Expires: ${member.dateExpiry}`,
-                            className: 'status-tag expiry-tag'
-                          });
-                        }
-                        
-                        // Overdue tag
-                        if (isOverdue) {
-                          statusTags.push({
-                            type: 'overdue',
-                            text: `${overdueDays} days overdue`,
-                            className: 'status-tag overdue-tag'
-                          });
-                        }
-                        
-                        // Expired tag
-                        if (isOverdue) {
-                          statusTags.push({
-                            type: 'expired',
-                            text: 'EXPIRED',
-                            className: 'status-tag expired-tag'
-                          });
-                        }
-                        
-                        // Valid tag (if certificate is not expired and has expiry date)
-                        if (member.dateExpiry && !isOverdue) {
-                          statusTags.push({
-                            type: 'valid',
-                            text: 'VALID',
-                            className: 'status-tag valid-tag'
-                          });
-                          
-                          // Days valid tag (show remaining days until expiry)
-                          const remainingDays = member.days !== undefined ? member.days : 0;
-                          if (remainingDays > 0) {
-                            const daysText = remainingDays === 1 ? 'day' : 'days';
-                            statusTags.push({
-                              type: 'days-valid',
-                              text: `${remainingDays} ${daysText} valid`,
-                              className: 'status-tag days-valid-tag'
-                            });
-                          }
-                        }
-                        
-                        // Pending tag (show if not verified, regardless of expiry status)
-                        if (validation.status !== 'verified') {
-                          statusTags.push({
-                            type: 'pending',
-                            text: 'PENDING',
-                            className: 'status-tag pending-tag'
-                          });
-                        }
-                        
-                        // Verified tag (if verified)
-                        if (validation.status === 'verified') {
-                          statusTags.push({
-                            type: 'verified',
-                            text: 'VERIFIED',
-                            className: 'status-tag verified-tag'
-                          });
-                        }
-                        
-                        return (
-                          <div key={index} className="crew-card">
-                            <div className="crew-card-header">
-                              <div className="crew-number">{index + 1}.</div>
-                              <div className="crew-name">{member.name || 'N/A'}</div>
-                            </div>
-                            
-                            <div className="crew-position">
-                              {member.position || 'N/A'}
-                            </div>
-                            
-                            <div className="crew-status-tags">
-                              {statusTags.map((tag, tagIndex) => (
-                                <span key={tagIndex} className={tag.className}>
-                                  {tag.type === 'pending' && <i className="fas fa-clock"></i>}
-                                  {tag.type === 'verified' && <i className="fas fa-check"></i>}
-                                  {tag.type === 'valid' && <i className="fas fa-check-circle"></i>}
-                                  {tag.type === 'days-valid' && <i className="fas fa-calendar-check"></i>}
-                                  {tag.text}
-                                </span>
-                              ))}
-                            </div>
-                            
-                            <div className="crew-actions">
-                              <button 
-                                className="action-btn enhanced-review-btn"
-                                onClick={() => handleCrewEnhancedReview(member, selectedSubmission.id)}
-                                title={validation.status === 'verified' ? "View Verification Details (Read-Only)" : "Enhanced Review"}
-                              >
-                                <i className="fas fa-shield-alt"></i>
-                                Enhanced Review
-                              </button>
-                              <button 
-                                className="action-btn verify-btn"
-                                onClick={() => handleCrewValidation(crewMemberId, selectedSubmission.id, 'verified')}
-                                disabled={validation.status === 'verified'}
-                              >
-                                <i className="fas fa-check"></i>
-                                VERIFY
-                              </button>
-                              <button 
-                                className="action-btn invalid-btn"
-                                onClick={() => handleCrewValidation(crewMemberId, selectedSubmission.id, 'invalid')}
-                                disabled={validation.status === 'invalid'}
+                  {/* Officers & Crew Tab */}
+                  {activeReviewTab === 'officers-crew' && (
+                    <div className="vessel-details-sections">
+                      {/* Officers & Crew Search and Summary */}
+                      <div className="certificates-search-section">
+                        <div className="search-bar-container">
+                          <div className="search-input-wrapper">
+                            <i className="fas fa-search"></i>
+                            <input
+                              type="text"
+                              placeholder="Search by name, position, or expiry date..."
+                              value={officersCrewSearch}
+                              onChange={(e) => setOfficersCrewSearch(e.target.value)}
+                              className="certificates-search-input"
+                            />
+                            {officersCrewSearch && (
+                              <button
+                                className="clear-search-btn"
+                                onClick={() => setOfficersCrewSearch('')}
+                                title="Clear search"
                               >
                                 <i className="fas fa-times"></i>
-                                INVALID
                               </button>
-                            </div>
+                            )}
                           </div>
-                        );
-                      })}
+                        </div>
+                        <div className="certificates-summary-badges">
+                          <div 
+                            className={`summary-badge ${officersCrewFilter === 'all' ? 'active' : ''}`}
+                            onClick={() => setOfficersCrewFilter('all')}
+                            style={{cursor: 'pointer'}}
+                            title="Show all crew members"
+                          >
+                            <span className="badge-label">Total Crew:</span>
+                            <span className="badge-value">{selectedSubmission.officersCrew?.length || 0}</span>
+                          </div>
+                          <div 
+                            className={`summary-badge summary-badge-valid ${officersCrewFilter === 'valid' ? 'active' : ''}`}
+                            onClick={() => setOfficersCrewFilter('valid')}
+                            style={{cursor: 'pointer'}}
+                            title="Show only valid crew members"
+                          >
+                            <span className="badge-label">Valid:</span>
+                            <span className="badge-value">
+                              {selectedSubmission.officersCrew?.filter(m => {
+                                if (!m.dateExpiry) return false;
+                                const expiryInfo = calculateTimeUntilExpiry(m.dateExpiry);
+                                return expiryInfo && expiryInfo.days >= 0;
+                              }).length || 0}
+                            </span>
+                          </div>
+                          <div 
+                            className={`summary-badge summary-badge-expired ${officersCrewFilter === 'expired' ? 'active' : ''}`}
+                            onClick={() => setOfficersCrewFilter('expired')}
+                            style={{cursor: 'pointer'}}
+                            title="Show only expired crew members"
+                          >
+                            <span className="badge-label">Expired:</span>
+                            <span className="badge-value">
+                              {selectedSubmission.officersCrew?.filter(m => {
+                                if (!m.dateExpiry) return false;
+                                const expiryInfo = calculateTimeUntilExpiry(m.dateExpiry);
+                                return expiryInfo && expiryInfo.days < 0;
+                              }).length || 0}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                {/* Officers & Crew - Table Layout */}
+                {selectedSubmission.officersCrew && selectedSubmission.officersCrew.length > 0 && (
+                  <div className="detail-section">
+                    <h4><i className="fas fa-id-card"></i> Officers & Crew (Seafarer's ID) ({filteredOfficersCrew.length} of {selectedSubmission.officersCrew.length})</h4>
+                    <div className="crew-table-container">
+                      <table className="crew-table">
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Position</th>
+                            <th>Expiry Date</th>
+                            <th>Status</th>
+                            <th>File</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredOfficersCrew.length === 0 ? (
+                            <tr>
+                              <td colSpan="7" style={{textAlign: 'center', padding: '40px', color: '#6c757d'}}>
+                                <i className="fas fa-search" style={{fontSize: '32px', marginBottom: '12px', display: 'block', opacity: 0.5}}></i>
+                                No crew members found matching "{officersCrewSearch}"
+                              </td>
+                            </tr>
+                          ) : (
+                          filteredOfficersCrew.map((member, index) => {
+                            // Get expiry date from all possible fields (matching mobile app)
+                            const expiryDateField = getOfficerCrewExpiryDate(member);
+                            const expiryInfo = expiryDateField ? calculateTimeUntilExpiry(expiryDateField) : null;
+                            const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
+                            
+                            // Get crew member validation status
+                            const crewMemberId = member.id || `crew_${index}`;
+                            const validation = getCrewValidationStatus(crewMemberId, selectedSubmission.id);
+                            
+                            // Get file URL for officer/crew member
+                            const fileUrl = getCertificateFileUrl(member);
+                            const hasFile = !!fileUrl || (member.photoUrls && Array.isArray(member.photoUrls) && member.photoUrls.length > 0);
+                            
+                            // Use calculated status from expiryInfo if available, otherwise fall back to member.status or default
+                            const displayStatus = expiryInfo?.status || member.status || (expiryDateField ? 'VALID' : 'NOT SET');
+                            const statusClass = displayStatus.toLowerCase().replace(/\s+/g, '-');
+                            
+                            // Check if this member should be highlighted
+                            const isHighlighted = highlightedCrewMemberId === crewMemberId;
+                            
+                            return (
+                              <tr 
+                                key={index}
+                                id={`crew-member-${crewMemberId}`}
+                                className={isHighlighted ? 'crew-member-highlighted' : ''}
+                              >
+                                <td>{index + 1}</td>
+                                <td className="crew-name-cell">{member.name || 'N/A'}</td>
+                                <td>{member.position || 'N/A'}</td>
+                                <td>
+                                  {expiryDateField ? (
+                                    <div>
+                                      <div>{expiryDateField}</div>
+                                      {expiryDisplay && (
+                                        <span className={`crew-remaining-days ${expiryDisplay.cssClass}`}>
+                                          {expiryDisplay.displayText}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : 'N/A'}
+                                </td>
+                                <td>
+                                  {displayStatus && (
+                                    <span className={`crew-status-badge ${getStatusClassName(displayStatus)}`}>
+                                      {displayStatus}
+                                    </span>
+                                  )}
+                                </td>
+                                <td>
+                                  <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
+                                    <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
+                                    {hasFile ? 'File attached' : 'No file'}
+                                  </span>
+                                </td>
+                                <td className="actions-cell">
+                                  <div className="table-actions">
+                                    <button
+                                      className={`btn-view ${hasFile || (member.photoUrls && Array.isArray(member.photoUrls) && member.photoUrls.length > 0) ? 'enabled' : 'disabled'}`}
+                                      onClick={() => {
+                                        if (hasFile || (member.photoUrls && Array.isArray(member.photoUrls) && member.photoUrls.length > 0)) {
+                                          handleViewCertificate(member, selectedSubmission.id);
+                                        }
+                                      }}
+                                      disabled={!hasFile && (!member.photoUrls || !Array.isArray(member.photoUrls) || member.photoUrls.length === 0)}
+                                      title={hasFile || (member.photoUrls && Array.isArray(member.photoUrls) && member.photoUrls.length > 0) ? "View File" : "No file attached"}
+                                    >
+                                      View
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                          )}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 )}
+                  </div>
+                )}
 
-                {/* Competency Licenses */}
+                  {/* Licenses Tab */}
+                  {activeReviewTab === 'licenses' && (
+                    <div className="vessel-details-sections">
+                      {/* Licenses Search and Summary */}
+                      <div className="certificates-search-section">
+                        <div className="search-bar-container">
+                          <div className="search-input-wrapper">
+                            <i className="fas fa-search"></i>
+                            <input
+                              type="text"
+                              placeholder="Search licenses by type, status, or expiry date..."
+                              value={licensesSearch}
+                              onChange={(e) => setLicensesSearch(e.target.value)}
+                              className="certificates-search-input"
+                            />
+                            {licensesSearch && (
+                              <button
+                                className="clear-search-btn"
+                                onClick={() => setLicensesSearch('')}
+                                title="Clear search"
+                              >
+                                <i className="fas fa-times"></i>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="certificates-summary-badges">
+                          <div 
+                            className={`summary-badge ${licensesFilter === 'all' ? 'active' : ''}`}
+                            onClick={() => setLicensesFilter('all')}
+                            style={{cursor: 'pointer'}}
+                            title="Show all licenses"
+                          >
+                            <span className="badge-label">Total Licenses:</span>
+                            <span className="badge-value">{selectedSubmission.competencyLicenses?.length || 0}</span>
+                          </div>
+                          <div 
+                            className={`summary-badge summary-badge-valid ${licensesFilter === 'valid' ? 'active' : ''}`}
+                            onClick={() => setLicensesFilter('valid')}
+                            style={{cursor: 'pointer'}}
+                            title="Show only valid licenses"
+                          >
+                            <span className="badge-label">Valid:</span>
+                            <span className="badge-value">
+                              {selectedSubmission.competencyLicenses?.filter(license => {
+                                const expiryDateField = getLicenseExpiryDate(license);
+                                if (!expiryDateField) return false;
+                                const expiryInfo = calculateTimeUntilExpiry(expiryDateField);
+                                return expiryInfo && expiryInfo.days >= 0;
+                              }).length || 0}
+                            </span>
+                          </div>
+                          <div 
+                            className={`summary-badge summary-badge-expired ${licensesFilter === 'expired' ? 'active' : ''}`}
+                            onClick={() => setLicensesFilter('expired')}
+                            style={{cursor: 'pointer'}}
+                            title="Show only expired licenses"
+                          >
+                            <span className="badge-label">Expired:</span>
+                            <span className="badge-value">
+                              {selectedSubmission.competencyLicenses?.filter(license => {
+                                const expiryDateField = getLicenseExpiryDate(license);
+                                if (!expiryDateField) return false;
+                                const expiryInfo = calculateTimeUntilExpiry(expiryDateField);
+                                return expiryInfo && expiryInfo.days < 0;
+                              }).length || 0}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                {/* Competency Licenses Table */}
                 {selectedSubmission.competencyLicenses && selectedSubmission.competencyLicenses.length > 0 && (
                   <div className="detail-section">
-                    <h4><i className="fas fa-certificate"></i> Competency Licenses</h4>
-                    <div className="certificate-details-list">
-                      {selectedSubmission.competencyLicenses.map((license, index) => {
-                        const licenseId = license.id || `license_${index}`;
-                        const fileUrl = getCertificateFileUrl(license);
-                        const hasFile = !!fileUrl;
-                        const licenseWithFile = hasFile ? { ...license, fileUrl } : license;
-                        const validation = getCertificateValidationStatus(licenseId, selectedSubmission.id);
-                        const expiryInfo = license.dateExpiry ? calculateTimeUntilExpiry(license.dateExpiry) : null;
-                        const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
-                        
-                        return (
-                          <div 
-                            key={index} 
-                            id={`license-${selectedSubmission.id}-${licenseId}`}
-                            className="certificate-detail-item"
-                          >
-                            <div className="cert-info">
-                              <span className="cert-number">{index + 1}.</span>
-                              <span className="cert-type">{license.licenseType || license.name || 'Competency License'}</span>
-                              {license.dateExpiry && (
-                                <span className="cert-expiry">Expires: {license.dateExpiry}</span>
-                              )}
-                              {expiryDisplay && (
-                                <span className={`cert-remaining-days ${expiryDisplay.cssClass}`}>
-                                  {expiryDisplay.displayText}
-                                </span>
-                              )}
-                              {license.status && (
-                                <span className={`cert-status ${license.status.toLowerCase()}`}>{license.status}</span>
-                              )}
-                              <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
-                                <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
-                                {hasFile ? 'File attached' : 'No file'}
-                              </span>
-                              <span className={`validation-status ${validation.status}`}>
-                                {validation.status === 'verified' && <i className="fas fa-check-circle"></i>}
-                                {validation.status === 'invalid' && <i className="fas fa-times-circle"></i>}
-                                {validation.status === 'pending' && <i className="fas fa-clock"></i>}
-                                {validation.status.charAt(0).toUpperCase() + validation.status.slice(1)}
-                              </span>
-                            </div>
-                            <div className="cert-actions">
-                              <div className="cert-buttons">
-                                <div className="cert-action-row">
-                                  {hasFile && (
-                                    <button
-                                      className="btn-view-document"
-                                      onClick={() => window.open(fileUrl, '_blank')}
-                                    >
-                                      <i className="fas fa-file-download"></i> View File
-                                    </button>
+                    <h4><i className="fas fa-certificate"></i> Competency Licenses ({filteredLicenses.length} of {selectedSubmission.competencyLicenses.length})</h4>
+                    <div className="certificates-table-container">
+                      <table className="certificates-table">
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>License Type</th>
+                            <th>Expiry Date</th>
+                            <th>Status</th>
+                            <th>File</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredLicenses.length === 0 ? (
+                            <tr>
+                              <td colSpan="7" style={{textAlign: 'center', padding: '40px', color: '#6c757d'}}>
+                                <i className="fas fa-search" style={{fontSize: '32px', marginBottom: '12px', display: 'block', opacity: 0.5}}></i>
+                                No licenses found matching "{licensesSearch}"
+                              </td>
+                            </tr>
+                          ) : (
+                          filteredLicenses.map((license, index) => {
+                            const licenseId = license.id ? `license_${license.id}` : `competency_license_${index}`;
+                            const fileUrl = getCertificateFileUrl(license);
+                            const hasFile = !!fileUrl || (license.photoUrls && Array.isArray(license.photoUrls) && license.photoUrls.length > 0);
+                            // Get expiry date field - check licenseExpiry FIRST (mobile app's primary field), then expiryDate, then dateExpiry
+                            const expiryDateField = getLicenseExpiryDate(license);
+                            const expiryInfo = expiryDateField ? calculateTimeUntilExpiry(expiryDateField) : null;
+                            const expiryDisplay = expiryInfo ? formatExpiryDisplay(expiryInfo) : null;
+                            // Use calculated status from expiryInfo if available, otherwise fall back to license.status
+                            const displayStatus = expiryInfo?.status || license.status;
+                            
+                            // Check if this license should be highlighted
+                            const isHighlighted = highlightedLicenseId === licenseId || 
+                                                  highlightedLicenseId === license.id ||
+                                                  highlightedLicenseId === `license_${license.id}` ||
+                                                  highlightedLicenseId === `competency_license_${index}`;
+                            
+                            return (
+                              <tr 
+                                key={index} 
+                                id={`license-${selectedSubmission.id}-${licenseId}`}
+                                className={isHighlighted ? 'license-highlighted' : ''}
+                              >
+                                <td>{index + 1}</td>
+                                <td className="cert-type-cell">
+                                  {license.name || 'N/A'}
+                                </td>
+                                <td className="cert-type-cell">
+                                  {license.licenseType || 'Competency License'}
+                                </td>
+                                <td>
+                                  {expiryDateField ? (
+                                    <div>
+                                      <div>{expiryDateField}</div>
+                                      {expiryDisplay && (
+                                        <span className={`cert-remaining-days ${expiryDisplay.cssClass}`}>
+                                          {expiryDisplay.displayText}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : 'N/A'}
+                                </td>
+                                <td>
+                                  {displayStatus && (
+                                    <span className={`cert-status-badge ${getStatusClassName(displayStatus)}`}>
+                                      {displayStatus}
+                                    </span>
                                   )}
-                                  <button
-                                    className={`btn-view-cert enhanced ${hasFile ? 'has-file' : ''}`}
-                                    onClick={() => handleViewCertificateEnhanced(licenseWithFile, selectedSubmission.id)}
-                                    title={hasFile ? 'Enhanced review with attached file' : 'Enhanced review (no file detected)'}
-                                  >
-                                    <i className="fas fa-file-alt"></i> Enhanced Review
-                                  </button>
-                                </div>
-                                <div className="validation-buttons">
-                                  <button
-                                    className="btn-verify"
-                                    onClick={() => handleCertificateValidation(licenseId, selectedSubmission.id, 'verified')}
-                                    disabled={validation.status === 'verified'}
-                                  >
-                                    <i className="fas fa-check"></i> VERIFY
-                                  </button>
-                                  <button
-                                    className="btn-invalid"
-                                    onClick={() => handleCertificateValidation(licenseId, selectedSubmission.id, 'invalid')}
-                                    disabled={validation.status === 'invalid'}
-                                  >
-                                    <i className="fas fa-times"></i> INVALID
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                                </td>
+                                <td>
+                                  <span className={`cert-file-indicator ${hasFile ? 'has-file' : 'no-file'}`}>
+                                    <i className={`fas ${hasFile ? 'fa-paperclip' : 'fa-exclamation-circle'}`}></i>
+                                    {hasFile ? 'File attached' : 'No file'}
+                                  </span>
+                                </td>
+                                <td className="actions-cell">
+                                  <div className="table-actions">
+                                    <button
+                                      className={`btn-view ${hasFile || (license.photoUrls && Array.isArray(license.photoUrls) && license.photoUrls.length > 0) ? 'enabled' : 'disabled'}`}
+                                      onClick={() => {
+                                        if (hasFile || (license.photoUrls && Array.isArray(license.photoUrls) && license.photoUrls.length > 0)) {
+                                          handleViewCertificate(license, selectedSubmission.id);
+                                        }
+                                      }}
+                                      disabled={!hasFile && (!license.photoUrls || !Array.isArray(license.photoUrls) || license.photoUrls.length === 0)}
+                                      title={hasFile || (license.photoUrls && Array.isArray(license.photoUrls) && license.photoUrls.length > 0) ? "View File" : "No file attached"}
+                                    >
+                                      View
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                          )}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 )}
+                  </div>
+                )}
 
-                {/* Additional Licenses section removed */}
-
-
+                  {/* Review Tab */}
+                  {activeReviewTab === 'review' && (
+                    <div className="vessel-details-sections">
                 {/* Submission Information */}
                 <div className="detail-section submission-info-section">
                   <h4><i className="fas fa-info-circle"></i> Submission Information</h4>
@@ -2516,23 +3918,25 @@ const AdminReview = () => {
                     </div>
                   </div>
                 )}
-              </div>
 
-              {/* Review Form */}
-              {selectedSubmission.submissionStatus === 'pending' && (
-                <div className="review-form-section">
-                  <h4><i className="fas fa-edit"></i> Add Review Comments</h4>
-                  <div className="review-form">
-                    <textarea
-                      id="reviewComments"
-                      value={reviewComments}
-                      onChange={(e) => setReviewComments(e.target.value)}
-                      placeholder="Add your review comments here..."
-                      rows={4}
-                    />
+                {/* Review Form */}
+                {selectedSubmission.submissionStatus === 'pending' && (
+                  <div className="review-form-section">
+                    <h4><i className="fas fa-edit"></i> Add Review Comments</h4>
+                    <div className="review-form">
+                      <textarea
+                        id="reviewComments"
+                        value={reviewComments}
+                        onChange={(e) => setReviewComments(e.target.value)}
+                        placeholder="Add your review comments here..."
+                        rows={4}
+                      />
+                    </div>
                   </div>
+                )}
+                  </div>
+                )}
                 </div>
-              )}
             </div>
 
             <div className="modal-actions">
@@ -2596,577 +4000,51 @@ const AdminReview = () => {
         <div className="modal-overlay certificate-viewer-overlay">
           <div className="certificate-viewer-modal">
             <div className="certificate-viewer-header">
-              <div className="cert-header-info">
-                <h2><i className="fas fa-certificate"></i> Certificate Validation</h2>
-                <p className="cert-type-title">{selectedCertificate.certificateType || selectedCertificate.name || 'Certificate'}</p>
-              </div>
               <button 
                 className="modal-close"
                 onClick={() => setShowCertificateViewer(false)}
+                style={{
+                  background: '#fff',
+                  border: '2px solid #dc3545',
+                  color: '#dc3545',
+                  fontSize: '1.5rem',
+                  cursor: 'pointer',
+                  padding: '8px 12px',
+                  borderRadius: '6px',
+                  transition: 'all 0.2s ease',
+                  marginLeft: 'auto',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: '40px',
+                  height: '40px'
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.background = '#dc3545';
+                  e.target.style.color = '#fff';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.background = '#fff';
+                  e.target.style.color = '#dc3545';
+                }}
               >
                 <i className="fas fa-times"></i>
               </button>
             </div>
 
             <div className="certificate-viewer-content">
-              {/* Certificate Details */}
-              <div className="cert-details-panel">
-                <h3><i className="fas fa-info-circle"></i> Certificate Information</h3>
-                <div className="cert-info-grid">
-                  <div className="cert-detail">
-                    <strong>Certificate Type:</strong>
-                    <span>{selectedCertificate.certificateType || selectedCertificate.name || 'N/A'}</span>
-                  </div>
-                  <div className="cert-detail">
-                    <strong>Certificate Number:</strong>
-                    <span>{selectedCertificate.certificateNumber || 'N/A'}</span>
-                  </div>
-                  <div className="cert-detail">
-                    <strong>Issuing Authority:</strong>
-                    <span>{selectedCertificate.issuingAuthority || 'N/A'}</span>
-                  </div>
-                  <div className="cert-detail">
-                    <strong>Date Issued:</strong>
-                    <span>{selectedCertificate.dateIssued || selectedCertificate.dateOfIssue || 'N/A'}</span>
-                  </div>
-                  <div className="cert-detail">
-                    <strong>Expiry Date:</strong>
-                    <span>{selectedCertificate.dateExpiry || selectedCertificate.expiryDate || 'N/A'}</span>
-                  </div>
-                  <div className="cert-detail">
-                    <strong>Status:</strong>
-                    <span className={`cert-status ${selectedCertificate.status?.toLowerCase()}`}>
-                      {selectedCertificate.status || 'Active'}
-                    </span>
-                  </div>
-                </div>
-                
-                {selectedCertificate.remarks && (
-                  <div className="cert-remarks">
-                    <strong>Remarks:</strong>
-                    <p>{selectedCertificate.remarks}</p>
-                  </div>
-                )}
-              </div>
-
               {/* Document Viewer */}
               <div className="document-viewer-panel">
                 <h3><i className="fas fa-file-alt"></i> Certificate Document</h3>
                 <div className="document-viewer">
-                  {(() => {
-                    // Try to find matching file by certificate type or ID in certificate arrays
-                    const matchingExpiryDoc = selectedSubmission?.expiryDocs?.find(doc => 
-                      doc.certificateType === selectedCertificate.certificateType || 
-                      doc.id === selectedCertificate.id
-                    );
-                    const matchingNoExpiryDoc = selectedSubmission?.noExpiryDocs?.find(doc => 
-                      doc.certificateType === selectedCertificate.certificateType || 
-                      doc.id === selectedCertificate.id
-                    );
-                    // NEW: Also check in expiryCertificates array where files might be stored
-                    const matchingExpiryCert = selectedSubmission?.expiryCertificates?.find(cert => 
-                      cert.certificateType === selectedCertificate.certificateType || 
-                      cert.id === selectedCertificate.id
-                    );
-                    
-                    // COMPREHENSIVE SEARCH: Look for files in ALL possible arrays and properties
-                    console.log('=== COMPREHENSIVE FILE SEARCH ===');
-                    console.log('Searching all submission properties for file URLs...');
-                    
-                    // Check all top-level properties that might contain files
-                    const allSubmissionKeys = Object.keys(selectedSubmission || {});
-                    const potentialFileKeys = allSubmissionKeys.filter(key => 
-                      key.toLowerCase().includes('file') || 
-                      key.toLowerCase().includes('doc') || 
-                      key.toLowerCase().includes('cert') ||
-                      key.toLowerCase().includes('url') ||
-                      Array.isArray(selectedSubmission[key])
-                    );
-                    
-                    console.log('Potential file-containing keys:', potentialFileKeys);
-                    potentialFileKeys.forEach(key => {
-                      const value = selectedSubmission[key];
-                      console.log(`${key}:`, value);
-                      if (Array.isArray(value)) {
-                        value.forEach((item, index) => {
-                          console.log(`  ${key}[${index}]:`, item);
-                        });
-                      }
-                    });
-                    console.log('=== END COMPREHENSIVE FILE SEARCH ===');
-                    
-                    // COMPREHENSIVE FILE SEARCH across all possible arrays
-                    let foundFileUrl = null;
-                    let foundFileName = null;
-                    
-                    // Search in all file-containing arrays for matching certificate type
-                    const searchArrays = [
-                      { name: 'expiryDocs', array: selectedSubmission?.expiryDocs },
-                      { name: 'noExpiryDocs', array: selectedSubmission?.noExpiryDocs },
-                      { name: 'endorsementDocs', array: selectedSubmission?.endorsementDocs },
-                      { name: 'competencyLicenses', array: selectedSubmission?.competencyLicenses },
-                      { name: 'licenses', array: selectedSubmission?.licenses },
-                      { name: 'deckDepartment', array: selectedSubmission?.deckDepartment },
-                      { name: 'officersCrew', array: selectedSubmission?.officersCrew }
-                    ];
-                    
-                    console.log('🔍 Searching for certificate file across all arrays...');
-                    
-                    for (const searchArray of searchArrays) {
-                      if (searchArray.array && Array.isArray(searchArray.array)) {
-                        console.log(`Searching in ${searchArray.name}:`, searchArray.array);
-                        
-                        const foundFile = searchArray.array.find(item => {
-                          // Check various matching criteria
-                          const typeMatch = item.certificateType === selectedCertificate.certificateType;
-                          const nameMatch = item.name === selectedCertificate.certificateType;
-                          const idMatch = item.id === selectedCertificate.id;
-                          const licenseTypeMatch = item.licenseType === selectedCertificate.certificateType;
-                          
-                          console.log(`  Checking item:`, item);
-                          console.log(`  Type match: ${typeMatch}, Name match: ${nameMatch}, ID match: ${idMatch}, License match: ${licenseTypeMatch}`);
-                          
-                          return typeMatch || nameMatch || idMatch || licenseTypeMatch;
-                        });
-                        
-                        if (foundFile) {
-                          console.log(`✅ Found matching file in ${searchArray.name}:`, foundFile);
-                          console.log(`🔍 Found file keys:`, Object.keys(foundFile));
-                          console.log(`🔍 Found file details:`);
-                          Object.keys(foundFile).forEach(key => {
-                            console.log(`    ${key}:`, foundFile[key]);
-                          });
-                          
-                          // Try all possible URL properties
-                          foundFileUrl = foundFile.url || 
-                                        foundFile.file?.url || 
-                                        foundFile.downloadURL || 
-                                        foundFile.cloudinaryUrl ||
-                                        foundFile.fileUrl ||
-                                        foundFile.licenseFile?.url ||
-                                        foundFile.certificateFile?.url ||
-                                        foundFile.documentUrl ||
-                                        foundFile.attachmentUrl ||
-                                        foundFile.uploadUrl ||
-                                        foundFile.imageUrl ||
-                                        foundFile.pdfUrl;
-                                        
-                          foundFileName = foundFile.name || 
-                                         foundFile.fileName || 
-                                         foundFile.file?.name ||
-                                         foundFile.licenseFile?.name ||
-                                         foundFile.certificateFile?.name;
-                          
-                          console.log(`🔍 Extracted URL:`, foundFileUrl);
-                          console.log(`🔍 Extracted filename:`, foundFileName);
-                          
-                          if (foundFileUrl) {
-                            console.log(`🎯 Using file URL from ${searchArray.name}:`, foundFileUrl);
-                            break;
-                          } else {
-                            console.log(`❌ No URL found in ${searchArray.name} file object`);
-                          }
-                        }
-                      }
-                    }
-                    
-                    // Try multiple URL sources - comprehensive search including all possible property names
-                    const docUrl = foundFileUrl ||
-                                  selectedCertificate.url || 
-                                  selectedCertificate.file?.url || 
-                                  selectedCertificate.file?.file?.url ||
-                                  selectedCertificate.cloudinaryUrl || 
-                                  selectedCertificate.downloadURL ||
-                                  selectedCertificate.file?.downloadURL ||
-                                  selectedCertificate.fileUrl ||
-                                  selectedCertificate.uploadUrl ||
-                                  selectedCertificate.documentUrl ||
-                                  selectedCertificate.attachmentUrl ||
-                                  selectedCertificate.certificateUrl ||
-                                  selectedCertificate.docUrl ||
-                                  selectedCertificate.imageUrl ||
-                                  selectedCertificate.pdfUrl ||
-                                  selectedCertificate.document?.url ||
-                                  selectedCertificate.attachment?.url ||
-                                  selectedCertificate.upload?.url ||
-                                  selectedCertificate.certificate?.url ||
-                                  selectedCertificate.certificateFile?.url ||
-                                  selectedCertificate.certificateDocument?.url ||
-                                  // Check matching documents from separate arrays
-                                  matchingExpiryDoc?.url ||
-                                  matchingNoExpiryDoc?.url ||
-                                  matchingExpiryDoc?.file?.url ||
-                                  matchingNoExpiryDoc?.file?.url ||
-                                  matchingExpiryDoc?.downloadURL ||
-                                  matchingNoExpiryDoc?.downloadURL ||
-                                  // NEW: Check matching certificate from expiryCertificates array
-                                  matchingExpiryCert?.url ||
-                                  matchingExpiryCert?.file?.url ||
-                                  matchingExpiryCert?.downloadURL ||
-                                  matchingExpiryCert?.cloudinaryUrl ||
-                                  matchingExpiryCert?.fileUrl ||
-                                  matchingExpiryCert?.documentUrl;
-                    
-                    const fileName = foundFileName ||
-                                    selectedCertificate.file?.name || 
-                                    selectedCertificate.fileName || 
-                                    selectedCertificate.name || 
-                                    selectedCertificate.document?.name ||
-                                    selectedCertificate.certificateFile?.name ||
-                                    matchingExpiryDoc?.name ||
-                                    matchingNoExpiryDoc?.name ||
-                                    matchingExpiryDoc?.file?.name ||
-                                    matchingNoExpiryDoc?.file?.name ||
-                                    matchingExpiryCert?.name ||
-                                    matchingExpiryCert?.file?.name ||
-                                    matchingExpiryCert?.fileName ||
-                                    'certificate';
-                    
-                    const fileExtension = fileName.split('.').pop()?.toLowerCase();
-                    
-                    // Debug logging to help identify where the URL might be stored
-                    console.log('=== COMPREHENSIVE DOCUMENT URL DEBUG ===');
-                    console.log('Selected Certificate Full Object:', selectedCertificate);
-                    console.log('Certificate Keys:', Object.keys(selectedCertificate));
-                    console.log('Certificate Values:', Object.values(selectedCertificate));
-                    console.log('Certificate Type:', selectedCertificate.certificateType);
-                    console.log('Certificate ID:', selectedCertificate.id);
-                    
-                    // Check if this certificate has a matching file in the submission data
-                    console.log('Checking submission for matching files...');
-                    console.log('Submission expiryCertificates:', selectedSubmission?.expiryCertificates);
-                    
-                    // DETAILED INSPECTION of expiryCertificates array
-                    if (selectedSubmission?.expiryCertificates && selectedSubmission.expiryCertificates.length > 0) {
-                      console.log('=== EXPIRY CERTIFICATES ARRAY INSPECTION ===');
-                      selectedSubmission.expiryCertificates.forEach((cert, index) => {
-                        console.log(`Expiry Cert ${index + 1}:`, cert);
-                        console.log(`Expiry Cert ${index + 1} keys:`, Object.keys(cert));
-                        if (cert.certificateType === 'CERTIFICATE OF PUBLIC CONVENIENCE') {
-                          console.log('🎯 FOUND PUBLIC CONVENIENCE CERTIFICATE:', cert);
-                          console.log('🎯 PUBLIC CONVENIENCE CERT KEYS:', Object.keys(cert));
-                          Object.keys(cert).forEach(key => {
-                            console.log(`  🎯 ${key}:`, cert[key]);
-                          });
-                        }
-                      });
-                      console.log('=== END EXPIRY CERTIFICATES INSPECTION ===');
-                    }
-                    console.log('Submission noExpiryDocs:', selectedSubmission?.noExpiryDocs);
-                    console.log('Submission expiryDocs:', selectedSubmission?.expiryDocs);
-                    console.log('Submission endorsementDocs:', selectedSubmission?.endorsementDocs);
-                    
-                    console.log('Matching expiry doc:', matchingExpiryDoc);
-                    console.log('Matching no expiry doc:', matchingNoExpiryDoc);
-                    console.log('Matching expiry cert:', matchingExpiryCert);
-                    
-                    // DETAILED INSPECTION of the matching certificate
-                    if (matchingExpiryCert) {
-                      console.log('=== DETAILED MATCHING CERTIFICATE INSPECTION ===');
-                      console.log('Matching cert keys:', Object.keys(matchingExpiryCert));
-                      console.log('Matching cert values:', Object.values(matchingExpiryCert));
-                      Object.keys(matchingExpiryCert).forEach(key => {
-                        console.log(`  ${key}:`, matchingExpiryCert[key]);
-                      });
-                      console.log('=== END DETAILED INSPECTION ===');
-                    } else {
-                      console.log('No matching certificate found in expiryCertificates array');
-                    }
-                    
-                    console.log('Trying URL sources:');
-                    console.log('  url:', selectedCertificate.url);
-                    console.log('  file?.url:', selectedCertificate.file?.url);
-                    console.log('  cloudinaryUrl:', selectedCertificate.cloudinaryUrl);
-                    console.log('  downloadURL:', selectedCertificate.downloadURL);
-                    console.log('  certificateUrl:', selectedCertificate.certificateUrl);
-                    console.log('  docUrl:', selectedCertificate.docUrl);
-                    console.log('  matchingExpiryDoc?.url:', matchingExpiryDoc?.url);
-                    console.log('  matchingNoExpiryDoc?.url:', matchingNoExpiryDoc?.url);
-                    console.log('  matchingExpiryCert?.url:', matchingExpiryCert?.url);
-                    console.log('  matchingExpiryCert?.file?.url:', matchingExpiryCert?.file?.url);
-                    console.log('  matchingExpiryCert?.downloadURL:', matchingExpiryCert?.downloadURL);
-                    console.log('  COMPREHENSIVE SEARCH RESULTS:');
-                    console.log('    foundFileUrl:', foundFileUrl);
-                    console.log('    foundFileName:', foundFileName);
-                    console.log('  Final resolved URL:', docUrl);
-                    console.log('=== END COMPREHENSIVE URL DEBUG ===');
-                    
-                    // Return early if no document URL found
-                    if (!docUrl) {
-                      return (
-                        <div className="no-document">
-                          <div className="no-document-header">
-                            <i className="fas fa-file-slash"></i>
-                            <h4>Missing Certificate Document</h4>
-                          </div>
-                          <div className="no-document-content">
-                            <p><strong>Certificate:</strong> {selectedCertificate.certificateType}</p>
-                            <p><strong>Status:</strong> Document file not found</p>
-                            <p><strong>Issue:</strong> The certificate metadata exists but no file was uploaded or the file upload failed.</p>
-                          </div>
-                          
-                          <div className="missing-file-actions">
-                            <div className="action-item">
-                              <i className="fas fa-exclamation-triangle" style={{color: '#ff6b35'}}></i>
-                              <span><strong>Action Required:</strong> Request the client to re-upload this certificate document.</span>
-                            </div>
-                            <div className="action-item">
-                              <i className="fas fa-info-circle" style={{color: '#4285f4'}}></i>
-                              <span>This certificate cannot be validated without the supporting document.</span>
-                            </div>
-                          </div>
-                          
-                          <div className="missing-file-recommendations">
-                            <h5>Recommended Actions:</h5>
-                            <ul>
-                              <li>Contact the vessel owner to provide the missing certificate document</li>
-                              <li>Mark this submission as "Pending" until the document is provided</li>
-                              <li>Add a review comment requesting the specific missing document</li>
-                            </ul>
-                          </div>
-                          
-                          <div className="debug-info" style={{marginTop: '15px', fontSize: '12px', color: '#666'}}>
-                            <details>
-                              <summary>Technical Debug Info (Click to expand)</summary>
-                              <div style={{marginTop: '5px', fontSize: '10px'}}>
-                                <p><strong>Certificate Data:</strong></p>
-                                <pre style={{background: '#f5f5f5', padding: '5px', borderRadius: '3px', overflow: 'auto', maxHeight: '200px'}}>
-                                  {JSON.stringify(selectedCertificate, null, 2)}
-                                </pre>
-                                <p style={{marginTop: '10px'}}><strong>File Search Results:</strong></p>
-                                <ul style={{margin: '5px 0', paddingLeft: '15px'}}>
-                                  <li>expiryCertificates: {selectedSubmission?.expiryCertificates ? `Array(${selectedSubmission.expiryCertificates.length})` : 'undefined'}</li>
-                                  <li>expiryDocs: {selectedSubmission?.expiryDocs ? `Array(${selectedSubmission.expiryDocs.length})` : 'undefined'}</li>
-                                  <li>noExpiryDocs: {selectedSubmission?.noExpiryDocs ? `Array(${selectedSubmission.noExpiryDocs.length})` : 'undefined'}</li>
-                                </ul>
-                              </div>
-                            </details>
-                          </div>
-                        </div>
-                      );
-                    }
-                    
-                    return (
-                      <div className="document-preview">
-                        {(() => {
-                          // Handle different file types
-                          if (fileExtension === 'pdf') {
-                            return (
-                              <div className="pdf-viewer">
-                                <iframe
-                                  src={`${docUrl}#toolbar=1&navpanes=1&scrollbar=1`}
-                                  title="Certificate PDF"
-                                  className="document-iframe"
-                                  frameBorder="0"
-                                />
-                                <div className="pdf-fallback">
-                                  <p>PDF not displaying? <a href={docUrl} target="_blank" rel="noopener noreferrer">Click here to open</a></p>
-                                </div>
-                              </div>
-                            );
-                          } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(fileExtension)) {
-                            return (
-                              <div className="image-viewer">
-                                <img
-                                  src={docUrl}
-                                  alt="Certificate Document"
-                                  className="certificate-image"
-                                  onError={(e) => {
-                                    e.target.style.display = 'none';
-                                    e.target.nextSibling.style.display = 'block';
-                                  }}
-                                />
-                                <div className="image-error" style={{display: 'none'}}>
-                                  <i className="fas fa-exclamation-triangle"></i>
-                                  <p>Unable to load image</p>
-                                  <a href={docUrl} target="_blank" rel="noopener noreferrer">View Original</a>
-                                </div>
-                              </div>
-                            );
-                          } else {
-                            return (
-                              <div className="generic-file-viewer">
-                                <div className="file-icon">
-                                  <i className="fas fa-file-alt"></i>
-                                </div>
-                                <div className="file-info">
-                                  <h4>{fileName || 'Certificate Document'}</h4>
-                                  <p>File type: {fileExtension?.toUpperCase() || 'Unknown'}</p>
-                                  <p>This file type cannot be previewed directly.</p>
-                                </div>
-                              </div>
-                            );
-                          }
-                        })()}
-                        
-                        <div className="document-actions">
-                          <a
-                            href={docUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-open-external"
-                          >
-                            <i className="fas fa-external-link-alt"></i> Open in New Tab
-                          </a>
-                          <a
-                            href={docUrl}
-                            download={fileName}
-                            className="btn-download"
-                          >
-                            <i className="fas fa-download"></i> Download
-                          </a>
-                          <button
-                            className="btn-zoom"
-                            onClick={() => {
-                              const img = document.querySelector('.certificate-image');
-                              if (img) {
-                                if (img.style.transform === 'scale(1.5)') {
-                                  img.style.transform = 'scale(1)';
-                                } else {
-                                  img.style.transform = 'scale(1.5)';
-                                }
-                              }
-                            }}
-                          >
-                            <i className="fas fa-search-plus"></i> Zoom
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  {renderDocumentViewer()}
                 </div>
-              </div>
-
-              {/* Validation Checklist */}
-              <div className="validation-checklist-panel">
-                <h3><i className="fas fa-clipboard-check"></i> Validation Checklist</h3>
-                <div className="checklist">
-                  <div className="checklist-section">
-                    <h4>Document Authenticity</h4>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Document appears to be genuine (no signs of tampering)</span>
-                    </label>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Issuing authority is legitimate and recognized</span>
-                    </label>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Certificate number format matches authority standards</span>
-                    </label>
-                  </div>
-                  
-                  <div className="checklist-section">
-                    <h4>Content Validation</h4>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>All required fields are properly filled</span>
-                    </label>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Dates are logical (issue date before expiry)</span>
-                    </label>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Certificate is currently valid (not expired)</span>
-                    </label>
-                  </div>
-                  
-                  <div className="checklist-section">
-                    <h4>Vessel Compliance</h4>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Certificate matches vessel type and specifications</span>
-                    </label>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>IMO number matches vessel registration</span>
-                    </label>
-                    <label className="checklist-item">
-                      <input type="checkbox" />
-                      <span>Certificate scope covers intended operations</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Validation Actions */}
-            <div className="certificate-validation-actions">
-              <div className="validation-notes">
-                <label htmlFor="validationNotes">Validation Notes:</label>
-                <textarea
-                  id="validationNotes"
-                  placeholder="Add notes about certificate validation..."
-                  rows="3"
-                />
-              </div>
-              
-              <div className="validation-buttons">
-                <button
-                  className="btn-verify-cert"
-                  onClick={() => {
-                    const certId = selectedCertificate.id || `cert_${Date.now()}`;
-                    const notes = document.getElementById('validationNotes').value;
-                    handleCertificateValidation(certId, selectedCertificate.submissionId, 'verified', notes);
-                    setShowCertificateViewer(false);
-                  }}
-                >
-                  <i className="fas fa-check-circle"></i>
-                  Mark as Verified
-                </button>
-                <button
-                  className="btn-reject-cert"
-                  onClick={() => {
-                    const certId = selectedCertificate.id || `cert_${Date.now()}`;
-                    const notes = document.getElementById('validationNotes').value;
-                    handleCertificateValidation(certId, selectedCertificate.submissionId, 'invalid', notes);
-                    setShowCertificateViewer(false);
-                  }}
-                >
-                  <i className="fas fa-times-circle"></i>
-                  Mark as Invalid
-                </button>
-                <button
-                  className="btn-cancel-validation"
-                  onClick={() => setShowCertificateViewer(false)}
-                >
-                  <i className="fas fa-arrow-left"></i>
-                  Back to Review
-                </button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Enhanced Certificate Validation Modal */}
-      {showEnhancedValidation && selectedCertificate && (
-        <CertificateValidationModal
-          certificate={selectedCertificate}
-          isOpen={showEnhancedValidation}
-          onClose={() => {
-            setShowEnhancedValidation(false);
-            setSelectedCertificate(null);
-          }}
-          onApprove={approveCertificate}
-          onReject={rejectCertificate}
-          currentUser={user}
-          isReadOnly={(() => {
-            if (!selectedSubmission || !selectedCertificate) return false;
-            const validationKey = `${selectedSubmission.id}_${selectedCertificate.id}`;
-            const validation = certificateValidation[validationKey];
-            return validation?.status === 'verified' || validation?.status === 'invalid';
-          })()}
-        />
-      )}
-
-      {/* Verification Guidelines Modal */}
-      <VerificationGuidelines
-        isOpen={showGuidelines}
-        onClose={() => setShowGuidelines(false)}
-      />
     </div>
   );
 };

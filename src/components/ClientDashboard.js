@@ -564,19 +564,27 @@ const ClientDashboard = () => {
             </li>
             <li 
               className="nav-item"
-              onClick={() => navigate('/client-archive-records')}
-              style={{ cursor: 'pointer' }}
-            >
-              <i className="fas fa-archive"></i>
-              <span>Archive Records</span>
-            </li>
-            <li 
-              className="nav-item"
               onClick={() => navigate('/audit-logs')}
               style={{ cursor: 'pointer' }}
             >
               <i className="fas fa-history"></i>
               <span>Activity Log</span>
+            </li>
+            <li 
+              className="nav-item"
+              onClick={() => navigate('/departure-log')}
+              style={{ cursor: 'pointer' }}
+            >
+              <i className="fas fa-clipboard-list"></i>
+              <span>Departure Log</span>
+            </li>
+            <li 
+              className="nav-item"
+              onClick={() => navigate('/client-archive-records')}
+              style={{ cursor: 'pointer' }}
+            >
+              <i className="fas fa-trash"></i>
+              <span>Trash</span>
             </li>
           </ul>
         </nav>

@@ -4,6 +4,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import loggingService from '../services/loggingService';
 import '../styles/system-logs.css';
+import AdminMenu from './admin/AdminMenu';
 
 const SystemLogs = () => {
   const { user } = useAuth();
@@ -245,6 +246,7 @@ const SystemLogs = () => {
 
   return (
     <div className="system-logs-container">
+      <AdminMenu />
       <header className="system-logs-header">
         <div className="system-logs-title">
           <span className="section-eyebrow">Security &amp; Compliance</span>

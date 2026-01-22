@@ -76,21 +76,12 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
           return bTime.compareTo(aTime);
         });
 
-      debugPrint(
-        'AdminReview: found ${pendingVessels.length} pending out of ${vessels.length} total vessels.',
-      );
-      if (pendingVessels.isEmpty) {
-        for (final vessel in vessels) {
-          debugPrint(
-            'AdminReview vessel ${vessel.id} status=${vessel.status} submissionStatus=${(vessel.rawData['submissionStatus'] ?? '').toString().toLowerCase()}',
-          );
-        }
-      }
-
       setState(() {
         _vessels = pendingVessels;
       });
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('AdminReview error: $error');
+      debugPrintStack(stackTrace: stackTrace);
       setState(() {
         _errorMessage = 'Failed to load vessels. Please try again.';
       });

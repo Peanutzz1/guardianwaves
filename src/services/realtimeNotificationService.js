@@ -138,7 +138,8 @@ class RealtimeNotificationService {
     if (!this.userId || !this.isOnline) return;
 
     try {
-      const notificationsQuery = query(
+      // Try query with orderBy first (requires composite index)
+      let notificationsQuery = query(
         collection(db, 'notifications'),
         where('userId', '==', this.userId),
         orderBy('timestamp', 'desc'),
@@ -165,6 +166,51 @@ class RealtimeNotificationService {
           this.handleNotificationsUpdate(notifications);
         },
         (error) => {
+          // If query fails due to missing index, try without orderBy
+          if (error?.code === 'failed-precondition' || error?.message?.includes('index')) {
+            console.warn('⚠️ Composite index missing for notifications query, trying without orderBy...');
+            try {
+              const fallbackQuery = query(
+                collection(db, 'notifications'),
+                where('userId', '==', this.userId),
+                limit(50)
+              );
+              
+              const fallbackUnsubscribe = onSnapshot(
+                fallbackQuery,
+                (snapshot) => {
+                  console.log('📬 Real-time notifications update received (fallback query)');
+                  const notifications = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    let notificationId = doc.id;
+                    if (data.vesselId && data.certificateType && (data.type === 'warning' || data.type === 'error')) {
+                      notificationId = `${data.vesselId}-${data.certificateType}-${data.type}`;
+                    }
+                    return { id: notificationId, ...data };
+                  });
+                  
+                  // Sort manually by timestamp
+                  notifications.sort((a, b) => {
+                    const aTime = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+                    const bTime = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+                    return bTime - aTime;
+                  });
+                  
+                  this.handleNotificationsUpdate(notifications);
+                },
+                (fallbackError) => {
+                  console.error('❌ Error in fallback notification listener:', fallbackError);
+                  this.handleListenerError(fallbackError, 'notifications');
+                }
+              );
+              
+              this.listeners.set('notifications', fallbackUnsubscribe);
+              return;
+            } catch (fallbackError) {
+              console.error('❌ Failed to start fallback notification listener:', fallbackError);
+            }
+          }
+          
           console.error('❌ Error in notification listener:', error);
           this.handleListenerError(error, 'notifications');
         }

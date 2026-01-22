@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import superAdminService from '../services/superAdminService';
@@ -29,7 +29,7 @@ const SuperAdminDashboard = () => {
     loadSystemStatistics();
   }, [isSuperAdmin, navigate]);
 
-  const loadSystemStatistics = async () => {
+  const loadSystemStatistics = useCallback(async () => {
     try {
       setLoading(true);
       const stats = await superAdminService.getSystemStatistics();
@@ -39,7 +39,7 @@ const SuperAdminDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   if (!isSuperAdmin) {
     return (

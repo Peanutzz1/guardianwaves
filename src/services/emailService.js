@@ -12,12 +12,22 @@
  * @returns {Promise<{success: boolean, error?: string}>}
  */
 export const sendOTPEmail = async (email, otpCode) => {
+  console.log('📧 sendOTPEmail called with:', { email, otpCode: otpCode ? '***' : 'missing' });
+  
   // Try EmailJS first (no CORS issues), then fallback to Resend
   const USE_EMAILJS = process.env.REACT_APP_USE_EMAILJS !== 'false'; // Default to true
+  console.log('📧 Email service preference:', USE_EMAILJS ? 'EmailJS' : 'Resend');
+  console.log('📧 Environment variables:', {
+    REACT_APP_USE_EMAILJS: process.env.REACT_APP_USE_EMAILJS,
+    hasEmailJSConfig: !!(process.env.REACT_APP_EMAILJS_SERVICE_ID && process.env.REACT_APP_EMAILJS_TEMPLATE_ID && process.env.REACT_APP_EMAILJS_PUBLIC_KEY),
+    hasResendConfig: !!process.env.REACT_APP_RESEND_API_KEY
+  });
   
   if (USE_EMAILJS) {
+    console.log('📧 Attempting to send via EmailJS...');
     return await sendOTPEmailViaEmailJS(email, otpCode);
   } else {
+    console.log('📧 Attempting to send via Resend...');
     return await sendOTPEmailViaResend(email, otpCode);
   }
 };
@@ -30,14 +40,25 @@ export const sendOTPEmail = async (email, otpCode) => {
  */
 const sendOTPEmailViaEmailJS = async (email, otpCode) => {
   try {
+    console.log('📧 sendOTPEmailViaEmailJS - Starting...');
     // Dynamic import to avoid errors if package not installed
+    console.log('📧 Importing @emailjs/browser...');
     const emailjs = await import('@emailjs/browser');
+    console.log('✅ @emailjs/browser imported successfully');
     
     const EMAILJS_SERVICE_ID = process.env.REACT_APP_EMAILJS_SERVICE_ID || '';
     const EMAILJS_TEMPLATE_ID = process.env.REACT_APP_EMAILJS_TEMPLATE_ID || '';
     const EMAILJS_PUBLIC_KEY = process.env.REACT_APP_EMAILJS_PUBLIC_KEY || '';
     
     console.log('📧 Attempting to send OTP email via EmailJS to:', email);
+    console.log('📧 EmailJS Configuration:', {
+      hasServiceId: !!EMAILJS_SERVICE_ID,
+      hasTemplateId: !!EMAILJS_TEMPLATE_ID,
+      hasPublicKey: !!EMAILJS_PUBLIC_KEY,
+      serviceIdLength: EMAILJS_SERVICE_ID.length,
+      templateIdLength: EMAILJS_TEMPLATE_ID.length,
+      publicKeyLength: EMAILJS_PUBLIC_KEY.length
+    });
     
     if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
       console.warn('⚠️ EmailJS not configured, falling back to Resend API');
@@ -133,12 +154,14 @@ const sendOTPEmailViaEmailJS = async (email, otpCode) => {
  */
 const sendOTPEmailViaResend = async (email, otpCode) => {
   try {
+    console.log('📧 sendOTPEmailViaResend - Starting...');
     // Option 2: Using Resend (Fallback - Free tier: 100 emails/day)
     // Try environment variable first, then fallback to hardcoded key for immediate testing
     const RESEND_API_KEY = process.env.REACT_APP_RESEND_API_KEY || 're_crd8tq6E_HUAwUZQX95tnLcoFMJrNaNog';
     
     console.log('📧 Attempting to send OTP email via Resend to:', email);
     console.log('🔑 Resend API Key exists:', !!RESEND_API_KEY);
+    console.log('🔑 Resend API Key length:', RESEND_API_KEY ? RESEND_API_KEY.length : 0);
     
     if (!RESEND_API_KEY || RESEND_API_KEY === '') {
       console.error('❌ Resend API key not found! Check your .env file.');

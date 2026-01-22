@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import systemSettingsService from '../../services/systemSettingsService';
 import superAdminService from '../../services/superAdminService';
+import { toast } from 'react-toastify';
 import '../../styles/system-settings.css';
 
 const SystemSettings = () => {
@@ -46,6 +47,8 @@ const SystemSettings = () => {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [activeTab, setActiveTab] = useState('security');
+  const [clearingNotifications, setClearingNotifications] = useState(false);
+  const [clearingAccessRequests, setClearingAccessRequests] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -152,6 +155,102 @@ const SystemSettings = () => {
       } finally {
         setLoading(false);
       }
+    }
+  };
+
+  const handleClearNotifications = async () => {
+    if (!user) {
+      toast.error('You must be logged in to clear notifications');
+      return;
+    }
+
+    // Confirmation
+    const confirmed = window.confirm(
+      '⚠️ WARNING: This will permanently delete ALL notifications from the system!\n\n' +
+      'This includes all notifications for all users.\n\n' +
+      'This action CANNOT be undone!\n\n' +
+      'Are you absolutely sure you want to proceed?'
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setClearingNotifications(true);
+    
+    try {
+      console.log('🚀 Starting notifications cleanup...');
+      toast.info('Clearing all notifications... This may take a moment.', { autoClose: 3000 });
+      
+      const result = await superAdminService.clearAllNotifications();
+      
+      if (result.success) {
+        toast.success(
+          `Successfully cleared all notifications! Deleted ${result.deleted} documents.`,
+          { autoClose: 5000 }
+        );
+        setSuccess(`Successfully cleared ${result.deleted} notifications`);
+        setTimeout(() => setSuccess(null), 5000);
+      } else {
+        toast.error('Some errors occurred while clearing notifications. Check console for details.');
+        setError('Failed to clear notifications: ' + (result.error || 'Unknown error'));
+        setTimeout(() => setError(null), 5000);
+      }
+    } catch (error) {
+      console.error('❌ Error clearing notifications:', error);
+      toast.error('Failed to clear notifications: ' + error.message);
+      setError('Failed to clear notifications: ' + error.message);
+      setTimeout(() => setError(null), 5000);
+    } finally {
+      setClearingNotifications(false);
+    }
+  };
+
+  const handleClearAccessRequests = async () => {
+    if (!user) {
+      toast.error('You must be logged in to clear access requests');
+      return;
+    }
+
+    // Confirmation
+    const confirmed = window.confirm(
+      '⚠️ WARNING: This will permanently delete ALL vessel access requests from the system!\n\n' +
+      'This includes all pending, approved, and rejected access requests.\n\n' +
+      'This action CANNOT be undone!\n\n' +
+      'Are you absolutely sure you want to proceed?'
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setClearingAccessRequests(true);
+    
+    try {
+      console.log('🚀 Starting access requests cleanup...');
+      toast.info('Clearing all access requests... This may take a moment.', { autoClose: 3000 });
+      
+      const result = await superAdminService.clearAllAccessRequests();
+      
+      if (result.success) {
+        toast.success(
+          `Successfully cleared all access requests! Deleted ${result.deleted} documents.`,
+          { autoClose: 5000 }
+        );
+        setSuccess(`Successfully cleared ${result.deleted} access requests`);
+        setTimeout(() => setSuccess(null), 5000);
+      } else {
+        toast.error('Some errors occurred while clearing access requests. Check console for details.');
+        setError('Failed to clear access requests: ' + (result.error || 'Unknown error'));
+        setTimeout(() => setError(null), 5000);
+      }
+    } catch (error) {
+      console.error('❌ Error clearing access requests:', error);
+      toast.error('Failed to clear access requests: ' + error.message);
+      setError('Failed to clear access requests: ' + error.message);
+      setTimeout(() => setError(null), 5000);
+    } finally {
+      setClearingAccessRequests(false);
     }
   };
 
@@ -491,6 +590,57 @@ const SystemSettings = () => {
                 value={settings.maintenance.logRetention}
                 onChange={(e) => handleChange('maintenance', 'logRetention', parseInt(e.target.value))}
               />
+            </div>
+          </div>
+          
+          <div className="maintenance-actions" style={{ marginTop: '30px', paddingTop: '30px', borderTop: '2px solid #e0e0e0' }}>
+            <h4 style={{ marginBottom: '15px', color: '#333' }}>Data Cleanup</h4>
+            <p style={{ marginBottom: '20px', color: '#666', fontSize: '14px' }}>
+              Clear old data from the system. These actions are irreversible.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <button
+                type="button"
+                onClick={handleClearNotifications}
+                disabled={clearingNotifications}
+                style={{
+                  background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                  color: 'white',
+                  border: 'none',
+                  padding: '12px 24px',
+                  borderRadius: '6px',
+                  cursor: clearingNotifications ? 'not-allowed' : 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  opacity: clearingNotifications ? 0.6 : 1,
+                  width: '100%',
+                  maxWidth: '300px'
+                }}
+              >
+                <i className="fas fa-bell-slash" style={{ marginRight: '8px' }}></i>
+                {clearingNotifications ? 'Clearing...' : 'Clear All Notifications'}
+              </button>
+              <button
+                type="button"
+                onClick={handleClearAccessRequests}
+                disabled={clearingAccessRequests}
+                style={{
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  color: 'white',
+                  border: 'none',
+                  padding: '12px 24px',
+                  borderRadius: '6px',
+                  cursor: clearingAccessRequests ? 'not-allowed' : 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  opacity: clearingAccessRequests ? 0.6 : 1,
+                  width: '100%',
+                  maxWidth: '300px'
+                }}
+              >
+                <i className="fas fa-user-times" style={{ marginRight: '8px' }}></i>
+                {clearingAccessRequests ? 'Clearing...' : 'Clear All Access Requests'}
+              </button>
             </div>
           </div>
         </div>

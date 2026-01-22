@@ -29,8 +29,10 @@ const ClientLayout = ({ children }) => {
     setSidebarOpen(!sidebarOpen);
   };
 
-  const handleNavClick = (path) => {
-    navigate(path);
+  const handleNavClick = (item) => {
+    if (item.path) {
+      navigate(item.path);
+    }
     // Close sidebar after navigation for cleaner UX
     setSidebarOpen(false);
   };
@@ -109,14 +111,19 @@ const ClientLayout = ({ children }) => {
       label: 'Request Vessel Access'
     },
     {
-      path: '/client-archive-records',
-      icon: 'fas fa-archive',
-      label: 'Archive Records'
-    },
-    {
       path: '/audit-logs',
       icon: 'fas fa-history',
       label: 'Activity Log'
+    },
+    {
+      path: '/departure-log',
+      icon: 'fas fa-clipboard-list',
+      label: 'Departure Log'
+    },
+    {
+      path: '/client-archive-records',
+      icon: 'fas fa-trash',
+      label: 'Trash'
     }
   ];
 
@@ -134,18 +141,15 @@ const ClientLayout = ({ children }) => {
         <div className="client-sidebar-header">
           <img src="/waveslogo.png" alt="Guardian Waves Logo" className="client-sidebar-logo" />
           <h3>Guardian Waves</h3>
-          <button className="sidebar-close-btn" onClick={toggleSidebar}>
-            <i className="fas fa-times"></i>
-          </button>
         </div>
         
         <nav className="client-sidebar-nav">
           <ul>
-            {navItems.map((item) => (
+            {navItems.map((item, index) => (
               <li
-                key={item.path}
-                className={`client-nav-item ${isActive(item.path) ? 'active' : ''}`}
-                onClick={() => handleNavClick(item.path)}
+                key={item.path || item.label || index}
+                className={`client-nav-item ${item.path && isActive(item.path) ? 'active' : ''}`}
+                onClick={() => handleNavClick(item)}
                 style={{ cursor: 'pointer' }}
               >
                 <i className={item.icon}></i>
@@ -170,11 +174,10 @@ const ClientLayout = ({ children }) => {
         <div className="menu-toggle-bar">
           <button 
             className="menu-toggle-btn" 
-            onClick={toggleSidebar}
             onMouseEnter={handleMenuHover}
           >
-            <i className={`fas ${sidebarOpen ? 'fa-times' : 'fa-bars'}`}></i>
-            <span>{sidebarOpen ? 'Close' : 'Menu'}</span>
+            <i className="fas fa-bars"></i>
+            <span>Menu</span>
           </button>
         </div>
         

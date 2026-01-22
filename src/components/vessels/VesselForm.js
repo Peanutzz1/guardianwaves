@@ -22,6 +22,7 @@ import vesselValidationService from '../../services/vesselValidationService';
 import VesselAccessRequestForm from '../VesselAccessRequestForm';
 import VesselSubmissionSuccessModal from '../VesselSubmissionSuccessModal';
 import { toast } from 'react-toastify';
+import vesselAccessRequestService from '../../services/vesselAccessRequestService';
 import { 
   createCertificateUpdateNotification, 
   createCertificateFileUploadNotification,
@@ -58,8 +59,16 @@ function VesselForm() {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   
+  // Vessel access permission state (must be declared before isInputDisabled)
+  const [hasEditAccess, setHasEditAccess] = useState(false);
+  const [checkingAccess, setCheckingAccess] = useState(false);
+  
   // Helper function to determine if inputs should be disabled
-  const isInputDisabled = loading || isReadOnly;
+  // User can edit if: (they own the vessel OR have approved access) AND not in forced read-only mode
+  // For new vessels, always allow editing (isEditing is false, so hasEditAccess doesn't matter)
+  const isInputDisabled = loading || 
+                         (isEditing && checkingAccess) || 
+                         (isEditing && !hasEditAccess);
   const totalSteps = 5; // Updated to include Step 5: Officers & Crew
   const [forceUpdate, setForceUpdate] = useState(0);
   const [isAutoFilled, setIsAutoFilled] = useState(false);
@@ -132,13 +141,14 @@ function VesselForm() {
 
   const [form, setForm] = useState({
     vesselName: '',
-    imoNumber: '',
+    officialNumber: '',
     master: '',
     chiefEngineer: '',
     contactNumber: '',
     vesselType: '',
     companyOwner: '',
     shippingCode: '',
+    typeOfShip: 'CARGO',
     grossTonnage: '',
     netTonnage: '',
     placeBuilt: '',
@@ -146,7 +156,7 @@ function VesselForm() {
     builder: '',
     length: '',
     homeport: '',
-    hullMaterial: '',
+    hullMaterial: 'STEEL',
     numberOfEngine: '',
     kilowatt: '',
     passengerAccommodation: 'N.A',
@@ -461,8 +471,76 @@ function VesselForm() {
     if (isEditing) {
       console.log('🔍 VesselForm: isEditing=true, fetching vessel data...');
       fetchVesselData();
+      checkVesselAccess();
     }
-  }, [id, isEditing]);
+  }, [id, isEditing, user?.uid]);
+
+  // Check if user has access to edit this vessel
+  const checkVesselAccess = async () => {
+    if (!isEditing || !user?.uid || !id) {
+      // For new vessels, allow editing
+      if (!isEditing) {
+        setHasEditAccess(true);
+      } else {
+        setHasEditAccess(false);
+      }
+      return;
+    }
+
+    setCheckingAccess(true);
+    try {
+      // First check if user owns the vessel
+      const vesselDoc = await getDoc(doc(db, 'vessels', id));
+      if (vesselDoc.exists()) {
+        const vesselData = vesselDoc.data();
+        const isOwner = vesselData.userId === user.uid;
+        
+        if (isOwner) {
+          console.log('✅ User owns this vessel - granting edit access');
+          setHasEditAccess(true);
+          setCheckingAccess(false);
+          return;
+        }
+
+        // If not owner, check for approved access request
+        // Check by both vesselName and vesselId for better matching
+        const vesselName = vesselData.vesselName || '';
+        const accessCheck = await vesselAccessRequestService.checkUserVesselAccess(user.uid, vesselName);
+        
+        // Also check if user has access via vesselId in their vesselAccess array
+        let hasAccessById = false;
+        try {
+          const userDoc = await getDoc(doc(db, 'client', user.uid));
+          if (userDoc.exists()) {
+            const userData = userDoc.data();
+            const vesselAccess = userData.vesselAccess || [];
+            hasAccessById = vesselAccess.some(access => 
+              access.vesselId === id && 
+              access.isActive && 
+              (!access.validUntil || new Date(access.validUntil) > new Date())
+            );
+          }
+        } catch (accessError) {
+          console.warn('Error checking vessel access by ID:', accessError);
+        }
+        
+        if ((accessCheck.hasAccess && !accessCheck.isReviewMode) || hasAccessById) {
+          console.log('✅ User has approved access to this vessel - granting edit access');
+          setHasEditAccess(true);
+        } else {
+          console.log('❌ User does not have edit access to this vessel');
+          setHasEditAccess(false);
+        }
+      } else {
+        setHasEditAccess(false);
+      }
+    } catch (error) {
+      console.error('Error checking vessel access:', error);
+      setHasEditAccess(false);
+    } finally {
+      setCheckingAccess(false);
+    }
+  };
 
   // Handle certificate parameter for auto-scrolling
   useEffect(() => {
@@ -521,19 +599,19 @@ function VesselForm() {
     checkVesselRestrictions();
   }, [isEditing, user?.uid, vesselRestrictionCheck.checked]);
 
-  // Validate vessel uniqueness when vessel name or IMO changes
+  // Validate vessel uniqueness when vessel name or official number changes
   useEffect(() => {
     const validateVessel = async () => {
-      if (!isEditing && form.vesselName && form.imoNumber && 
-          form.vesselName.trim() && form.imoNumber.trim()) {
-        await validateVesselUniqueness(form.vesselName, form.imoNumber);
+      if (!isEditing && form.vesselName && form.officialNumber && 
+          form.vesselName.trim() && form.officialNumber.trim()) {
+        await validateVesselUniqueness(form.vesselName, form.officialNumber);
       }
     };
 
     // Debounce validation to avoid too many API calls
     const timeoutId = setTimeout(validateVessel, 1000);
     return () => clearTimeout(timeoutId);
-  }, [form.vesselName, form.imoNumber, isEditing]);
+  }, [form.vesselName, form.officialNumber, isEditing]);
 
      // Set initial contact number format (only for new vessels)
    useEffect(() => {
@@ -641,7 +719,7 @@ function VesselForm() {
                   console.log('🔍 Form data values:', Object.values(formData));
                   console.log('🔍 Form data details:', {
                     vesselName: formData.vesselName,
-                    imoNumber: formData.imoNumber,
+                    officialNumber: formData.officialNumber,
                     companyOwner: formData.companyOwner,
                     master: formData.master,
                     chiefEngineer: formData.chiefEngineer
@@ -651,7 +729,7 @@ function VesselForm() {
                   console.log('🔍 Current form state keys:', Object.keys(form));
                   console.log('🔍 Current form state sample:', {
                     vesselName: form.vesselName,
-                    imoNumber: form.imoNumber,
+                    officialNumber: form.officialNumber,
                     companyOwner: form.companyOwner,
                     master: form.master,
                     chiefEngineer: form.chiefEngineer
@@ -879,17 +957,84 @@ function VesselForm() {
         const vesselData = vesselDoc.data();
         console.log('✅ Vessel data loaded:', vesselData);
         console.log('🔍 Vessel name:', vesselData.vesselName);
-        console.log('🔍 IMO Number:', vesselData.imoNumber);
+        console.log('🔍 Official Number:', vesselData.officialNumber);
         console.log('🔍 Company:', vesselData.companyOwner);
         console.log('🔍 Read-only mode:', isReadOnly);
         
         // Force update the form with fetched data
         setForm(prevForm => {
+          // Filter out duplicate and empty manning entries
+          // Remove entries with empty licenses (N/A, null, empty string) and keep only valid entries
+          const filterManningEntries = (entries) => {
+            if (!entries || !Array.isArray(entries)) return [];
+            
+            // First, filter out entries with empty/invalid licenses
+            const validEntries = entries.filter(entry => {
+              const license = (entry.license || '').toString().trim();
+              const licenseUpper = license.toUpperCase();
+              const number = (entry.number || '').toString().trim();
+              const numberUpper = number.toUpperCase();
+              
+              // Keep entries with valid licenses
+              // "N.A" (with dot) is valid for RATINGS position
+              // "N/A" (with slash), empty, null are invalid
+              if (license === '' || licenseUpper === 'N/A' || licenseUpper === 'NULL' || licenseUpper === 'UNDEFINED') {
+                return false;
+              }
+              
+              // Keep entries with valid numbers (not empty, not 0, not N/A)
+              if (number === '' || number === '0' || numberUpper === 'N/A' || numberUpper === 'NULL') {
+                return false;
+              }
+              
+              return true;
+            });
+            
+            // Remove duplicates by position - keep the entry with the most complete data
+            const positionMap = new Map();
+            validEntries.forEach(entry => {
+              const position = (entry.position || '').toString().trim().toUpperCase();
+              if (!position) return;
+              
+              const existing = positionMap.get(position);
+              if (!existing) {
+                positionMap.set(position, entry);
+              } else {
+                // If duplicate, keep the one with a valid license and number
+                const existingLicense = (existing.license || '').toString().trim();
+                const entryLicense = (entry.license || '').toString().trim();
+                const existingNumber = Number(existing.number || 0);
+                const entryNumber = Number(entry.number || 0);
+                
+                // Prefer entry with valid license (not N/A) and higher number
+                const existingIsValid = existingLicense && existingLicense.toUpperCase() !== 'N/A';
+                const entryIsValid = entryLicense && entryLicense.toUpperCase() !== 'N/A';
+                
+                if (entryIsValid && entryNumber > 0 && (!existingIsValid || entryNumber > existingNumber)) {
+                  positionMap.set(position, entry);
+                } else if (existingIsValid && existingNumber > 0 && (!entryIsValid || existingNumber >= entryNumber)) {
+                  // Keep existing if it's better
+                  positionMap.set(position, existing);
+                } else if (!existingIsValid && !entryIsValid) {
+                  // If both are N.A (for RATINGS), keep the one with higher number
+                  if (entryNumber > existingNumber) {
+                    positionMap.set(position, entry);
+                  }
+                }
+              }
+            });
+            
+            return Array.from(positionMap.values());
+          };
+          
           const updatedForm = { 
             ...vesselData,
-            // Ensure arrays are always initialized to prevent map() errors
-            deckDepartment: vesselData.deckDepartment || [],
-            engineDepartment: vesselData.engineDepartment || [],
+            // Ensure default values for typeOfShip and hullMaterial if missing
+            typeOfShip: vesselData.typeOfShip || 'CARGO',
+            hullMaterial: vesselData.hullMaterial || 'STEEL',
+            // Filter manning entries to remove duplicates and empty entries
+            deckDepartment: filterManningEntries(vesselData.deckDepartment),
+            engineDepartment: filterManningEntries(vesselData.engineDepartment),
             officersCrew: vesselData.officersCrew || [],
             competencyCertificates: vesselData.competencyCertificates || [],
             expiryCertificates: vesselData.expiryCertificates || []
@@ -1012,7 +1157,7 @@ function VesselForm() {
       // Step 1 - Basic Information
       'vesselType': 'select[name="vesselType"]',
       'vesselName': 'input[name="vesselName"]',
-      'imoNumber': 'input[name="imoNumber"]',
+      'officialNumber': 'input[name="officialNumber"]',
       'companyOwner': 'select[name="companyOwner"]',
       'shippingCode': 'input[name="shippingCode"]',
       'contactNumber': 'input[name="contactNumber"]',
@@ -1117,11 +1262,11 @@ function VesselForm() {
   };
 
   // Function to validate vessel uniqueness
-  const validateVesselUniqueness = async (vesselName, imoNumber) => {
-    if (!vesselName || !imoNumber) return null;
+  const validateVesselUniqueness = async (vesselName, officialNumber) => {
+    if (!vesselName || !officialNumber) return null;
     
     // Check if we already validated this combination recently
-    const validationKey = `${vesselName}-${imoNumber}`;
+    const validationKey = `${vesselName}-${officialNumber}`;
     if (vesselValidation.lastValidated === validationKey && vesselValidation.validationResult) {
       return vesselValidation.validationResult;
     }
@@ -1131,7 +1276,7 @@ function VesselForm() {
     try {
       const result = await vesselValidationService.validateVesselRegistration(
         vesselName, 
-        imoNumber, 
+        officialNumber, 
         user?.uid
       );
       
@@ -1194,14 +1339,19 @@ function VesselForm() {
           errors.vesselName = 'Vessel name is required';
         }
         
-        // 3. Check vessel uniqueness if name and IMO are provided
-        if (form.vesselName && form.imoNumber && vesselValidation.validationResult) {
+        // 3. Official Number - Required field
+        if (!form.officialNumber || form.officialNumber.trim() === '') {
+          errors.officialNumber = 'Official number is required';
+        }
+        
+        // 4. Check vessel uniqueness if name and official number are provided
+        if (form.vesselName && form.officialNumber && vesselValidation.validationResult) {
           const validationResult = vesselValidation.validationResult;
           if (!validationResult.canRegister) {
             errors.vesselName = validationResult.reason;
-            // Also show error for IMO if it's a duplicate
+            // Also show error for official number if it's a duplicate
             if (validationResult.validationType === 'imo_duplicate') {
-              errors.imoNumber = validationResult.reason;
+              errors.officialNumber = validationResult.reason;
             }
             
             // Show notification again when validation fails during step validation
@@ -1220,33 +1370,17 @@ function VesselForm() {
           }
         }
         
-        // 3. IMO Number - 7 digits OR "NA"/"N.A" (case-insensitive)
-        if (!form.imoNumber || form.imoNumber.trim() === '') {
-          errors.imoNumber = 'IMO number is required';
-        } else {
-          const imoUpper = form.imoNumber.trim().toUpperCase();
-          if (imoUpper === 'NA' || imoUpper === 'N.A' || imoUpper === 'N.A.') {
-            // Allow "NA" or "N.A" for vessels without IMO numbers - valid
-          } else {
-            // Strip non-digit characters before validation
-            const imoDigits = form.imoNumber.replace(/\D/g, '');
-            if (imoDigits.length !== 7) {
-              errors.imoNumber = "Invalid IMO number (enter exactly 7 digits or 'NA'/'N.A')";
-            }
-          }
-        }
-        
-        // 4. Company/Owner - Required, no empty or spaces only
+        // 5. Company/Owner - Required, no empty or spaces only
         if (!form.companyOwner || form.companyOwner.trim() === '') {
           errors.companyOwner = 'Company/Owner is required';
         }
         
-        // 5. Shipping Code - Required, no empty or spaces only
+        // 6. Shipping Code - Required, no empty or spaces only
         if (!form.shippingCode || form.shippingCode.trim() === '') {
           errors.shippingCode = 'Shipping Code is required';
         }
         
-        // 6. Contact Number - Philippine format validation
+        // 7. Contact Number - Philippine format validation
         if (!form.contactNumber || form.contactNumber.trim() === '' || form.contactNumber.trim() === '+63') {
           errors.contactNumber = 'Contact number is required';
         } else {
@@ -1291,12 +1425,12 @@ function VesselForm() {
           }
         }
 
-        // 7. Master - Required, no empty or spaces only
+        // 8. Master - Required, no empty or spaces only
         if (!form.master || form.master.trim() === '') {
           errors.master = 'Master name is required';
         }
 
-        // 8. Chief Engineer - Required, no empty or spaces only
+        // 9. Chief Engineer - Required, no empty or spaces only
         if (!form.chiefEngineer || form.chiefEngineer.trim() === '') {
           errors.chiefEngineer = 'Chief Engineer name is required';
         }
@@ -1331,7 +1465,7 @@ function VesselForm() {
           errors.placeBuilt = 'Place built is required';
         }
 
-        // 5. Year Built - Required, must be valid year between 1800 and current year
+        // 5. Year Built - Required, must be valid year between 1970 and current year
         if (!form.yearBuilt || form.yearBuilt.toString().trim() === '') {
           errors.yearBuilt = 'Year built is required';
         } else {
@@ -1339,8 +1473,8 @@ function VesselForm() {
           const currentYear = new Date().getFullYear();
           if (isNaN(year)) {
             errors.yearBuilt = 'Year built must be a valid number';
-          } else if (year < 1800) {
-            errors.yearBuilt = 'Year built cannot be before 1800';
+          } else if (year < 1970) {
+            errors.yearBuilt = 'Year built cannot be before 1970';
           } else if (year > currentYear) {
             errors.yearBuilt = `Year built cannot be in the future (max: ${currentYear})`;
           }
@@ -1398,17 +1532,12 @@ function VesselForm() {
                    case 3:
         // Step 3: Manning Requirements - Enhanced Validation
         
-        // Validate Deck Department entries
-        if (!form.deckDepartment || form.deckDepartment.length === 0) {
-          errors.deckDepartment = 'At least one deck department entry is required';
-        } else {
+        // Validate Deck Department entries (if any exist)
+        if (form.deckDepartment && form.deckDepartment.length > 0) {
           // Validate each deck department entry
-          let hasValidDeckEntry = false;
           form.deckDepartment.forEach((entry, index) => {
             // Check if entry has any data
             if (entry.position || entry.license || entry.number) {
-              hasValidDeckEntry = true;
-              
               // Validate position
               if (!entry.position || entry.position.trim() === '') {
                 errors[`deckPosition_${index}`] = 'Position is required';
@@ -1429,23 +1558,14 @@ function VesselForm() {
               }
             }
           });
-          
-          if (!hasValidDeckEntry) {
-            errors.deckDepartment = 'At least one complete deck department entry is required';
-          }
         }
         
-        // Validate Engine Department entries
-        if (!form.engineDepartment || form.engineDepartment.length === 0) {
-          errors.engineDepartment = 'At least one engine department entry is required';
-        } else {
+        // Validate Engine Department entries (if any exist)
+        if (form.engineDepartment && form.engineDepartment.length > 0) {
           // Validate each engine department entry
-          let hasValidEngineEntry = false;
           form.engineDepartment.forEach((entry, index) => {
             // Check if entry has any data
             if (entry.position || entry.license || entry.number) {
-              hasValidEngineEntry = true;
-              
               // Validate position
               if (!entry.position || entry.position.trim() === '') {
                 errors[`enginePosition_${index}`] = 'Position is required';
@@ -1466,10 +1586,6 @@ function VesselForm() {
               }
             }
           });
-          
-          if (!hasValidEngineEntry) {
-            errors.engineDepartment = 'At least one complete engine department entry is required';
-          }
         }
         
         // Legacy validation for old form structure (if still in use)
@@ -1817,6 +1933,9 @@ function VesselForm() {
     'MINOR PATRON',
     'MARINE DIESEL MECHANIC 2',
     'MARINE DIESEL MECHANIC 1',
+    'MARINE ENGINE MECHANIC 3',
+    'MARINE ENGINE MECHANIC 2',
+    'MARINE ENGINE MECHANIC 1',
     'MOTORMAN',
     'MASTER MARINER',
     'OIC-NAVIGATIONAL WATCH',
@@ -1911,6 +2030,30 @@ function VesselForm() {
   const handleCertificateChange = (index, field, value) => {
     console.log('Certificate change:', { index, field, value });
     
+    // Check for duplicate certificate type when changing certificateType field
+    if (field === 'certificateType' && value) {
+      const normalizedType = value.toUpperCase().trim();
+      const duplicate = form.expiryCertificates.find((cert, i) => {
+        // Exclude the current certificate being edited
+        if (i === index) {
+          return false;
+        }
+        // Case-insensitive comparison
+        return cert.certificateType && 
+               cert.certificateType.toUpperCase().trim() === normalizedType;
+      });
+      
+      if (duplicate) {
+        const duplicateIndex = form.expiryCertificates.findIndex(c => c === duplicate);
+        alert(
+          `Duplicate Certificate Type!\n\n` +
+          `The certificate type "${value}" already exists in Certificate #${duplicateIndex + 1}.\n\n` +
+          `Please select a different certificate type.`
+        );
+        return; // Don't update if it's a duplicate
+      }
+    }
+    
     // Clear validation error when field is edited
     const fieldKey = `${field}_${index}`;
     if (validation[fieldKey]) {
@@ -1925,8 +2068,8 @@ function VesselForm() {
           
           // Calculate days/months/years when expiry date changes
           if (field === 'dateExpiry' && value) {
-            console.log('Calculating expiry for date:', value);
-            const { days, months, years, status } = calculateTimeUntilExpiry(value);
+            console.log('Calculating expiry for date:', value, 'with dateIssued:', updatedCert.dateIssued);
+            const { days, months, years, status } = calculateTimeUntilExpiry(value, updatedCert.dateIssued);
             console.log('Calculated expiry:', { days, months, years, status });
             updatedCert.days = days;
             updatedCert.months = months;
@@ -1954,6 +2097,22 @@ function VesselForm() {
             }
           }
           
+          // Recalculate expiry when dateIssued changes (if expiry date exists)
+          if (field === 'dateIssued' && updatedCert.dateExpiry) {
+            console.log('Recalculating expiry with new dateIssued:', value, 'expiry:', updatedCert.dateExpiry);
+            const { days, months, years, status } = calculateTimeUntilExpiry(updatedCert.dateExpiry, value);
+            console.log('Recalculated expiry:', { days, months, years, status });
+            updatedCert.days = days;
+            updatedCert.months = months;
+            updatedCert.years = years;
+            updatedCert.status = status;
+            
+            // Add CSS classes for styling
+            updatedCert.daysClass = days > 0 ? 'positive' : days < 0 ? 'negative' : 'zero';
+            updatedCert.monthsClass = months > 0 ? 'positive' : months < 0 ? 'negative' : 'zero';
+            updatedCert.yearsClass = years > 0 ? 'positive' : years < 0 ? 'negative' : 'zero';
+          }
+          
           return updatedCert;
         }
         return cert;
@@ -1961,17 +2120,25 @@ function VesselForm() {
     }));
   };
 
-  // Calculate time until expiry (Date Today - Date of Expiration) - MATCHING EXCEL SHEET METHOD
-  const calculateTimeUntilExpiry = (expiryDate) => {
+  // Calculate time until expiry
+  // If dateIssued is provided, use it as the base date, otherwise use today
+  const calculateTimeUntilExpiry = (expiryDate, dateIssued = null) => {
     console.log('=== EXCEL SHEET CALCULATION METHOD ===');
-    console.log('calculateTimeUntilExpiry called with:', expiryDate);
+    console.log('calculateTimeUntilExpiry called with:', { expiryDate, dateIssued });
     
     if (!expiryDate) {
       console.log('No expiry date provided, returning zeros');
       return { days: 0, months: 0, years: 0, status: 'NOT SET' };
     }
     
-    const today = new Date();
+    // Determine base date: use dateIssued if available, otherwise use today
+    let baseDate;
+    if (dateIssued) {
+      baseDate = new Date(dateIssued);
+    } else {
+      baseDate = new Date();
+    }
+    
     let expiry;
     
     // Handle different date formats
@@ -1987,11 +2154,23 @@ function VesselForm() {
       expiry = new Date(expiryDate);
     }
     
+    // Handle dateIssued format if it's a string
+    if (dateIssued && typeof dateIssued === 'string') {
+      if (dateIssued.includes('/')) {
+        const [month, day, year] = dateIssued.split('/');
+        baseDate = new Date(year, month - 1, day);
+      } else {
+        baseDate = new Date(dateIssued);
+      }
+    }
+    
     console.log('Original dates:', {
-      today: today.toString(),
+      baseDate: baseDate.toString(),
       expiry: expiry.toString(),
       expiryDate: expiryDate,
-      expiryIsValid: !isNaN(expiry.getTime())
+      dateIssued: dateIssued,
+      expiryIsValid: !isNaN(expiry.getTime()),
+      baseDateIsValid: !isNaN(baseDate.getTime())
     });
     
     // Check if the date is valid
@@ -2000,58 +2179,70 @@ function VesselForm() {
       return { days: 0, months: 0, years: 0, status: 'INVALID DATE' };
     }
     
+    if (isNaN(baseDate.getTime())) {
+      console.error('Invalid base date (dateIssued):', dateIssued);
+      // Fallback to today if dateIssued is invalid
+      baseDate = new Date();
+    }
+    
     // Reset time to start of day for accurate calculation
-    today.setHours(0, 0, 0, 0);
+    baseDate.setHours(0, 0, 0, 0);
     expiry.setHours(0, 0, 0, 0);
     
-    // Calculate total days difference (like Excel: B51-TODAY())
-    const diffTime = expiry.getTime() - today.getTime();
-    const totalDays = Math.round(diffTime / (1000 * 60 * 60 * 24)); // Use Math.round for more accurate calculation
+    // Calculate total days difference
+    const diffTime = expiry.getTime() - baseDate.getTime();
+    const totalDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
     
     console.log('Total days difference:', totalDays);
     
+    // Calculate years, months, and days properly
+    let years = expiry.getFullYear() - baseDate.getFullYear();
+    let months = expiry.getMonth() - baseDate.getMonth();
+    let days = expiry.getDate() - baseDate.getDate();
+    
+    // Adjust for negative days
+    if (days < 0) {
+      months--;
+      // Get days in the previous month
+      const prevMonth = expiry.getMonth() === 0 ? 11 : expiry.getMonth() - 1;
+      const prevYear = expiry.getMonth() === 0 ? expiry.getFullYear() - 1 : expiry.getFullYear();
+      const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate();
+      days += daysInPrevMonth;
+    }
+    
+    // Adjust for negative months
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+    
+    // Ensure non-negative values
+    if (years < 0) years = 0;
+    if (months < 0) months = 0;
+    if (days < 0) days = 0;
+    
+    // Determine status based on total days difference
+    let status = 'VALID';
+    
     if (totalDays < 0) {
-      // Certificate has expired (negative values)
-      const absDays = Math.abs(totalDays);
-      const years = Math.round(absDays / 365);
-      const months = Math.round(absDays / 30);
-      const days = absDays;
-      
+      status = 'EXPIRED';
       const result = { days: -days, months: -months, years: -years, status: 'EXPIRED' };
       console.log('Certificate expired:', result);
       return result;
     } else if (totalDays === 0) {
-      // Certificate expires today
       return { days: 0, months: 0, years: 0, status: 'EXPIRES TODAY' };
     } else if (totalDays <= 30) {
-      // Certificate expires within 30 days
-      const years = Math.round(totalDays / 365);
-      const months = Math.round(totalDays / 30);
-      const days = totalDays;
-      
       const result = { days, months, years, status: 'EXPIRING SOON' };
       console.log('Certificate expiring soon:', result);
       return result;
     } else if (totalDays <= 90) {
-      // Certificate expires within 90 days
-      const years = Math.round(totalDays / 365);
-      const months = Math.round(totalDays / 30);
-      const days = totalDays;
-      
       const result = { days, months, years, status: 'VALID (WARNING)' };
       console.log('Certificate valid with warning:', result);
       return result;
     } else {
-      // Certificate is still valid (positive values)
-      // Using Excel method: divide total days by 30 for months, by 365 for years
-      // Excel uses standard rounding (not Math.floor), so we'll use Math.round
-      const years = Math.round(totalDays / 365);
-      const months = Math.round(totalDays / 30);
-      const days = totalDays;
-      
       const result = { days, months, years, status: 'VALID' };
-      console.log('=== EXCEL METHOD RESULT ===', { 
-        today: today.toISOString(), 
+      console.log('=== CALCULATION RESULT ===', { 
+        baseDate: baseDate.toISOString(), 
         expiry: expiry.toISOString(), 
         totalDays,
         result 
@@ -2317,12 +2508,36 @@ function VesselForm() {
   // Handle certificate file delete
   const handleCertificateFileDelete = (index) => {
     console.log('Deleting file for certificate index:', index);
+    
+    // Confirm deletion
+    if (!window.confirm('Are you sure you want to delete this certificate file?')) {
+      return;
+    }
+    
     setForm(prev => ({
       ...prev,
-      expiryCertificates: prev.expiryCertificates.map((cert, i) => 
-        i === index ? { ...cert, certificateFile: null } : cert
-      )
+      expiryCertificates: prev.expiryCertificates.map((cert, i) => {
+        if (i === index) {
+          // Remove all file-related properties
+          const { 
+            certificateFile, 
+            certificateFileUrl, 
+            certificateFileName,
+            file,
+            fileUrl,
+            url,
+            downloadURL,
+            cloudinaryUrl,
+            fileName,
+            ...certWithoutFile 
+          } = cert;
+          return certWithoutFile;
+        }
+        return cert;
+      })
     }));
+    
+    toast.success('Certificate file deleted successfully');
   };
 
   // Handle certificate scanner
@@ -2362,6 +2577,29 @@ function VesselForm() {
     if (scanningCertificateIndex !== null) {
       console.log('Applying scanned data to certificate index:', scanningCertificateIndex);
       console.log('Extracted data:', extractedData);
+      
+      // Check for duplicate certificate type before applying scan data
+      if (extractedData.certificateType) {
+        const normalizedType = extractedData.certificateType.toUpperCase().trim();
+        const duplicate = form.expiryCertificates.find((cert, index) => {
+          // Exclude the current certificate being scanned
+          if (index === scanningCertificateIndex) {
+            return false;
+          }
+          // Case-insensitive comparison
+          return cert.certificateType && 
+                 cert.certificateType.toUpperCase().trim() === normalizedType;
+        });
+        
+        if (duplicate) {
+          alert(
+            `Duplicate Certificate Type Detected!\n\n` +
+            `The certificate type "${extractedData.certificateType}" already exists in Certificate #${form.expiryCertificates.findIndex(c => c === duplicate) + 1}.\n\n` +
+            `Please scan a different certificate or select a different certificate type manually.`
+          );
+          return; // Don't apply the scan data if it's a duplicate
+        }
+      }
       
       // Show success animation with smooth transition
       const scanButton = document.querySelector(`[data-certificate-index="${scanningCertificateIndex}"] .certificate-scan-btn`);
@@ -2413,8 +2651,8 @@ function VesselForm() {
             
             // Calculate expiry status if expiry date was updated
             if (extractedData.expiryDate) {
-              console.log('Calculating expiry for scanned date:', extractedData.expiryDate);
-              const { days, months, years, status } = calculateTimeUntilExpiry(extractedData.expiryDate);
+              console.log('Calculating expiry for scanned date:', extractedData.expiryDate, 'with dateIssued:', updatedCert.dateIssued);
+              const { days, months, years, status } = calculateTimeUntilExpiry(extractedData.expiryDate, updatedCert.dateIssued);
               console.log('Calculated expiry from scan:', { days, months, years, status });
               
               updatedCert.days = days;
@@ -2473,6 +2711,29 @@ function VesselForm() {
         fileName: extractedData.fileName
       });
 
+      // Check for duplicate certificate type before applying scan data
+      if (extractedData.certificateType) {
+        const normalizedType = extractedData.certificateType.toUpperCase().trim();
+        const duplicate = form.expiryCertificates.find((cert, index) => {
+          // Exclude the current certificate being scanned
+          if (index === scanningCardIndex) {
+            return false;
+          }
+          // Case-insensitive comparison
+          return cert.certificateType && 
+                 cert.certificateType.toUpperCase().trim() === normalizedType;
+        });
+        
+        if (duplicate) {
+          alert(
+            `Duplicate Certificate Type Detected!\n\n` +
+            `The certificate type "${extractedData.certificateType}" already exists in Certificate #${form.expiryCertificates.findIndex(c => c === duplicate) + 1}.\n\n` +
+            `Please scan a different certificate or select a different certificate type manually.`
+          );
+          return; // Don't apply the scan data if it's a duplicate
+        }
+      }
+
       // Update the certificate in the form
       setForm(prev => ({
         ...prev,
@@ -2523,8 +2784,8 @@ function VesselForm() {
 
             // Calculate expiry status if expiry date was updated
             if (updatedCert.dateExpiry) {
-              console.log('🔄 Calculating expiry for scanned certificate:', updatedCert.dateExpiry);
-              const { days, months, years, status } = calculateTimeUntilExpiry(updatedCert.dateExpiry);
+              console.log('🔄 Calculating expiry for scanned certificate:', updatedCert.dateExpiry, 'with dateIssued:', updatedCert.dateIssued);
+              const { days, months, years, status } = calculateTimeUntilExpiry(updatedCert.dateExpiry, updatedCert.dateIssued);
               console.log('🔄 Calculated expiry result:', { days, months, years, status });
               updatedCert.days = days;
               updatedCert.months = months;
@@ -4017,7 +4278,7 @@ function VesselForm() {
 
     // Special handling for different fields
     switch (name) {
-             case 'imoNumber':
+             case 'officialNumber':
          // Only allow numeric input and limit to 7 digits
          finalValue = value.replace(/\D/g, '').slice(0, 7);
          break;
@@ -4086,7 +4347,7 @@ function VesselForm() {
 
       default:
          // Convert all other text fields to uppercase
-         if (typeof value === 'string' && name !== 'imoNumber' && name !== 'contactNumber' && 
+         if (typeof value === 'string' && name !== 'officialNumber' && name !== 'contactNumber' && 
              name !== 'grossTonnage' && name !== 'netTonnage' && name !== 'yearBuilt' && 
              name !== 'length' && name !== 'kilowatt' && name !== 'passengerAccommodation' && 
              name !== 'authorizedCrew' && name !== 'othersNumber') {
@@ -5806,7 +6067,7 @@ function VesselForm() {
           submitterName: user?.displayName || user?.email || 'Unknown User',
           type: 'info',
           title: isNewSubmission ? 'New Vessel Submission' : 'Vessel Resubmission',
-          message: `${user?.displayName || user?.email || 'A user'} has ${isNewSubmission ? 'submitted' : 'resubmitted'} vessel "${vesselData.vesselName || 'Unknown'}" (${vesselData.imoNumber || 'No IMO'}) for review.`,
+          message: `${user?.displayName || user?.email || 'A user'} has ${isNewSubmission ? 'submitted' : 'resubmitted'} vessel "${vesselData.vesselName || 'Unknown'}" (${vesselData.officialNumber || 'No Official Number'}) for review.`,
           timestamp: new Date().toISOString(),
           isRead: false,
           priority: 'normal',
@@ -5898,11 +6159,11 @@ function VesselForm() {
     }
     
     // Additional vessel uniqueness validation before submission
-    if (!isEditing && form.vesselName && form.imoNumber) {
+    if (!isEditing && form.vesselName && form.officialNumber) {
       console.log('🔍 Performing final vessel uniqueness validation...');
       const validationResult = await vesselValidationService.validateVesselRegistration(
         form.vesselName, 
-        form.imoNumber, 
+        form.officialNumber, 
         user?.uid
       );
       
@@ -5920,11 +6181,6 @@ function VesselForm() {
     setError('');
 
     try {
-             // Format IMO number if it's just digits
-      const formattedIMO = form.imoNumber.match(/^\d{7}$/) 
-        ? `IMO${form.imoNumber}` 
-        : form.imoNumber;
-
       // Ensure contact number is properly formatted
       let formattedContact = form.contactNumber;
       if (form.contactNumber) {
@@ -5941,7 +6197,7 @@ function VesselForm() {
       if (isEditing) {
         const rawVesselData = {
           ...form,
-          imoNumber: formattedIMO,
+          officialNumber: form.officialNumber,
           contactNumber: formattedContact,
           lastUpdated: new Date().toISOString(),
           // Add submission tracking fields
@@ -6001,7 +6257,7 @@ function VesselForm() {
         
         // Log vessel update with detailed changes (limit to most important fields)
         const importantFields = [
-          'vesselName', 'vesselType', 'imoNumber', 'flagState', 'grossTonnage', 
+          'vesselName', 'vesselType', 'officialNumber', 'flagState', 'grossTonnage', 
           'netTonnage', 'operator', 'owner', 'submissionStatus', 'expiryCertificates', 
           'competencyCertificates', 'competencyLicenses', 'officersCrew'
         ];
@@ -6074,7 +6330,7 @@ function VesselForm() {
             vesselId: id,
             vesselName: form.vesselName || 'Unknown',
             vesselType: form.vesselType || 'Unknown',
-            imoNumber: formattedIMO || 'N/A',
+            officialNumber: form.officialNumber || 'N/A',
             flagState: form.flagState || 'Unknown',
             grossTonnage: form.grossTonnage || 'N/A',
             operator: form.operator || 'Unknown',
@@ -6153,7 +6409,7 @@ function VesselForm() {
         newVesselRef = doc(collection(db, 'vessels'));
         const rawVesselData = {
           ...form,
-          imoNumber: formattedIMO,
+          officialNumber: form.officialNumber,
           contactNumber: formattedContact,
           createdAt: new Date().toISOString(),
           lastUpdated: new Date().toISOString(),
@@ -6202,7 +6458,7 @@ function VesselForm() {
             vesselId: newVesselRef.id,
             vesselName: form.vesselName || 'Unknown',
             vesselType: form.vesselType || 'Unknown',
-            imoNumber: formattedIMO || 'N/A',
+            officialNumber: form.officialNumber || 'N/A',
             grossTonnage: form.grossTonnage || 'N/A',
             netTonnage: form.netTonnage || 'N/A'
           }, // metadata
@@ -6241,11 +6497,6 @@ function VesselForm() {
     setError('');
 
     try {
-      // Format IMO number if it's just digits
-      const formattedIMO = form.imoNumber.match(/^\d{7}$/) 
-        ? `IMO${form.imoNumber}` 
-        : form.imoNumber;
-
       // Ensure contact number is properly formatted
       let formattedContact = form.contactNumber;
       if (form.contactNumber) {
@@ -6260,7 +6511,7 @@ function VesselForm() {
       if (isEditing) {
         const rawVesselData = {
           ...form,
-          imoNumber: formattedIMO,
+          officialNumber: form.officialNumber,
           contactNumber: formattedContact,
           lastUpdated: new Date().toISOString(),
           // Update certificate vesselId references
@@ -6279,7 +6530,7 @@ function VesselForm() {
         const newVesselRef = doc(collection(db, 'vessels'));
         const rawVesselData = {
           ...form,
-          imoNumber: formattedIMO,
+          officialNumber: form.officialNumber,
           contactNumber: formattedContact,
           lastUpdated: new Date().toISOString(),
           // Update certificate vesselId references
@@ -6308,7 +6559,7 @@ function VesselForm() {
             vesselId: newVesselRef.id,
             vesselName: form.vesselName || 'Unknown',
             vesselType: form.vesselType || 'Unknown',
-            imoNumber: formattedIMO || 'N/A',
+            officialNumber: form.officialNumber || 'N/A',
             flagState: form.flagState || 'Unknown',
             grossTonnage: form.grossTonnage || 'N/A',
             operator: form.operator || 'Unknown',
@@ -6526,49 +6777,19 @@ function VesselForm() {
 
             <div className="form-row">
               <div className="form-group">
-                <label>IMO NUMBER</label>
+                <label>OFFICIAL NUMBER</label>
                 <input
                   type="text"
-                  maxLength={7}
-                  name="imoNumber"
-                  value={form.imoNumber}
+                  name="officialNumber"
+                  value={form.officialNumber}
                   onChange={(e) => {
-                    const value = e.target.value.toUpperCase();
-                    // Allow digits or "NA", limit to 7 characters for digits or 2 for "NA"
-                    if (value === 'NA' || value === 'N') {
-                      setForm(prev => ({ ...prev, imoNumber: value }));
-                    } else {
-                      const numbers = value.replace(/\D/g, '').slice(0, 7);
-                      setForm(prev => ({ ...prev, imoNumber: numbers }));
-                    }
+                    setForm(prev => ({ ...prev, officialNumber: e.target.value }));
                   }}
-                  onKeyDown={(e) => {
-                    // Allow: backspace, delete, tab, escape, enter, and navigation keys
-                    if ([8, 9, 27, 13, 46, 37, 38, 39, 40].includes(e.keyCode) ||
-                        // Allow Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X
-                        (e.ctrlKey && [65, 67, 86, 88].includes(e.keyCode))) {
-                      return;
-                    }
-                    // Allow numbers and letters A and N (for "NA")
-                    if (!/[0-9AN]/.test(e.key)) {
-                      e.preventDefault();
-                    }
-                  }}
-                  onPaste={(e) => {
-                    e.preventDefault();
-                    const text = e.clipboardData.getData('text').toUpperCase();
-                    if (text === 'NA') {
-                      setForm(prev => ({ ...prev, imoNumber: 'NA' }));
-                    } else {
-                      const numbers = text.replace(/\D/g, '').slice(0, 7);
-                      setForm(prev => ({ ...prev, imoNumber: numbers }));
-                    }
-                  }}
-                  className={`numeric-input ${validation.imoNumber ? 'error' : ''}`}
+                  className={validation.officialNumber ? 'error' : ''}
                   disabled={isInputDisabled}
-                  placeholder="Enter 7 digits or 'NA'"
+                  placeholder="Enter official number"
                 />
-                {validation.imoNumber && <span className="error-text">{validation.imoNumber}</span>}
+                {validation.officialNumber && <span className="error-text">{validation.officialNumber}</span>}
               </div>
 
               <div className="form-group">
@@ -6985,6 +7206,9 @@ function VesselForm() {
                         <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
                         <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
                         <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+                        <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+                        <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+                        <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
                         <option value="MOTORMAN">MOTORMAN</option>
                         <option value="OIC-ENGINEERING WATCH">OIC-ENGINEERING WATCH</option>
                       </select>
@@ -7022,6 +7246,9 @@ function VesselForm() {
                         <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
                         <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
                         <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+                        <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+                        <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+                        <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
                         <option value="MOTORMAN">MOTORMAN</option>
                         <option value="OIC-ENGINEERING WATCH">OIC-ENGINEERING WATCH</option>
                       </select>
@@ -7085,6 +7312,9 @@ function VesselForm() {
                           <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
                           <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
                           <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+                          <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+                          <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+                          <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
                           <option value="MOTORMAN">MOTORMAN</option>
                           <option value="OIC-ENGINEERING WATCH">OIC-ENGINEERING WATCH</option>
                         </select>
@@ -7394,7 +7624,18 @@ function VesselForm() {
                             <button
                               type="button"
                               className="delete-file-btn"
-                              onClick={() => setForm(prev => ({ ...prev, philippineRegistryFile: null }))}
+                              onClick={() => {
+                                if (window.confirm('Are you sure you want to delete this certificate file?')) {
+                                  setForm(prev => ({ 
+                                    ...prev, 
+                                    philippineRegistryFile: null,
+                                    philippineRegistryFileUrl: undefined,
+                                    philippineRegistryFileName: undefined
+                                  }));
+                                  toast.success('Certificate file deleted successfully');
+                                }
+                              }}
+                              disabled={isInputDisabled}
                             >
                               Delete
                             </button>
@@ -7497,13 +7738,13 @@ function VesselForm() {
                             onClick={() => ownershipFileRef.current?.click()}
                             disabled={isInputDisabled}
                           >
-                            {form.ownershipFile ? 'Change File' : 'Choose File'}
+                            {(form.ownershipFile || form.ownershipFileUrl) ? 'Change File' : 'Choose File'}
                           </button>
                         </>
                       )}
-                      {!isReadOnly && form.ownershipFile && (
+                      {!isReadOnly && (form.ownershipFile || form.ownershipFileUrl) && (
                         <div className="file-info">
-                          <span className="file-name">{form.ownershipFile.name}</span>
+                          <span className="file-name">{form.ownershipFile?.name || form.ownershipFileName || 'Uploaded File'}</span>
                           <div className="file-actions">
                             <button
                               type="button"
@@ -7528,7 +7769,18 @@ function VesselForm() {
                             <button
                               type="button"
                               className="delete-file-btn"
-                              onClick={() => setForm(prev => ({ ...prev, ownershipFile: null }))}
+                              onClick={() => {
+                                if (window.confirm('Are you sure you want to delete this certificate file?')) {
+                                  setForm(prev => ({ 
+                                    ...prev, 
+                                    ownershipFile: null,
+                                    ownershipFileUrl: undefined,
+                                    ownershipFileName: undefined
+                                  }));
+                                  toast.success('Certificate file deleted successfully');
+                                }
+                              }}
+                              disabled={isInputDisabled}
                             >
                               Delete
                             </button>
@@ -7631,13 +7883,13 @@ function VesselForm() {
                             onClick={() => tonnageFileRef.current?.click()}
                             disabled={isInputDisabled}
                           >
-                            {form.tonnageFile ? 'Change File' : 'Choose File'}
+                            {(form.tonnageFile || form.tonnageFileUrl) ? 'Change File' : 'Choose File'}
                           </button>
                         </>
                       )}
-                      {!isReadOnly && form.tonnageFile && (
+                      {!isReadOnly && (form.tonnageFile || form.tonnageFileUrl) && (
                         <div className="file-info">
-                          <span className="file-name">{form.tonnageFile.name}</span>
+                          <span className="file-name">{form.tonnageFile?.name || form.tonnageFileName || 'Uploaded File'}</span>
                           <div className="file-actions">
                             <button
                               type="button"
@@ -7662,7 +7914,18 @@ function VesselForm() {
                             <button
                               type="button"
                               className="delete-file-btn"
-                              onClick={() => setForm(prev => ({ ...prev, tonnageFile: null }))}
+                              onClick={() => {
+                                if (window.confirm('Are you sure you want to delete this certificate file?')) {
+                                  setForm(prev => ({ 
+                                    ...prev, 
+                                    tonnageFile: null,
+                                    tonnageFileUrl: undefined,
+                                    tonnageFileName: undefined
+                                  }));
+                                  toast.success('Certificate file deleted successfully');
+                                }
+                              }}
+                              disabled={isInputDisabled}
                             >
                               Delete
                             </button>
@@ -8191,7 +8454,7 @@ function VesselForm() {
                         return hasIncompleteCertificates ? 'disabled' : '';
                       })()}`}
                       onClick={addNewCertificate}
-                      disabled={loading || (() => {
+                      disabled={isInputDisabled || loading || (() => {
                         const hasIncompleteCertificates = form.expiryCertificates.some(cert => {
                           const hasAnyField = cert.certificateType || cert.dateIssued || cert.dateExpiry || cert.certificateFile;
                           const isComplete = cert.certificateType && cert.dateIssued && cert.dateExpiry && cert.certificateFile;
@@ -8200,6 +8463,9 @@ function VesselForm() {
                         return hasIncompleteCertificates;
                       })()}
                       title={(() => {
+                        if (isInputDisabled && !hasEditAccess) {
+                          return 'You do not have permission to edit this vessel';
+                        }
                         const hasIncompleteCertificates = form.expiryCertificates.some(cert => {
                           const hasAnyField = cert.certificateType || cert.dateIssued || cert.dateExpiry || cert.certificateFile;
                           const isComplete = cert.certificateType && cert.dateIssued && cert.dateExpiry && cert.certificateFile;
@@ -9265,17 +9531,23 @@ function VesselForm() {
                               className={`certificate-type-select ${validation[`competency_licenseType_${index}`] ? 'error' : ''}`}
                             >
                               <option value="">Select License Type</option>
-                              {getLicenseTypes()
-                                .filter(type => {
+                              {(() => {
+                                const allTypes = getLicenseTypes();
+                                const filteredTypes = allTypes.filter(type => {
                                   // Allow current selection or types not selected by other licenses
                                   return type === license.licenseType || 
                                          !form.competencyLicenses.some((otherLicense, otherIndex) => 
                                            otherIndex !== index && otherLicense.licenseType === type
                                          );
-                                })
-                                .map(type => (
+                                });
+                                // Debug: Log if MARINE DIESEL MECHANIC 2 is missing
+                                if (!filteredTypes.includes('MARINE DIESEL MECHANIC 2') && allTypes.includes('MARINE DIESEL MECHANIC 2')) {
+                                  console.log('MARINE DIESEL MECHANIC 2 is filtered out. Current license:', license.licenseType, 'Other licenses:', form.competencyLicenses.map(l => l.licenseType));
+                                }
+                                return filteredTypes.map(type => (
                                   <option key={type} value={type}>{type}</option>
-                                ))}
+                                ));
+                              })()}
                             </select>
                             {validation[`competency_licenseType_${index}`] && (
                               <span className="error-text">{validation[`competency_licenseType_${index}`]}</span>

@@ -617,63 +617,6 @@ const CertificateValidationModal = ({
         {/* Modal Body */}
         <div className="modal-body">
           <div className="validation-grid">
-            {/* Certificate Information */}
-            <div className="certificate-info-section">
-              <h3>Certificate Information</h3>
-              <div className="info-grid">
-                <div className="info-item primary">
-                  <label>Certificate Type:</label>
-                  <span className="cert-type">{certificate.certificateType}</span>
-                </div>
-                <div className="info-item">
-                  <label>Certificate Number:</label>
-                  <span className="cert-number">{certificate.certificateNumber || 'N/A'}</span>
-                </div>
-                <div className="info-item">
-                  <label>Issuing Authority:</label>
-                  <span className="issuing-auth">{certificate.issuingAuthority || 'N/A'}</span>
-                </div>
-                <div className="info-item">
-                  <label>Date Issued:</label>
-                  <span className="date-issued">{certificate.dateIssued}</span>
-                </div>
-                <div className="info-item">
-                  <label>Expiry Date:</label>
-                  <span className={`expiry-date ${certificate.expiryDate ? 'has-expiry' : 'no-expiry'}`}>
-                    {certificate.expiryDate || 'No expiry'}
-                  </span>
-                </div>
-                <div className="info-item">
-                  <label>Status:</label>
-                  <span className={`status ${getCertificateStatus(certificate).toLowerCase().replace(' ', '-')}`}>
-                    {getCertificateStatus(certificate)}
-                  </span>
-                </div>
-                
-                {/* Critical Certificate Information for Authenticity Verification */}
-                {certificate.certificateHolder && (
-                  <div className="info-item critical-info">
-                    <label>Certificate Holder:</label>
-                    <span className="certificate-holder">{certificate.certificateHolder}</span>
-                  </div>
-                )}
-                
-                {certificate.authorizedVesselsService && (
-                  <div className="info-item critical-info">
-                    <label>Authorized Vessels & Service:</label>
-                    <span className="authorized-service">{certificate.authorizedVesselsService}</span>
-                  </div>
-                )}
-                
-                {certificate.legalBasis && (
-                  <div className="info-item critical-info">
-                    <label>Legal Basis:</label>
-                    <span className="legal-basis">{certificate.legalBasis}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
             {/* Certificate Document */}
             <div className="certificate-document-section">
               <h3>Certificate Document</h3>

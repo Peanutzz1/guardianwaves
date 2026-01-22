@@ -89,34 +89,10 @@ const CertificateScanner = ({ onDataExtracted, onClose }) => {
         setPreviewUrl(null);
       }
 
-      // Perform quick validation to warn user if image doesn't appear to be a certificate
-      console.log('🔍 Performing quick validation on selected file...');
-      try {
-        // First try seafarer document validation, then fall back to certificate validation
-        let validationResult = await imageValidationService.validateImageContent(file, null, 'seafarer');
-        console.log('📋 Seafarer validation result:', validationResult);
-        
-        // If seafarer validation fails, try certificate validation
-        if (!validationResult.valid) {
-          console.log('🔍 Seafarer validation failed, trying certificate validation...');
-          validationResult = await imageValidationService.validateImageContent(file, null, 'certificate');
-          console.log('📋 Certificate validation result:', validationResult);
-        }
-        
-        if (!validationResult.valid) {
-          const warningMessage = `⚠️ Warning: This image may not be a certificate document. ${validationResult.reason}`;
-          console.warn(warningMessage);
-          
-          // Show warning but don't prevent selection - let user decide
-          showAnimatedError(`⚠️ ${validationResult.reason}. Please ensure you're uploading a certificate document.`);
-        } else {
-          console.log('✅ File appears to be a valid certificate document');
-          setError(''); // Clear any previous errors
-        }
-      } catch (validationError) {
-        console.warn('⚠️ Validation failed, but allowing file selection:', validationError);
-        // Don't prevent file selection if validation fails
-      }
+      // Skip quick validation on file select - validation will happen during scan with hybrid OCR
+      // This prevents showing premature error messages before OCR.space fallback is tried
+      console.log('📁 File selected. Validation will occur during scan with hybrid OCR (Tesseract + OCR.space fallback)');
+      setError(''); // Clear any previous errors
     }
   };
 
@@ -137,27 +113,10 @@ const CertificateScanner = ({ onDataExtracted, onClose }) => {
 
     try {
       console.log('Scanning certificate:', selectedFile.name);
+      console.log('🔄 Using hybrid OCR approach: Tesseract.js (default) + OCR.space (fallback)');
       
-      // Step 1: Comprehensive validation before processing
-      console.log('🔍 Performing comprehensive validation...');
-      // First try seafarer document validation, then fall back to certificate validation
-      let validationResult = await imageValidationService.validateImageContent(selectedFile, null, 'seafarer');
-      console.log('📋 Seafarer validation result:', validationResult);
-      
-      // If seafarer validation fails, try certificate validation
-      if (!validationResult.valid) {
-        console.log('🔍 Seafarer validation failed, trying certificate validation...');
-        validationResult = await imageValidationService.validateImageContent(selectedFile, null, 'certificate');
-        console.log('📋 Certificate validation result:', validationResult);
-      }
-      
-      if (!validationResult.valid) {
-        const errorMessage = `Image validation failed: ${validationResult.reason}. Please upload a valid certificate document.`;
-        showAnimatedError(errorMessage);
-        throw new Error(errorMessage);
-      }
-      
-      console.log(`✅ Validation passed with ${(validationResult.confidence * 100).toFixed(1)}% confidence`);
+      // Note: We skip initial validation here to allow OCR processing first
+      // Validation will happen after OCR with the extracted text for better accuracy
       
       // Step 2: Upload file to Cloudinary
       console.log('Uploading scanned file to Cloudinary...');
@@ -195,46 +154,148 @@ const CertificateScanner = ({ onDataExtracted, onClose }) => {
         console.log('✅ Scanned file uploaded to Cloudinary:', uploadResult.url);
       }
       
-      // Step 3: Process document with OCR service
+      // Step 3: Process document with hybrid OCR service (Tesseract first, OCR.space fallback)
+      console.log('🔄 Using hybrid OCR approach: Tesseract.js (default) + OCR.space (fallback)');
+      console.log('⚡ Step 1: Processing with Tesseract.js...');
       const ocrResult = await ocrService.processDocument(selectedFile);
-      console.log('OCR Result:', ocrResult);
+      console.log('📊 Primary OCR Result:', {
+        success: ocrResult.success,
+        method: ocrResult.method || ocrResult.methods?.used,
+        quality: ocrResult.quality ? `${(ocrResult.quality * 100).toFixed(1)}%` : 'N/A',
+        textLength: ocrResult.text?.length || 0
+      });
       
-      if (!ocrResult.success) {
-        throw new Error(ocrResult.error || 'OCR processing failed');
+      // Step 4: If primary OCR failed or quality is low, try OCR.space as fallback
+      let finalOcrResult = ocrResult;
+      let fallbackOcrResult = null;
+      
+      // Determine if we should try OCR.space fallback
+      const primaryQuality = ocrResult.quality || 0;
+      const shouldTryFallback = !ocrResult.success || 
+                                primaryQuality < 0.5 || 
+                                !ocrResult.text || 
+                                ocrResult.text.length < 100;
+      
+      if (shouldTryFallback) {
+        console.log(`⚠️ Primary OCR quality (${(primaryQuality * 100).toFixed(1)}%) below threshold or failed, trying OCR.space fallback...`);
+        try {
+          // Try OCR.space by processing with preferOCRspace option
+          fallbackOcrResult = await ocrService.processDocument(selectedFile, { preferOCRspace: true });
+          console.log('📊 Fallback OCR Result:', {
+            success: fallbackOcrResult.success,
+            method: fallbackOcrResult.method || fallbackOcrResult.methods?.used,
+            quality: fallbackOcrResult.quality ? `${(fallbackOcrResult.quality * 100).toFixed(1)}%` : 'N/A',
+            textLength: fallbackOcrResult.text?.length || 0
+          });
+          
+          if (fallbackOcrResult.success) {
+            // Compare quality and use the better result
+            const fallbackQuality = fallbackOcrResult.quality || 0;
+            
+            if (fallbackQuality > primaryQuality || !ocrResult.success) {
+              console.log(`✅ OCR.space result (${(fallbackQuality * 100).toFixed(1)}%) better than Tesseract (${(primaryQuality * 100).toFixed(1)}%), using OCR.space`);
+              finalOcrResult = fallbackOcrResult;
+            } else {
+              console.log(`✅ Tesseract result (${(primaryQuality * 100).toFixed(1)}%) is sufficient, using Tesseract`);
+            }
+          }
+        } catch (fallbackError) {
+          console.warn('⚠️ OCR.space fallback failed:', fallbackError);
+        }
+      } else {
+        console.log(`✅ Tesseract quality (${(primaryQuality * 100).toFixed(1)}%) is sufficient, skipping OCR.space fallback`);
       }
       
-      // Step 4: Additional validation on OCR text
-      if (ocrResult.text) {
-        console.log('🔍 Validating OCR text content...');
-        // First try seafarer document validation, then fall back to certificate validation
-        let textValidation = await imageValidationService.validateImageContent(selectedFile, ocrResult.text, 'seafarer');
-        
-        // If seafarer validation fails, try certificate validation
-        if (!textValidation.valid) {
-          console.log('🔍 OCR text seafarer validation failed, trying certificate validation...');
-          textValidation = await imageValidationService.validateImageContent(selectedFile, ocrResult.text, 'certificate');
+      if (!finalOcrResult.success) {
+        throw new Error(finalOcrResult.error || 'OCR processing failed with both methods');
+      }
+      
+      // Step 5: Comprehensive validation with OCR text (double-check approach)
+      console.log('🔍 Step 2: Performing comprehensive validation with OCR text...');
+      
+      // First try seafarer document validation, then fall back to certificate validation
+      let textValidation = await imageValidationService.validateImageContent(selectedFile, finalOcrResult.text, 'seafarer');
+      console.log('📋 Seafarer validation result:', {
+        valid: textValidation.valid,
+        confidence: `${(textValidation.confidence * 100).toFixed(1)}%`,
+        reason: textValidation.reason
+      });
+      
+      // If seafarer validation fails, try certificate validation
+      if (!textValidation.valid) {
+        console.log('🔍 Seafarer validation failed, trying certificate validation...');
+        textValidation = await imageValidationService.validateImageContent(selectedFile, finalOcrResult.text, 'certificate');
+        console.log('📋 Certificate validation result:', {
+          valid: textValidation.valid,
+          confidence: `${(textValidation.confidence * 100).toFixed(1)}%`,
+          reason: textValidation.reason
+        });
+      }
+      
+      // Step 6: If validation still fails, try OCR.space as fallback and validate again (double-check)
+      if (!textValidation.valid) {
+        // If we haven't tried OCR.space yet, try it now
+        if (!fallbackOcrResult) {
+          console.log('🔄 Step 3: Primary validation failed, trying OCR.space as fallback...');
+          try {
+            fallbackOcrResult = await ocrService.processDocument(selectedFile, { preferOCRspace: true });
+            console.log('📊 OCR.space fallback result:', {
+              success: fallbackOcrResult.success,
+              method: fallbackOcrResult.method || fallbackOcrResult.methods?.used,
+              textLength: fallbackOcrResult.text?.length || 0
+            });
+          } catch (fallbackError) {
+            console.warn('⚠️ OCR.space fallback failed:', fallbackError);
+          }
         }
         
-        if (!textValidation.valid) {
-          console.warn('⚠️ OCR text validation failed, but continuing with extraction');
-          console.warn('Validation details:', textValidation.details);
-        } else {
-          console.log(`✅ OCR text validation passed with ${(textValidation.confidence * 100).toFixed(1)}% confidence`);
+        // If we have OCR.space result, validate with it
+        if (fallbackOcrResult && fallbackOcrResult.success && fallbackOcrResult.text) {
+          console.log('🔄 Step 4: Validating with OCR.space text (double-check)...');
+          const fallbackValidation = await imageValidationService.validateImageContent(selectedFile, fallbackOcrResult.text, 'certificate');
+          console.log('📋 Fallback validation result:', {
+            valid: fallbackValidation.valid,
+            confidence: `${(fallbackValidation.confidence * 100).toFixed(1)}%`,
+            reason: fallbackValidation.reason
+          });
+          
+          // Use fallback validation if it's better
+          if (fallbackValidation.valid || fallbackValidation.confidence > textValidation.confidence) {
+            console.log('✅ Fallback validation is better, using fallback OCR result');
+            textValidation = fallbackValidation;
+            finalOcrResult = fallbackOcrResult;
+          }
         }
       }
       
-      // Step 5: Extract certificate data
+      // Step 7: Final validation check - only show error after both OCR methods have been tried
+      if (!textValidation.valid) {
+        const usedMethods = finalOcrResult.method || finalOcrResult.methods?.used || 'both OCR methods';
+        const errorMessage = `Certificate validation failed after trying ${usedMethods}: ${textValidation.reason}. Please ensure you're uploading a valid certificate document.`;
+        console.error('❌ Final validation failed after trying all OCR methods:', {
+          primaryMethod: ocrResult.method || ocrResult.methods?.used,
+          fallbackMethod: fallbackOcrResult?.method || fallbackOcrResult?.methods?.used,
+          finalConfidence: `${(textValidation.confidence * 100).toFixed(1)}%`,
+          reason: textValidation.reason
+        });
+        showAnimatedError(errorMessage);
+        throw new Error(errorMessage);
+      }
+      
+      console.log(`✅ Validation passed with ${(textValidation.confidence * 100).toFixed(1)}% confidence using ${finalOcrResult.method || finalOcrResult.methods?.used || 'hybrid'} OCR`);
+      
+      // Step 8: Extract certificate data from best OCR result
       let extractedData = null;
-      if (ocrResult.text) {
+      if (finalOcrResult.text) {
         extractedData = await dataExtractionService.extractDocumentData(
-          ocrResult.text, 
+          finalOcrResult.text, 
           'certificate'
         );
         console.log('Extracted certificate data:', extractedData);
       }
       
       // Use certificate dates from OCR if available
-      const certificateDates = ocrResult.certificateDates || {};
+      const certificateDates = finalOcrResult.certificateDates || {};
       
       // Combine data from different extraction methods
       const combinedData = {
@@ -249,9 +310,9 @@ const CertificateScanner = ({ onDataExtracted, onClose }) => {
         issuingAuthority: extractedData?.certificateData?.issuingAuthority || 
                          extractedData?.certificateData?.applicant || 
                          'MARINA',
-        ocrMethod: ocrResult.method,
+        ocrMethod: finalOcrResult.method || finalOcrResult.methods?.used || 'hybrid',
         fileName: selectedFile.name,
-        rawText: ocrResult.text,
+        rawText: finalOcrResult.text,
         // Include the scanned file for storage
         scannedFile: selectedFile,
         scannedFileUrl: uploadResult.success ? uploadResult.url : null, // Use Cloudinary URL if successful, null if failed

@@ -88,19 +88,11 @@ const GeneralParticulars = ({ form, handleChange, handleNumericInput, validation
             <label>YEAR BUILT</label>
             <div className="input-container">
               <input
-                type="date"
+                type="text"
                 name="yearBuilt"
-                value={form.yearBuilt ? `${form.yearBuilt}-01-01` : ''}
-                onChange={(e) => {
-                  const { name, value } = e.target;
-                  if (value) {
-                    const year = new Date(value).getFullYear();
-                    handleChange({ target: { name, value: year.toString() } });
-                  } else {
-                    handleChange({ target: { name, value: '' } });
-                  }
-                }}
-                placeholder="dd/mm/yyyy"
+                value={form.yearBuilt}
+                onChange={handleChange}
+                placeholder="Enter year (1970 to present)"
                 className={validation.yearBuilt ? 'error' : ''}
                 disabled={loading}
               />
@@ -159,15 +151,18 @@ const GeneralParticulars = ({ form, handleChange, handleNumericInput, validation
           <div className="form-field">
             <label>HULL MATERIAL</label>
             <div className="input-container">
-              <input
-                type="text"
+              <select
                 name="hullMaterial"
                 value={form.hullMaterial}
                 onChange={handleChange}
-                placeholder="Enter hull material"
                 className={validation.hullMaterial ? 'error' : ''}
                 disabled={loading}
-              />
+              >
+                <option value="STEEL">STEEL</option>
+                <option value="ALUMINUM">ALUMINUM</option>
+                <option value="FIBER GLASS">FIBER GLASS</option>
+                <option value="WOOD">WOOD</option>
+              </select>
             </div>
             {validation.hullMaterial && <span className="error-text">{validation.hullMaterial}</span>}
           </div>

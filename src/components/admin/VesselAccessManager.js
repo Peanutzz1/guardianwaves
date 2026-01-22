@@ -212,7 +212,7 @@ const VesselAccessManager = () => {
         <div className="search-bar">
           <input
             type="text"
-            placeholder="Search by vessel name, type, company, or IMO..."
+            placeholder="Search by vessel name, type, company, or official number..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="search-input"

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { auth, googleProvider } from '../firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, signOut, sendEmailVerification } from 'firebase/auth';
 import { db } from '../config/firebase';
-import { doc, setDoc, getDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, getDocs, updateDoc } from 'firebase/firestore';
 import { customAuthService } from '../services/customAuthService';
 import { otpService } from '../services/otpService';
 
@@ -104,16 +104,18 @@ const loginCustomAuth = async (email, password) => {
     });
     
     if (adminUser) {
+      const adminData = adminUser.data();
       console.log('✅ Admin login successful via custom auth');
       return {
         success: true,
         user: {
           uid: adminUser.id,
-          email: adminUser.data().email,
-          role: adminUser.data().role || 'admin', // Default to admin if role is missing
-          username: adminUser.data().username || adminUser.data().email,
+          email: adminData.email,
+          role: adminData.role || 'admin', // Default to admin if role is missing
+          username: adminData.username || adminData.email,
           emailVerified: true, // Assume existing users are verified
-          displayName: adminUser.data().username || adminUser.data().email
+          displayName: adminData.username || adminData.email,
+          photoURL: adminData.photoURL || adminData.photoUrl || null
         }
       };
     }
@@ -152,7 +154,8 @@ const loginCustomAuth = async (email, password) => {
           accountStatus: clientData.accountStatus || 'active', // Default to 'active' if missing
           otpVerified: clientData.otpVerified !== false && clientData.otpVerified !== undefined 
             ? clientData.otpVerified 
-            : (clientData.accountStatus === 'active' ? true : undefined) // Default based on accountStatus
+            : (clientData.accountStatus === 'active' ? true : undefined), // Default based on accountStatus
+          photoURL: clientData.photoUrl || clientData.photoURL || null
         }
       };
     }
@@ -300,7 +303,8 @@ export const AuthProvider = ({ children }) => {
           
           // Fetch account status and OTP verification from Firestore for client users
           let accountStatus = roleData.accountStatus || 'active';
-          let otpVerified = true;
+          let otpVerified = false; // Default to false (must be explicitly verified)
+          let createdBy = null; // Track how user was created
           
           if (roleData.role === 'client') {
             try {
@@ -308,8 +312,19 @@ export const AuthProvider = ({ children }) => {
               const clientDoc = await getDoc(clientRef);
               if (clientDoc.exists()) {
                 const clientData = clientDoc.data();
+                createdBy = clientData.createdBy; // Fetch createdBy from Firestore
                 accountStatus = clientData.accountStatus || accountStatus;
-                otpVerified = clientData.otpVerified !== false; // Only false if explicitly set
+                
+                // CRITICAL: Google sign-in users never need OTP verification
+                // If user was created via Google sign-in, skip OTP check
+                if (createdBy === 'google-signin') {
+                  console.log('✅ Google sign-in user detected in onAuthStateChanged - skipping OTP');
+                  otpVerified = true; // Google sign-in users are auto-verified
+                  accountStatus = 'active'; // Ensure active status
+                } else {
+                  // Manual sign-up users - check OTP status normally
+                  otpVerified = clientData.otpVerified === true; // Only true if explicitly set to true
+                }
               }
             } catch (error) {
               console.warn('⚠️ Could not fetch client document for OTP status:', error);
@@ -329,6 +344,8 @@ export const AuthProvider = ({ children }) => {
           
           // For client users, check Firestore for emailVerified (set by OTP verification)
           let emailVerified = firebaseUser.emailVerified; // Default to Firebase Auth value
+          let photoURL = null;
+          
           if (roleData.role === 'client' && firebaseUser.uid) {
             try {
               const clientRef = doc(db, 'client', firebaseUser.uid);
@@ -339,9 +356,23 @@ export const AuthProvider = ({ children }) => {
                 if (clientData.emailVerified !== undefined) {
                   emailVerified = clientData.emailVerified;
                 }
+                // Load photoURL from Firestore (client uses photoUrl - camelCase)
+                photoURL = clientData.photoUrl || clientData.photoURL || null;
               }
             } catch (error) {
               console.warn('⚠️ Could not fetch client document for emailVerified:', error);
+            }
+          } else if (roleData.role !== 'client' && firebaseUser.uid) {
+            // For admin/other users, load photoURL from 'users' collection
+            try {
+              const userRef = doc(db, 'users', firebaseUser.uid);
+              const userDoc = await getDoc(userRef);
+              if (userDoc.exists()) {
+                const userData = userDoc.data();
+                photoURL = userData.photoURL || userData.photoUrl || null;
+              }
+            } catch (error) {
+              console.warn('⚠️ Could not fetch user document for photoURL:', error);
             }
           }
           
@@ -353,7 +384,9 @@ export const AuthProvider = ({ children }) => {
             username: roleData.username,
             accountStatus: accountStatus,
             otpVerified: otpVerified,
-            displayName: firebaseUser.displayName
+            createdBy: createdBy, // Include createdBy to identify Google sign-in users
+            displayName: firebaseUser.displayName,
+            photoURL: photoURL // Include photoURL from Firestore
           };
           
           console.log('🔍 Setting user data via onAuthStateChanged:', userData);
@@ -655,15 +688,15 @@ export const AuthProvider = ({ children }) => {
       const isNewUser = roleData === null;
       
       if (isNewUser) {
-        // New user - create account with OTP verification required
-        console.log('🔍 Creating new client account for Google user (OTP verification required)...');
+        // New user - create account without OTP verification (Google already verifies email)
+        console.log('🔍 Creating new client account for Google user (NO OTP verification required)...');
         const clientDoc = {
           username: result.user.displayName || result.user.email,
           email: result.user.email,
           role: 'client',
-          accountStatus: 'pending-verification', // Require OTP verification before activation
+          accountStatus: 'active', // Google sign-in users don't need OTP - activate immediately
           emailVerified: true, // Google accounts are pre-verified
-          otpVerified: false, // OTP verification required for new Google users
+          otpVerified: true, // Skip OTP for Google sign-in users
           createdAt: new Date().toISOString(),
           lastUpdated: new Date().toISOString(),
           createdBy: 'google-signin',
@@ -671,26 +704,27 @@ export const AuthProvider = ({ children }) => {
         };
         
         await setDoc(doc(db, 'client', result.user.uid), clientDoc);
-        console.log('🔍 New client account created (OTP verification pending)');
+        console.log('✅ New client account created for Google user (activated immediately, NO OTP)');
         
-        // Set user data with pending verification status
+        // Set user data with active status (no OTP required)
         const userData = {
           uid: result.user.uid,
           email: result.user.email,
           emailVerified: result.user.emailVerified,
           role: 'client',
           username: clientDoc.username,
-          accountStatus: 'pending-verification',
-          otpVerified: false,
+          accountStatus: 'active',
+          otpVerified: true,
+          createdBy: 'google-signin', // Include createdBy in user object
           displayName: result.user.displayName,
-          requiresOTP: true // Flag to indicate OTP verification is needed
+          requiresOTP: false // Google sign-in users never need OTP
         };
         
         setUser(userData);
         setLoading(false);
-        console.log('🔍 Google login - user requires OTP verification');
+        console.log('✅ Google login - user activated immediately (NO OTP required)');
         
-        return { success: true, user: userData, requiresOTP: true };
+        return { success: true, user: userData, requiresOTP: false };
       }
       
       // Existing user - check account status
@@ -709,21 +743,45 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: errorMessage };
       }
       
-      // Check if existing user needs OTP verification
+      // Fetch client data to get createdBy and determine if OTP is needed
       const clientSnapshot = await getDocs(collection(db, 'client'));
       const existingClient = clientSnapshot.docs.find(doc => 
         doc.data().email === result.user.email
       );
       
+      let createdBy = null;
       let otpVerified = true; // Default to true for existing verified users
+      let accountStatus = roleData.accountStatus || 'active';
       
       if (existingClient) {
         const clientData = existingClient.data();
-        otpVerified = clientData.otpVerified !== false; // Only false if explicitly set to false
+        createdBy = clientData.createdBy;
         
-        // If user is pending verification, require OTP
-        if (clientData.accountStatus === 'pending-verification' || clientData.otpVerified === false) {
-          otpVerified = false;
+        // CRITICAL: Google sign-in users never need OTP verification
+        // Skip OTP check entirely if user was created via Google sign-in
+        if (createdBy === 'google-signin') {
+          console.log('✅ Existing Google sign-in user detected - skipping OTP verification');
+          otpVerified = true;
+          accountStatus = 'active'; // Ensure active status for Google users
+          
+          // Update Firestore to ensure correct status if needed
+          if (clientData.accountStatus !== 'active' || clientData.otpVerified !== true) {
+            console.log('🔄 Updating Google sign-in user status to active (no OTP required)');
+            await updateDoc(doc(db, 'client', existingClient.id), {
+              accountStatus: 'active',
+              otpVerified: true,
+              lastUpdated: new Date().toISOString()
+            });
+          }
+        } else {
+          // Manual sign-up users - check OTP status normally
+          otpVerified = clientData.otpVerified !== false; // Only false if explicitly set to false
+          
+          // If user is pending verification, require OTP (only for manual sign-up)
+          if (clientData.accountStatus === 'pending-verification' || clientData.otpVerified === false) {
+            otpVerified = false;
+            accountStatus = clientData.accountStatus || 'pending-verification';
+          }
         }
       }
       
@@ -748,23 +806,26 @@ export const AuthProvider = ({ children }) => {
         emailVerified: result.user.emailVerified,
         role: roleData.role,
         username: roleData.username,
-        accountStatus: roleData.accountStatus,
+        accountStatus: accountStatus,
         otpVerified: otpVerified,
+        createdBy: createdBy, // Include createdBy in user object
         displayName: result.user.displayName
       };
       
-      console.log('✅ Google login successful:', userData.email, 'Role:', userData.role, 'OTP Verified:', otpVerified);
+      console.log('✅ Google login successful:', userData.email, 'Role:', userData.role, 'CreatedBy:', createdBy, 'OTP Verified:', otpVerified);
       
       // Set the user state
       setUser(userData);
       setLoading(false);
       console.log('🔍 Google login user state set:', userData);
       
-      // Return requiresOTP flag if OTP verification is needed
+      // CRITICAL: Google sign-in users never need OTP - return requiresOTP: false
+      const requiresOTP = createdBy === 'google-signin' ? false : !otpVerified;
+      
       return { 
         success: true, 
         user: userData, 
-        requiresOTP: !otpVerified 
+        requiresOTP: requiresOTP
       };
     } catch (error) {
       console.error('❌ Google login error:', error);
@@ -804,6 +865,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const refreshUser = async () => {
+    // Try to refresh from Firebase Auth first
     if (auth.currentUser) {
       try {
         await auth.currentUser.reload();
@@ -812,10 +874,18 @@ export const AuthProvider = ({ children }) => {
         if (firebaseUser) {
           const roleData = await getUserRole(firebaseUser.uid, firebaseUser.email);
           
+          if (!roleData) {
+            console.warn('⚠️ Could not get role data during refresh');
+            return;
+          }
+          
           // Fetch additional fields from Firestore for client users
-          let otpVerified = true;
+          let otpVerified = false; // Default to false (must be explicitly verified)
           let accountStatus = roleData.accountStatus || 'active';
           let emailVerified = firebaseUser.emailVerified; // Default to Firebase Auth value
+          let createdBy = null; // Track how user was created
+          
+          let photoURL = null;
           
           if (roleData.role === 'client') {
             try {
@@ -824,15 +894,51 @@ export const AuthProvider = ({ children }) => {
               
               if (clientDoc.exists()) {
                 const clientData = clientDoc.data();
-                otpVerified = clientData.otpVerified !== false; // Only false if explicitly set
+                createdBy = clientData.createdBy; // Fetch createdBy from Firestore
+                
+                // CRITICAL: Google sign-in users never need OTP verification
+                // If user was created via Google sign-in, skip OTP check
+                if (createdBy === 'google-signin') {
+                  console.log('✅ Google sign-in user detected in refreshUser - skipping OTP');
+                  otpVerified = true; // Google sign-in users are auto-verified
+                  accountStatus = 'active'; // Ensure active status
+                } else {
+                  // Manual sign-up users - check OTP status normally
+                  otpVerified = clientData.otpVerified === true; // Only true if explicitly set to true
+                }
+                
                 accountStatus = clientData.accountStatus || accountStatus;
                 // OTP verification sets emailVerified in Firestore, so use that if available
                 if (clientData.emailVerified !== undefined) {
                   emailVerified = clientData.emailVerified;
                 }
+                // Load photoURL from Firestore (client uses photoUrl - camelCase)
+                photoURL = clientData.photoUrl || clientData.photoURL || null;
+                
+                console.log('🔍 Refresh - Client data from Firestore:', {
+                  createdBy: createdBy,
+                  otpVerified: clientData.otpVerified,
+                  accountStatus: clientData.accountStatus,
+                  emailVerified: clientData.emailVerified,
+                  photoURL: photoURL
+                });
+              } else {
+                console.warn('⚠️ Client document does not exist during refresh');
               }
             } catch (error) {
               console.warn('⚠️ Could not fetch client document:', error);
+            }
+          } else if (roleData.role !== 'client') {
+            // For admin/other users, load photoURL from 'users' collection
+            try {
+              const userRef = doc(db, 'users', firebaseUser.uid);
+              const userDoc = await getDoc(userRef);
+              if (userDoc.exists()) {
+                const userDocData = userDoc.data();
+                photoURL = userDocData.photoURL || userDocData.photoUrl || null;
+              }
+            } catch (error) {
+              console.warn('⚠️ Could not fetch user document for photoURL:', error);
             }
           }
           
@@ -844,14 +950,117 @@ export const AuthProvider = ({ children }) => {
             username: roleData.username,
             accountStatus: accountStatus,
             otpVerified: otpVerified,
-            displayName: firebaseUser.displayName
+            createdBy: createdBy, // Include createdBy to identify Google sign-in users
+            displayName: firebaseUser.displayName,
+            photoURL: photoURL // Include photoURL from Firestore
           };
           
+          console.log('🔄 refreshUser - Setting new user state:', {
+            email: userData.email,
+            accountStatus: userData.accountStatus,
+            otpVerified: userData.otpVerified,
+            createdBy: userData.createdBy,
+            emailVerified: userData.emailVerified,
+            role: userData.role
+          });
+          
           setUser(userData);
-          console.log('✅ User state refreshed:', userData.emailVerified, 'OTP Verified:', otpVerified);
+          // Store in localStorage for persistence
+          localStorage.setItem('guardianwaves_custom_user', JSON.stringify(userData));
+          console.log('✅ User state refreshed and stored:', {
+            email: userData.email,
+            accountStatus: userData.accountStatus,
+            otpVerified: userData.otpVerified,
+            emailVerified: userData.emailVerified
+          });
         }
       } catch (error) {
         console.error('❌ Error refreshing user:', error);
+      }
+    } else {
+      // If no Firebase Auth user, try to refresh from localStorage and Firestore
+      const storedUser = localStorage.getItem('guardianwaves_custom_user');
+      if (storedUser) {
+        try {
+          const customUser = JSON.parse(storedUser);
+          const roleData = await getUserRole(customUser.uid, customUser.email);
+          
+          if (roleData) {
+            let otpVerified = false; // Default to false (must be explicitly verified)
+            let accountStatus = roleData.accountStatus || 'active';
+            let createdBy = null; // Track how user was created
+            
+            let photoURL = null;
+            
+            if (roleData.role === 'client') {
+              try {
+                const clientRef = doc(db, 'client', customUser.uid);
+                const clientDoc = await getDoc(clientRef);
+                
+                if (clientDoc.exists()) {
+                  const clientData = clientDoc.data();
+                  createdBy = clientData.createdBy; // Fetch createdBy from Firestore
+                  
+                  // CRITICAL: Google sign-in users never need OTP verification
+                  // If user was created via Google sign-in, skip OTP check
+                  if (createdBy === 'google-signin') {
+                    console.log('✅ Google sign-in user detected in refreshUser (localStorage) - skipping OTP');
+                    otpVerified = true; // Google sign-in users are auto-verified
+                    accountStatus = 'active'; // Ensure active status
+                  } else {
+                    // Manual sign-up users - check OTP status normally
+                    otpVerified = clientData.otpVerified === true; // Only true if explicitly set to true
+                  }
+                  
+                  accountStatus = clientData.accountStatus || accountStatus;
+                  // Load photoURL from Firestore (client uses photoUrl - camelCase)
+                  photoURL = clientData.photoUrl || clientData.photoURL || null;
+                  
+                  console.log('🔍 Refresh (localStorage) - Client data from Firestore:', {
+                    createdBy: createdBy,
+                    otpVerified: clientData.otpVerified,
+                    accountStatus: clientData.accountStatus,
+                    photoURL: photoURL
+                  });
+                }
+              } catch (error) {
+                console.warn('⚠️ Could not fetch client document during refresh:', error);
+              }
+            } else if (roleData.role !== 'client') {
+              // For admin/other users, load photoURL from 'users' collection
+              try {
+                const userRef = doc(db, 'users', customUser.uid);
+                const userDoc = await getDoc(userRef);
+                if (userDoc.exists()) {
+                  const userDocData = userDoc.data();
+                  photoURL = userDocData.photoURL || userDocData.photoUrl || null;
+                }
+              } catch (error) {
+                console.warn('⚠️ Could not fetch user document for photoURL:', error);
+              }
+            }
+            
+            const userData = {
+              ...customUser,
+              role: roleData.role,
+              accountStatus: accountStatus,
+              otpVerified: otpVerified,
+              createdBy: createdBy, // Include createdBy to identify Google sign-in users
+              photoURL: photoURL || customUser.photoURL || null
+            };
+            
+            setUser(userData);
+            localStorage.setItem('guardianwaves_custom_user', JSON.stringify(userData));
+            console.log('✅ User state refreshed from Firestore:', {
+              email: userData.email,
+              accountStatus: userData.accountStatus,
+              otpVerified: userData.otpVerified,
+              createdBy: userData.createdBy
+            });
+          }
+        } catch (error) {
+          console.error('❌ Error refreshing user from localStorage:', error);
+        }
       }
     }
   };

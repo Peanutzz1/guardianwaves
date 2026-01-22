@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../firebase';
-import { collection, getDocs, doc, updateDoc, deleteDoc, getDoc, setDoc, query, where } from 'firebase/firestore';
+import { collection, getDocs, doc, updateDoc, deleteDoc, getDoc, query, where } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
-import { customAuthService } from '../services/customAuthService';
 import archiveService from '../services/archiveService';
 import { toast } from 'react-toastify';
 import '../styles/client-accounts.css';
+import AdminMenu from './admin/AdminMenu';
 
 function ClientAccounts() {
   const { user } = useAuth();
@@ -18,14 +18,8 @@ function ClientAccounts() {
   const [selectedClient, setSelectedClient] = useState(null);
   const [showAccountDetails, setShowAccountDetails] = useState(false);
   const [accountStatus, setAccountStatus] = useState('all'); // 'all', 'active', 'inactive', 'suspended'
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newClient, setNewClient] = useState({
-    name: '',
-    email: '',
-    role: 'client',
-    vesselName: '',
-    password: ''
-  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const checkUserRoleAndFetchClients = async () => {
@@ -77,6 +71,8 @@ function ClientAccounts() {
     }
 
     setFilteredClients(filtered);
+    // Reset to first page when filters change
+    setCurrentPage(1);
   }, [searchTerm, accountStatus, clients]);
 
   // Function to fetch vessel names for a specific client
@@ -157,65 +153,6 @@ function ClientAccounts() {
       } else {
         toast.error('Failed to fetch client accounts: ' + error.message);
       }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCreateClient = async (e) => {
-    e.preventDefault();
-    
-    if (!newClient.name || !newClient.email || !newClient.password) {
-      toast.error('Please fill in username, email, and password fields');
-      return;
-    }
-
-    if (newClient.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-
-    // Add email validation
-    if (!newClient.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      
-      // Use custom auth service to create client account
-      const result = await customAuthService.createClientAccount({
-        username: newClient.email, // Use email as username
-        email: newClient.email,
-        password: newClient.password,
-        vesselName: newClient.vesselName || '',
-        role: newClient.role,
-        createdBy: user.uid,
-        accountStatus: 'active',
-        createdAt: new Date().toISOString(),
-        lastUpdated: new Date().toISOString()
-      });
-      
-      if (result.success) {
-        toast.success('Client account created successfully');
-        setShowCreateModal(false);
-        setNewClient({
-          name: '',
-          email: '',
-          role: 'client',
-          vesselName: '',
-          password: ''
-        });
-        
-        // Refresh the list
-        fetchClients();
-      } else {
-        toast.error('Failed to create client account: ' + result.error);
-      }
-    } catch (error) {
-      console.error('Error creating client:', error);
-      toast.error('Failed to create client account: ' + error.message);
     } finally {
       setLoading(false);
     }
@@ -329,6 +266,12 @@ function ClientAccounts() {
     }
   };
 
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredClients.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedClients = filteredClients.slice(startIndex, endIndex);
+
   if (loading) {
     return (
       <div className="client-accounts-container">
@@ -342,20 +285,12 @@ function ClientAccounts() {
 
   return (
     <div className="client-accounts-container">
+      <AdminMenu />
       {/* Header */}
       <div className="page-header">
         <div className="header-content">
           <h1>Client Accounts</h1>
           <p>Manage client user accounts and login credentials</p>
-        </div>
-        <div className="header-actions">
-          <button 
-            className="btn btn-primary"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <i className="fas fa-plus"></i>
-            Create New Client
-          </button>
         </div>
       </div>
 
@@ -399,21 +334,22 @@ function ClientAccounts() {
             <p>No client accounts found</p>
           </div>
         ) : (
-          <div className="table-responsive">
-            <table className="clients-table">
-              <thead>
-                <tr>
-                  <th>Username</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Vessel Name</th>
-                  <th>Account Status</th>
-                  <th>Created Date</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredClients.map((client) => (
+          <>
+            <div className="table-responsive">
+              <table className="clients-table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Vessel Name</th>
+                    <th>Account Status</th>
+                    <th>Created Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedClients.map((client) => (
                   <tr key={client.id}>
                     <td>
                       <div className="client-info">
@@ -470,104 +406,74 @@ function ClientAccounts() {
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Controls */}
+            {filteredClients.length > itemsPerPage && (
+              <div className="pagination-controls">
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  title="Previous page"
+                >
+                  <i className="fas fa-chevron-left"></i>
+                  Previous
+                </button>
+                
+                <div className="pagination-info">
+                  <span>Page {currentPage} of {totalPages}</span>
+                  <span className="pagination-count">
+                    Showing {startIndex + 1}-{Math.min(endIndex, filteredClients.length)} of {filteredClients.length}
+                  </span>
+                </div>
+                
+                {totalPages > 1 && (
+                  <div className="pagination-numbers">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => {
+                      // Show first page, last page, current page, and pages around current
+                      if (
+                        pageNum === 1 ||
+                        pageNum === totalPages ||
+                        (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                      ) {
+                        return (
+                          <button
+                            key={pageNum}
+                            className={`pagination-number ${currentPage === pageNum ? 'active' : ''}`}
+                            onClick={() => setCurrentPage(pageNum)}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      } else if (
+                        pageNum === currentPage - 2 ||
+                        pageNum === currentPage + 2
+                      ) {
+                        return <span key={pageNum} className="pagination-ellipsis">...</span>;
+                      }
+                      return null;
+                    })}
+                  </div>
+                )}
+                
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  title="Next page"
+                >
+                  Next
+                  <i className="fas fa-chevron-right"></i>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      {/* Create Client Modal */}
-      {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Create New Client Account</h3>
-              <button 
-                className="modal-close"
-                onClick={() => setShowCreateModal(false)}
-              >
-                <i className="fas fa-times"></i>
-              </button>
-            </div>
-            
-            <div className="modal-body">
-              <form onSubmit={handleCreateClient}>
-                <div className="form-group">
-                  <label>Username *</label>
-                  <input
-                    type="text"
-                    value={newClient.name}
-                    onChange={(e) => setNewClient({...newClient, name: e.target.value})}
-                    placeholder="Enter username"
-                    required
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label>Email Address *</label>
-                  <input
-                    type="email"
-                    value={newClient.email}
-                    onChange={(e) => setNewClient({...newClient, email: e.target.value})}
-                    placeholder="Enter email address"
-                    required
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label>Role</label>
-                  <select
-                    value={newClient.role}
-                    onChange={(e) => setNewClient({...newClient, role: e.target.value})}
-                  >
-                    <option value="client">Client</option>
-                    <option value="officer">Officer</option>
-                  </select>
-                </div>
-                
-                <div className="form-group">
-                  <label>Vessel Name</label>
-                  <input
-                    type="text"
-                    value={newClient.vesselName}
-                    onChange={(e) => setNewClient({...newClient, vesselName: e.target.value})}
-                    placeholder="Enter vessel name"
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label>Password *</label>
-                  <input
-                    type="password"
-                    value={newClient.password}
-                    onChange={(e) => setNewClient({...newClient, password: e.target.value})}
-                    placeholder="Minimum 6 characters"
-                    required
-                  />
-                </div>
-                
-                <div className="modal-footer">
-                  <button 
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setShowCreateModal(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button 
-                    type="submit"
-                    className="btn btn-primary"
-                    disabled={loading}
-                  >
-                    Create Account
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Account Details Modal */}
       {showAccountDetails && selectedClient && (

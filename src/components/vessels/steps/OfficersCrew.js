@@ -20,6 +20,16 @@ const OfficersCrew = ({ form, setForm, validation, loading }) => {
   const fileInputRef = useRef();
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
+
+  // Truncate long file names for display
+  const truncateFileName = (fileName, maxLength = 30) => {
+    if (!fileName) return '';
+    if (fileName.length <= maxLength) return fileName;
+    const extension = fileName.substring(fileName.lastIndexOf('.'));
+    const nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.'));
+    const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length - 3) + '...';
+    return truncatedName + extension;
+  };
   
   // Certificate Scanner Modal States
   const [showScannerModal, setShowScannerModal] = useState(false);
@@ -804,7 +814,7 @@ const OfficersCrew = ({ form, setForm, validation, loading }) => {
                     <div className="file-preview">
                       <img src={previewUrl} alt="Certificate preview" />
                       <div className="file-info">
-                        <span className="file-name">{selectedFile?.name}</span>
+                        <span className="file-name" title={selectedFile?.name}>{truncateFileName(selectedFile?.name)}</span>
                         <span className="file-size">{(selectedFile?.size / 1024 / 1024).toFixed(2)} MB</span>
                       </div>
                     </div>

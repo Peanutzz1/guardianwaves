@@ -1,0 +1,422 @@
+/* Vessel Arrival & Departure Log Modal Styles */
+
+.vessel-log-modal-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-6);
+  animation: fadeIn 0.3s ease-out;
+  overflow-y: auto;
+}
+
+/* Adjust modal position to respect sidebar - default assumes sidebar is visible in ClientDashboard */
+.client-dashboard-container .vessel-log-modal-container {
+  left: 330px;
+}
+
+/* For ClientLayout, modal appears over everything but sidebar remains visible */
+.client-layout .vessel-log-modal-container {
+  left: 0;
+}
+
+/* When sidebar is open in ClientLayout, adjust if needed */
+.client-layout .client-sidebar.open ~ * .vessel-log-modal-container {
+  left: 0;
+}
+
+@media (max-width: 1024px) {
+  .client-dashboard-container .vessel-log-modal-container {
+    left: 300px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vessel-log-modal {
+  background: white;
+  width: 100%;
+  max-width: 1000px;
+  max-height: 90vh;
+  height: auto;
+  min-height: 600px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: modalSlideIn 0.3s ease-out;
+  position: relative;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vessel-log-modal .modal-header {
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  color: white;
+  padding: var(--spacing-6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: none;
+}
+
+.vessel-log-modal .modal-header h2 {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  color: white;
+}
+
+.vessel-log-modal .close-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-all);
+}
+
+.vessel-log-modal .close-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: rotate(90deg);
+}
+
+.vessel-log-modal .close-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vessel-log-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.vessel-log-form .modal-content {
+  padding: var(--spacing-6);
+  overflow-y: auto;
+  flex: 1;
+  overflow-x: hidden;
+}
+
+/* Movement Type Selector */
+.movement-type-selector {
+  margin-bottom: var(--spacing-6);
+  padding: var(--spacing-4);
+  background: var(--background-light);
+  border-radius: var(--radius-lg);
+}
+
+.movement-type-label {
+  display: block;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-3);
+  font-size: var(--font-size-base);
+}
+
+.movement-type-buttons {
+  display: flex;
+  gap: var(--spacing-3);
+}
+
+.movement-btn {
+  flex: 1;
+  padding: var(--spacing-4);
+  border: 2px solid var(--border-color);
+  background: white;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition-all);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.movement-btn:hover {
+  border-color: var(--primary-color);
+  background: var(--background-light);
+}
+
+.movement-btn.active {
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  color: white;
+  border-color: var(--primary-color);
+  box-shadow: 0 2px 8px rgba(10, 38, 71, 0.2);
+}
+
+.movement-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.movement-btn i {
+  font-size: var(--font-size-lg);
+}
+
+/* Form Sections */
+.form-section {
+  margin-bottom: var(--spacing-8);
+  padding-bottom: var(--spacing-6);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-6);
+  padding-bottom: var(--spacing-3);
+  border-bottom: 2px solid var(--primary-color);
+}
+
+.section-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  color: white;
+  border-radius: var(--radius-circle);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+}
+
+/* Form Rows and Groups */
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-4);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-2);
+  font-size: var(--font-size-sm);
+}
+
+.form-group .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  padding: var(--spacing-3);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  transition: var(--transition-all);
+  font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(10, 38, 71, 0.1);
+}
+
+.form-group input:disabled,
+.form-group textarea:disabled,
+.form-group select:disabled {
+  background: var(--background-light);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.field-hint {
+  display: block;
+  margin-top: var(--spacing-1);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* Error and Success Messages */
+.error-message {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-4);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  border-left: 4px solid #ef4444;
+}
+
+.error-message i {
+  font-size: var(--font-size-lg);
+}
+
+.success-message {
+  background: #d1fae5;
+  color: #065f46;
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-4);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  border-left: 4px solid #10b981;
+}
+
+.success-message i {
+  font-size: var(--font-size-lg);
+}
+
+/* Modal Actions */
+.vessel-log-modal .modal-actions {
+  padding: var(--spacing-6);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+  background: var(--background-light);
+}
+
+.vessel-log-modal .modal-actions .btn-primary,
+.vessel-log-modal .modal-actions .btn-secondary {
+  min-width: 140px;
+  padding: var(--spacing-3) var(--spacing-6);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  transition: var(--transition-all);
+}
+
+.vessel-log-modal .modal-actions .btn-primary:disabled,
+.vessel-log-modal .modal-actions .btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Tertiary Card Styles */
+.action-card.tertiary-card {
+  border-left: 4px solid #8b5cf6;
+}
+
+.action-btn.tertiary {
+  background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+  color: white;
+  border: none;
+}
+
+.action-btn.tertiary:hover {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .vessel-log-modal-container {
+    padding: var(--spacing-2);
+  }
+
+  .vessel-log-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 95vh;
+    border-radius: var(--radius-lg);
+  }
+
+  .vessel-log-modal .modal-header {
+    padding: var(--spacing-4);
+  }
+
+  .vessel-log-modal .modal-header h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  .vessel-log-form .modal-content {
+    padding: var(--spacing-4);
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .movement-type-buttons {
+    flex-direction: column;
+  }
+
+  .section-title {
+    font-size: var(--font-size-lg);
+  }
+
+  .vessel-log-modal .modal-actions {
+    flex-direction: column;
+  }
+
+  .vessel-log-modal .modal-actions .btn-primary,
+  .vessel-log-modal .modal-actions .btn-secondary {
+    width: 100%;
+  }
+}
+

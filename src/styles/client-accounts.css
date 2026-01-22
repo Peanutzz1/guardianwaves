@@ -148,10 +148,66 @@
 
 .table-responsive {
   overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  /* Add visual scroll indicators */
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary-color) var(--background-light);
+}
+
+/* Custom scrollbar for better visibility */
+.table-responsive::-webkit-scrollbar {
+  height: 8px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+  background: var(--background-light);
+  border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+  background: var(--primary-color);
+  border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-dark);
+}
+
+/* Add fade effect at edges to indicate scrollable content */
+.table-responsive::before,
+.table-responsive::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 8px; /* Match scrollbar height */
+  width: 20px;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+}
+
+.table-responsive::before {
+  left: 0;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.9), transparent);
+  opacity: 0;
+}
+
+.table-responsive::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.9), transparent);
+  opacity: 0;
+}
+
+/* Show fade effect when scrollable */
+.table-responsive:not(:hover)::after {
+  opacity: 1;
 }
 
 .clients-table {
   width: 100%;
+  min-width: 1200px; /* Ensure all columns are visible */
   border-collapse: collapse;
 }
 
@@ -165,6 +221,38 @@
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+/* Set minimum widths for columns to prevent truncation */
+.clients-table th:nth-child(1),
+.clients-table td:nth-child(1) {
+  min-width: 180px; /* Username */
+}
+
+.clients-table th:nth-child(2),
+.clients-table td:nth-child(2) {
+  min-width: 200px; /* Email */
+}
+
+.clients-table th:nth-child(3),
+.clients-table td:nth-child(3) {
+  min-width: 100px; /* Role */
+}
+
+.clients-table th:nth-child(4),
+.clients-table td:nth-child(4) {
+  min-width: 200px; /* Vessel Name */
+}
+
+.clients-table th:nth-child(5),
+.clients-table td:nth-child(5) {
+  min-width: 130px; /* Account Status */
+}
+
+.clients-table th:nth-child(6),
+.clients-table td:nth-child(6) {
+  min-width: 120px; /* Created Date */
 }
 
 .clients-table td {
@@ -213,6 +301,17 @@
 
 .clients-table td:last-child {
   text-align: left; /* Actions column */
+  white-space: nowrap; /* Prevent action buttons from wrapping */
+  min-width: 200px; /* Ensure actions column has enough space */
+}
+
+.clients-table th:last-child {
+  min-width: 200px;
+}
+
+/* Ensure sticky positioning works with hover states */
+.clients-table tbody tr:hover td:last-child {
+  background: var(--background-light);
 }
 
 /* Client Info */
@@ -666,7 +765,114 @@
   font-weight: 600;
 }
 
+/* Pagination Controls */
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: white;
+  border-top: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.pagination-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition-all);
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: var(--background-light);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 123, 255, 0.1);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pagination-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.pagination-numbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination-number {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition-all);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pagination-number:hover {
+  background: var(--background-light);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+.pagination-number.active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+}
+
+.pagination-ellipsis {
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
 /* Responsive Design */
+@media (max-width: 1400px) {
+  .clients-table {
+    min-width: 1000px; /* Slightly reduce min-width for medium screens */
+  }
+}
+
 @media (max-width: 768px) {
   .client-accounts-container {
     padding: 1rem;
@@ -687,8 +893,35 @@
     max-width: none;
   }
   
+  .clients-table {
+    min-width: 900px; /* Keep minimum width for mobile to allow scrolling */
+  }
+  
   .action-buttons {
+    flex-wrap: nowrap; /* Keep buttons in a row */
+    gap: 0.25rem; /* Reduce gap on mobile */
+  }
+  
+  .btn-sm {
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0.4rem;
+  }
+  
+  .pagination-controls {
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+  
+  .pagination-info {
+    order: -1;
+    margin-bottom: 8px;
+  }
+  
+  .pagination-numbers {
     flex-wrap: wrap;
+    justify-content: center;
   }
   
   .client-accounts-container .modal-content {
@@ -705,6 +938,7 @@
 @media (max-width: 480px) {
   .clients-table {
     font-size: 0.875rem;
+    min-width: 850px; /* Maintain minimum width for very small screens */
   }
   
   .clients-table th,
@@ -713,7 +947,14 @@
   }
   
   .action-buttons {
-    flex-direction: column;
-    gap: 0.25rem;
+    flex-wrap: nowrap; /* Keep buttons horizontal */
+    gap: 0.2rem;
+  }
+  
+  .btn-sm {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0.3rem;
+    font-size: 0.75rem;
   }
 }

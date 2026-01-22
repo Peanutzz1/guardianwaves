@@ -1,5 +1,7 @@
 import { db } from '../firebase';
 import { doc, updateDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import loggingService from './loggingService';
+import { sendVesselApprovalEmail } from './vesselApprovalEmailService';
 
 /**
  * Multi-Step Vessel Approval Service
@@ -145,7 +147,7 @@ class VesselApprovalService {
       errors.push('Vessel name is required');
     }
     if (!vesselData.imoNumber || vesselData.imoNumber.trim() === '') {
-      errors.push('IMO number is required');
+      errors.push('Official number is required');
     }
     if (!vesselData.vesselType || vesselData.vesselType.trim() === '') {
       errors.push('Vessel type is required');
@@ -229,6 +231,101 @@ class VesselApprovalService {
 
       // Update vessel document
       await updateDoc(doc(db, 'vessels', vesselId), updateData);
+
+      // Send email notification when vessel is fully approved (step 5)
+      if (newStep === 5) {
+        try {
+          const vesselData = vesselDoc.data();
+          const userId = vesselData?.userId;
+          const vesselName = vesselData?.vesselName || 'Unknown Vessel';
+
+          if (userId) {
+            // Fetch client email from client collection
+            let clientEmail = null;
+            let clientName = null;
+
+            try {
+              // Try to get from 'client' collection first
+              const clientDoc = await getDoc(doc(db, 'client', userId));
+              if (clientDoc.exists()) {
+                const clientData = clientDoc.data();
+                clientEmail = clientData.email;
+                clientName = clientData.name || clientData.displayName || clientData.username;
+              } else {
+                // Try 'users' collection as fallback
+                const userDoc = await getDoc(doc(db, 'users', userId));
+                if (userDoc.exists()) {
+                  const userData = userDoc.data();
+                  clientEmail = userData.email;
+                  clientName = userData.name || userData.displayName || userData.username;
+                }
+              }
+            } catch (emailFetchError) {
+              console.error('❌ Error fetching client email:', emailFetchError);
+            }
+
+            if (clientEmail) {
+              console.log('📧 Sending approval email notification to:', clientEmail);
+              const emailResult = await sendVesselApprovalEmail(
+                vesselId,
+                vesselName,
+                clientEmail,
+                clientName
+              );
+
+              if (emailResult.success) {
+                console.log('✅ Approval email notification sent successfully');
+              } else {
+                console.warn('⚠️ Failed to send approval email notification:', emailResult.error);
+                // Don't fail the approval process if email fails
+              }
+            } else {
+              console.warn('⚠️ Client email not found for userId:', userId);
+            }
+          } else {
+            console.warn('⚠️ No userId found for vessel:', vesselId);
+          }
+        } catch (emailError) {
+          console.error('❌ Error sending approval email notification:', emailError);
+          // Don't fail the approval process if email fails
+        }
+      }
+
+      // Log admin action for approval step update
+      try {
+        const vesselData = vesselDoc.data();
+        const actionMap = {
+          1: 'VESSEL_STEP_APPROVED',
+          2: 'VESSEL_AWAITING_COAST_GUARD',
+          3: 'VESSEL_COAST_GUARD_VERIFIED',
+          4: 'VESSEL_AWAITING_FINAL_APPROVAL',
+          5: 'VESSEL_APPROVED',
+          '-1': 'VESSEL_REJECTED'
+        };
+        
+        const action = actionMap[newStep] || 'VESSEL_APPROVAL_STEP_UPDATED';
+        const adminRole = adminUser?.role || 'admin';
+        
+        await loggingService.logAdminEvent(
+          action,
+          adminUser?.uid || 'system',
+          adminUser?.email || adminUser?.displayName || 'system',
+          adminRole,
+          `Updated vessel "${vesselData?.vesselName || 'Unknown'}" to step ${newStep}: ${stepDetails.name}`,
+          {
+            vesselId,
+            vesselName: vesselData?.vesselName,
+            approvalStep: newStep,
+            stepName: stepDetails.name,
+            comments: comments || stepDetails.description,
+            previousStep: currentData.approvalStep,
+            userId: vesselData?.userId
+          }
+        );
+      } catch (logError) {
+        console.error('❌ Error logging approval step update:', logError);
+        // Don't fail the operation if logging fails
+      }
 
       console.log(`✅ Successfully updated vessel ${vesselId} to step ${newStep}`);
 

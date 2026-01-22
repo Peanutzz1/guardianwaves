@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import ClientLayout from './ClientLayout';
 import '../styles/client-archive-records.css';
 
-// CLIENT-SIDE ARCHIVE RECORDS - FOR OFFICERS/CREW AND CERTIFICATES
+// CLIENT-SIDE TRASH (ARCHIVE RECORDS) - FOR OFFICERS/CREW AND CERTIFICATES
 // SEPARATE FROM ADMIN ARCHIVE RECORDS
 
 const ClientArchiveRecords = () => {
@@ -67,7 +67,7 @@ const ClientArchiveRecords = () => {
         restored: 0,
         recentlyDeleted: 0
       });
-      toast.error(`Failed to load archived officers/crew: ${error.message || 'Unknown error'}`);
+      toast.error(`Failed to load trash items: ${error.message || 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
@@ -172,7 +172,7 @@ const ClientArchiveRecords = () => {
       <div className="car-container">
         <div className="car-loading">
           <div className="car-spinner"></div>
-          <p>Loading archive records...</p>
+          <p>Loading trash...</p>
         </div>
       </div>
     );
@@ -183,8 +183,8 @@ const ClientArchiveRecords = () => {
       <div className="car-container">
         <div className="car-header">
           <div className="car-header-content">
-            <h1>🗂️ Archive Records</h1>
-            <p>View and restore deleted officers/crew and certificates</p>
+            <h1>🗑️ Trash</h1>
+            <p>View and restore removed officers/crew and certificates</p>
           </div>
         </div>
 
@@ -192,11 +192,11 @@ const ClientArchiveRecords = () => {
       <div className="car-statistics-grid">
         <div className="car-stat-card">
           <div className="car-stat-icon car-stat-total">
-            <i className="fas fa-archive"></i>
+            <i className="fas fa-trash"></i>
           </div>
           <div className="car-stat-content">
             <h3>{statistics.total}</h3>
-            <p>Total Archived</p>
+            <p>Total in Trash</p>
           </div>
         </div>
 
@@ -241,7 +241,7 @@ const ClientArchiveRecords = () => {
               onChange={(e) => handleFilterChange('status', e.target.value)}
             >
               <option value="all">All Statuses</option>
-              <option value="archived">Archived</option>
+              <option value="archived">In Trash</option>
               <option value="restored">Restored</option>
             </select>
           </div>
@@ -284,10 +284,10 @@ const ClientArchiveRecords = () => {
       <div className="car-table-container">
         {archives.length === 0 ? (
           <div className="car-empty-state">
-            <i className="fas fa-archive"></i>
-            <h3>No Archived Records</h3>
-            <p>You haven't deleted any officers/crew or certificates yet.</p>
-            <p className="car-empty-hint">When you delete officers/crew or certificates from your vessel, they'll be archived here and can be recovered anytime.</p>
+            <i className="fas fa-trash"></i>
+            <h3>Trash is Empty</h3>
+            <p>You haven't removed any officers/crew or certificates yet.</p>
+            <p className="car-empty-hint">When you delete officers/crew or certificates from your vessel, they'll move to trash here and can be recovered anytime.</p>
           </div>
         ) : (
           <table className="car-table">
@@ -328,7 +328,7 @@ const ClientArchiveRecords = () => {
                     <td>{archive.deletedAt?.toLocaleDateString()}</td>
                     <td>
                       <span className={`car-badge car-badge-${archive.status}`}>
-                        {archive.status === 'archived' && '📦 Archived'}
+                        {archive.status === 'archived' && '🗑️ In Trash'}
                         {archive.status === 'restored' && '♻️ Restored'}
                       </span>
                     </td>
@@ -419,7 +419,7 @@ const ClientArchiveRecords = () => {
               </div>
 
               <div className="car-detail-section">
-                <h3>Archive Information</h3>
+                <h3>Trash Details</h3>
                 <div className="car-detail-grid">
                   <div className="car-detail-group">
                     <label>Deleted On:</label>

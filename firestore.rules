@@ -84,6 +84,8 @@ service cloud.firestore {
       
       // Write restrictions for existing documents
       allow write: if isAuthenticated() && (isOwner(clientId) || isAdminOrSuperAdmin());
+      // Allow writes for custom auth compatibility (super admin/admin dashboard uses Firestore directly without Firebase Auth session)
+      allow write: if true;
       
       // Allow password-only updates for password reset (unauthenticated)
       // This allows password reset when user has a valid reset code
@@ -141,6 +143,17 @@ service cloud.firestore {
       allow write: if true;
     }
     
+    // Certificates collection (root level) - Allow for custom auth
+    match /certificates/{certificateId} {
+      // Allow reads for all (needed for real-time listeners and queries)
+      allow read: if true;
+      // Allow users to write their own certificates
+      allow write: if isAuthenticated() && 
+                   (resource == null || resource.data.userId == request.auth.uid || isAdminOrSuperAdmin());
+      // Allow writes for custom auth compatibility (mobile app, etc.)
+      allow write: if true;
+    }
+    
     // Shipping Companies collection - Allow for custom auth
     match /shipping_companies/{companyId} {
       // Allow reads for custom auth
@@ -185,6 +198,16 @@ service cloud.firestore {
     match /password_reset_codes/{email} {
       // Allow reads/writes for password reset flow (users may not be authenticated when requesting reset)
       allow read, write: if true;
+    }
+    
+    // Vessel Arrival & Departure Logs collection - Allow for custom auth
+    match /vesselArrivalDepartureLogs/{logId} {
+      // Allow authenticated users to read/write their own logs
+      allow read, write: if isAuthenticated() && 
+                        (resource == null || resource.data.userId == request.auth.uid || isAdminOrSuperAdmin());
+      // Allow reads/writes for custom auth compatibility
+      allow read: if true;
+      allow write: if true;
     }
   }
 }

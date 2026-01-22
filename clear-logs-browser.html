@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clear All Logs - GuardianWaves</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .warning h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .warning p {
+            color: #856404;
+            line-height: 1.6;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 30px;
+            border-radius: 4px;
+        }
+        
+        .info-box p {
+            color: #0d47a1;
+            line-height: 1.6;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.3);
+        }
+        
+        .btn-danger:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+        
+        .progress {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .progress.active {
+            display: block;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        
+        .log-output {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .log-output.active {
+            display: block;
+        }
+        
+        .log-output .log-entry {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        
+        .log-output .log-success {
+            color: #4ec9b0;
+        }
+        
+        .log-output .log-error {
+            color: #f48771;
+        }
+        
+        .log-output .log-info {
+            color: #569cd6;
+        }
+        
+        .log-output .log-warning {
+            color: #dcdcaa;
+        }
+        
+        .summary {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .summary.active {
+            display: block;
+        }
+        
+        .summary h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+        
+        .summary-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .summary-value {
+            color: #333;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗑️ Clear All Logs</h1>
+        <p class="subtitle">Remove all admin audit logs and system logs from the database</p>
+        
+        <div class="warning">
+            <h3>⚠️ Warning</h3>
+            <p>This operation will permanently delete ALL documents from:</p>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li><strong>system_logs</strong> collection (system logs and admin audit logs)</li>
+                <li><strong>audit_logs</strong> collection (legacy audit logs, if exists)</li>
+            </ul>
+            <p style="margin-top: 10px;"><strong>This action cannot be undone!</strong></p>
+        </div>
+        
+        <div class="info-box">
+            <p><strong>Note:</strong> Make sure you're logged in as a Super Admin with proper permissions to delete logs.</p>
+        </div>
+        
+        <div class="button-group">
+            <button id="clearBtn" class="btn-danger" onclick="clearAllLogs()">
+                Clear All Logs
+            </button>
+            <button id="cancelBtn" class="btn-secondary" onclick="window.close()">
+                Cancel
+            </button>
+        </div>
+        
+        <div id="progress" class="progress">
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill">0%</div>
+            </div>
+            <p id="progressText" style="text-align: center; color: #666; margin-top: 10px;">Initializing...</p>
+        </div>
+        
+        <div id="logOutput" class="log-output"></div>
+        
+        <div id="summary" class="summary">
+            <h3>📊 Cleanup Summary</h3>
+            <div id="summaryContent"></div>
+        </div>
+    </div>
+
+    <!-- Import Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getFirestore, collection, getDocs, deleteDoc, doc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyAbVNA09E5yHKOpdwUTax_0yv1SfJxvEO4",
+            authDomain: "guardianwaves-68df1.firebaseapp.com",
+            projectId: "guardianwaves-68df1",
+            storageBucket: "guardianwaves-68df1.appspot.com",
+            messagingSenderId: "268881505490",
+            appId: "1:268881505490:web:67983a7869fae4c2af110b",
+            measurementId: "G-H2W1ZSWCK2"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        // Make functions available globally
+        window.firebaseDb = db;
+        window.firestoreFunctions = {
+            collection,
+            getDocs,
+            deleteDoc,
+            doc,
+            writeBatch
+        };
+        
+        // Logging function
+        function log(message, type = 'info') {
+            const logOutput = document.getElementById('logOutput');
+            logOutput.classList.add('active');
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = message;
+            logOutput.appendChild(logEntry);
+            logOutput.scrollTop = logOutput.scrollHeight;
+            
+            console.log(message);
+        }
+        
+        // Update progress
+        function updateProgress(percent, text) {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            const progress = document.getElementById('progress');
+            
+            progress.classList.add('active');
+            progressFill.style.width = percent + '%';
+            progressFill.textContent = percent + '%';
+            progressText.textContent = text;
+        }
+        
+        // Delete collection function
+        async function deleteCollection(collectionName) {
+            const { collection, getDocs, deleteDoc, doc, writeBatch } = window.firestoreFunctions;
+            const db = window.firebaseDb;
+            
+            log(`\n🗑️  Starting deletion of '${collectionName}' collection...`, 'info');
+            
+            try {
+                const collectionRef = collection(db, collectionName);
+                let totalDeleted = 0;
+                let batchCount = 0;
+                
+                // Keep fetching and deleting in batches until no more documents
+                while (true) {
+                    // Fetch documents
+                    const snapshot = await getDocs(collectionRef);
+                    
+                    if (snapshot.empty) {
+                        log(`✅ No more documents in '${collectionName}' collection`, 'success');
+                        break;
+                    }
+                    
+                    const batchSize = snapshot.size;
+                    log(`📊 Found ${batchSize} documents in batch ${batchCount + 1}`, 'info');
+                    updateProgress(50, `Deleting batch ${batchCount + 1}...`);
+                    
+                    // Create a batch for deletion (max 500 per batch)
+                    const batch = writeBatch(db);
+                    let currentBatchSize = 0;
+                    
+                    snapshot.docs.forEach((docSnapshot) => {
+                        if (currentBatchSize < 500) {
+                            batch.delete(doc(db, collectionName, docSnapshot.id));
+                            currentBatchSize++;
+                        }
+                    });
+                    
+                    // Commit the batch
+                    await batch.commit();
+                    totalDeleted += currentBatchSize;
+                    batchCount++;
+                    
+                    log(`✅ Deleted ${currentBatchSize} documents (Total: ${totalDeleted})`, 'success');
+                    updateProgress(50, `Deleted ${totalDeleted} documents so far...`);
+                    
+                    // If we got less documents than expected, we might be done
+                    // But we'll check again in the next iteration
+                }
+                
+                log(`\n✅ Successfully deleted ${totalDeleted} documents from '${collectionName}' collection`, 'success');
+                return { success: true, deleted: totalDeleted };
+                
+            } catch (error) {
+                if (error.code === 'not-found' || error.message?.includes('not found')) {
+                    log(`ℹ️  Collection '${collectionName}' does not exist or is empty`, 'info');
+                    return { success: true, deleted: 0, message: 'Collection does not exist' };
+                }
+                
+                log(`❌ Error deleting '${collectionName}' collection: ${error.message}`, 'error');
+                return { success: false, error: error.message };
+            }
+        }
+        
+        // Main clear function
+        window.clearAllLogs = async function() {
+            const clearBtn = document.getElementById('clearBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            
+            // Confirm action
+            const confirmed = confirm(
+                '⚠️ WARNING: This will permanently delete ALL admin audit logs and system logs!\n\n' +
+                'This action cannot be undone. Are you absolutely sure?'
+            );
+            
+            if (!confirmed) {
+                return;
+            }
+            
+            // Disable buttons
+            clearBtn.disabled = true;
+            cancelBtn.disabled = true;
+            clearBtn.textContent = 'Clearing...';
+            
+            // Clear log output
+            document.getElementById('logOutput').innerHTML = '';
+            document.getElementById('summary').classList.remove('active');
+            
+            log('🚀 Starting log cleanup process...', 'info');
+            log('⚠️  WARNING: This will permanently delete all admin audit logs and system logs!', 'warning');
+            
+            updateProgress(10, 'Initializing cleanup...');
+            
+            const results = {
+                system_logs: null,
+                audit_logs: null
+            };
+            
+            try {
+                // Delete from system_logs collection
+                updateProgress(30, 'Deleting system_logs collection...');
+                results.system_logs = await deleteCollection('system_logs');
+                
+                // Delete from audit_logs collection (if it exists)
+                updateProgress(70, 'Deleting audit_logs collection...');
+                results.audit_logs = await deleteCollection('audit_logs');
+                
+                // Summary
+                updateProgress(100, 'Cleanup complete!');
+                
+                const totalDeleted = (results.system_logs.deleted || 0) + (results.audit_logs.deleted || 0);
+                
+                log('\n' + '='.repeat(60), 'info');
+                log('📊 CLEANUP SUMMARY', 'info');
+                log('='.repeat(60), 'info');
+                log(`system_logs: ${results.system_logs.success ? '✅' : '❌'} ${results.system_logs.deleted || 0} documents deleted`, 
+                    results.system_logs.success ? 'success' : 'error');
+                log(`audit_logs: ${results.audit_logs.success ? '✅' : '❌'} ${results.audit_logs.deleted || 0} documents deleted`, 
+                    results.audit_logs.success ? 'success' : 'error');
+                log(`\n🎉 Total documents deleted: ${totalDeleted}`, 'success');
+                log('='.repeat(60), 'info');
+                
+                // Show summary
+                const summaryContent = document.getElementById('summaryContent');
+                summaryContent.innerHTML = `
+                    <div class="summary-item">
+                        <span class="summary-label">system_logs:</span>
+                        <span class="summary-value">${results.system_logs.deleted || 0} deleted</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">audit_logs:</span>
+                        <span class="summary-value">${results.audit_logs.deleted || 0} deleted</span>
+                    </div>
+                    <div class="summary-item" style="border-top: 2px solid #333; margin-top: 10px; padding-top: 15px;">
+                        <span class="summary-label" style="font-size: 18px;">Total:</span>
+                        <span class="summary-value" style="font-size: 18px; color: #667eea;">${totalDeleted} documents</span>
+                    </div>
+                `;
+                document.getElementById('summary').classList.add('active');
+                
+                if (results.system_logs.success && results.audit_logs.success) {
+                    log('\n✅ All logs have been successfully cleared!', 'success');
+                    clearBtn.textContent = '✅ Cleared Successfully';
+                } else {
+                    log('\n⚠️  Some errors occurred during cleanup. Please review the output above.', 'warning');
+                    clearBtn.textContent = '⚠️ Completed with Errors';
+                }
+                
+            } catch (error) {
+                log(`\n❌ Fatal error: ${error.message}`, 'error');
+                clearBtn.textContent = '❌ Error Occurred';
+                updateProgress(0, 'Error occurred');
+            } finally {
+                // Re-enable cancel button
+                cancelBtn.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>
+

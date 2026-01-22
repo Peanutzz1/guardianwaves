@@ -1244,206 +1244,123 @@
 
 /* Actions Column */
 .actions-col {
-  width: 100px;
+  width: auto;
+  min-width: 250px;
   text-align: center;
 }
 
 .table-actions {
   display: flex;
+  flex-direction: row;
   gap: 0.5rem;
   justify-content: center;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .table-view-btn,
 .table-edit-btn,
 .table-update-btn,
 .table-delete-btn {
-  width: 32px;
-  height: 32px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   transition: all 0.2s ease;
   font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
+  min-width: 80px;
+  width: auto;
+  white-space: nowrap;
+  flex: 1;
+  max-width: 100px;
 }
 
 .table-view-btn {
-  background: #10b981;
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
-  position: relative;
 }
 
 .table-view-btn:hover {
-  background: #059669;
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
-}
-
-.table-view-btn:hover::after {
-  content: 'View Details';
-  position: absolute;
-  bottom: -35px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1f2937;
-  color: white;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
+  background: linear-gradient(135deg, #059669, #047857);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
 }
 
 .table-edit-btn {
-  background: #3b82f6;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
   color: white;
-  position: relative;
 }
 
 .table-edit-btn:hover {
-  background: #2563eb;
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
-}
-
-.table-edit-btn:hover::after {
-  content: 'Edit Vessel';
-  position: absolute;
-  bottom: -35px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1f2937;
-  color: white;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
 }
 
 .table-edit-btn.disabled {
-  background: #9ca3af;
-  color: #d1d5db;
+  background: linear-gradient(135deg, #d1d5db, #9ca3af);
+  color: #6b7280;
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .table-edit-btn.disabled:hover {
-  background: #9ca3af;
+  background: linear-gradient(135deg, #d1d5db, #9ca3af);
   transform: none;
   box-shadow: none;
 }
 
-.table-edit-btn.disabled:hover::after {
-  content: 'Edit Disabled - Review Mode';
-  background: rgba(156, 163, 175, 0.9);
-}
-
 .table-update-btn.disabled {
-  background: #9ca3af;
-  color: #d1d5db;
+  background: linear-gradient(135deg, #d1d5db, #9ca3af);
+  color: #6b7280;
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .table-update-btn.disabled:hover {
-  background: #9ca3af;
+  background: linear-gradient(135deg, #d1d5db, #9ca3af);
   transform: none;
   box-shadow: none;
 }
 
-.table-update-btn.disabled:hover::after {
-  content: 'Update Disabled - Review Mode';
-  background: rgba(156, 163, 175, 0.9);
-}
-
 .table-delete-btn.disabled {
-  background: #9ca3af;
-  color: #d1d5db;
+  background: linear-gradient(135deg, #d1d5db, #9ca3af);
+  color: #6b7280;
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .table-delete-btn.disabled:hover {
-  background: #9ca3af;
+  background: linear-gradient(135deg, #d1d5db, #9ca3af);
   transform: none;
   box-shadow: none;
 }
 
-.table-delete-btn.disabled:hover::after {
-  content: 'Delete Disabled - Review Mode';
-  background: rgba(156, 163, 175, 0.9);
-}
-
 .table-update-btn {
-  background: #f59e0b;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
   color: white;
-  position: relative;
-  padding: 0.5rem 1rem;
-  width: auto;
-  min-width: 80px;
-  font-size: 0.875rem;
-  font-weight: 500;
 }
 
 .table-update-btn:hover {
-  background: #d97706;
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
-}
-
-.table-update-btn:hover::after {
-  content: 'Update Certificate';
-  position: absolute;
-  bottom: -35px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1f2937;
-  color: white;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
 }
 
 .table-delete-btn {
-  background: #ef4444;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
   color: white;
-  position: relative;
 }
 
 .table-delete-btn:hover {
-  background: #dc2626;
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
-}
-
-.table-delete-btn:hover::after {
-  content: 'Archive Certificate';
-  position: absolute;
-  bottom: -35px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1f2937;
-  color: white;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
 /* Row Selection Effect */
@@ -2187,6 +2104,44 @@
   box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
 }
 
+.sirb-count {
+  background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+  color: #6b21a8;
+  padding: 0.375rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid #c4b5fd;
+}
+
+.sirb-count.clickable-badge {
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 2px solid #c4b5fd;
+}
+
+.sirb-count.clickable-badge:hover {
+  background: linear-gradient(135deg, #ddd6fe, #c4b5fd);
+  border-color: #a78bfa;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+}
+
+.sirb-count.clickable-badge:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+}
+
+.sirb-count.clickable-badge.active-filter {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  color: white;
+  border-color: #6b21a8;
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4);
+}
+
 .expand-icon {
   color: #dc2626;
   font-size: 1.25rem;
@@ -2283,6 +2238,12 @@
   background: linear-gradient(135deg, #fef3c7, #fde68a);
   color: #92400e;
   border: 1px solid #fbbf24;
+}
+
+.cert-type-badge.sirb {
+  background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+  color: #6b21a8;
+  border: 1px solid #c4b5fd;
 }
 
 .expiry-date {
@@ -2648,6 +2609,12 @@
   background: linear-gradient(135deg, #fef3c7, #fde68a);
   color: #92400e;
   border: 1px solid #fbbf24;
+}
+
+.cert-type-badge.sirb {
+  background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+  color: #6b21a8;
+  border: 1px solid #c4b5fd;
 }
 
 /* Expiry Date Cell */

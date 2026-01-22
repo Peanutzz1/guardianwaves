@@ -1,21 +1,21 @@
-// IMO number validation - Enhanced
+// Official Number validation - Enhanced
+// Accepts any combination of digits and hyphens, no length restriction
 export const validateIMONumber = (value) => {
   if (!value || value.trim() === '') {
-    return { valid: false, error: 'IMO number is required' };
+    return { valid: false, error: 'Official number is required' };
   }
   
-  // Allow "NA" or "N.A" or "N.A." for vessels without IMO numbers (case-insensitive)
-  const imoUpper = value.trim().toUpperCase();
-  if (imoUpper === 'NA' || imoUpper === 'N.A' || imoUpper === 'N.A.') {
+  // Allow "NA" or "N.A" or "N.A." for vessels without official numbers (case-insensitive)
+  const officialUpper = value.trim().toUpperCase();
+  if (officialUpper === 'NA' || officialUpper === 'N.A' || officialUpper === 'N.A.') {
     return { valid: true };
   }
   
-  // Strip non-digit characters before validation
-  const numericValue = value.replace(/\D/g, '');
-  
-  // IMO number must be exactly 7 digits
-  if (!/^\d{7}$/.test(numericValue)) {
-    return { valid: false, error: "Invalid IMO number (enter exactly 7 digits or 'NA'/'N.A')" };
+  // Allow digits and hyphens only, no length restriction
+  // Remove leading/trailing whitespace for validation
+  const trimmedValue = value.trim();
+  if (!/^[0-9\-]+$/.test(trimmedValue)) {
+    return { valid: false, error: "Official number can only contain numbers and hyphens (-)" };
   }
   
   return { valid: true };
@@ -63,16 +63,13 @@ export const validateContactNumber = (value) => {
   }
 };
 
-// Handle IMO number input
+// Handle Official Number input - allows digits and hyphens
 export const handleIMOInput = (e) => {
   // Get the current value and selection
   let value = e.target.value;
   
-  // Remove any non-numeric characters
-  value = value.replace(/\D/g, '');
-  
-  // Limit to 7 digits
-  value = value.slice(0, 7);
+  // Allow only digits and hyphens
+  value = value.replace(/[^0-9\-]/g, '');
   
   return {
     target: {

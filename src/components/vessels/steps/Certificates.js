@@ -331,6 +331,15 @@ const Certificates = ({ form, setForm, vesselId, validation, loading }) => {
   };
 
   const handleDelete = (category, id) => {
+    // Confirm deletion
+    const confirmMessage = category === 'noExpiry' 
+      ? 'Are you sure you want to delete this certificate file?'
+      : 'Are you sure you want to remove this certificate file?';
+    
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+
     if (category === 'noExpiry') {
       // Handle deletion of NO EXPIRY certificate files
       if (typeof id === 'string') {
@@ -342,6 +351,7 @@ const Certificates = ({ form, setForm, vesselId, validation, loading }) => {
             philippineRegistryFileUrl: undefined,
             philippineRegistryFileName: undefined
           }));
+          toast.success('Certificate file deleted successfully');
         } else if (id === 'CERTIFICATE OF OWNERSHIP') {
           setForm(prev => ({
             ...prev,
@@ -349,6 +359,7 @@ const Certificates = ({ form, setForm, vesselId, validation, loading }) => {
             ownershipFileUrl: undefined,
             ownershipFileName: undefined
           }));
+          toast.success('Certificate file deleted successfully');
         } else if (id === 'TONNAGE MEASUREMENT') {
           setForm(prev => ({
             ...prev,
@@ -356,6 +367,7 @@ const Certificates = ({ form, setForm, vesselId, validation, loading }) => {
             tonnageFileUrl: undefined,
             tonnageFileName: undefined
           }));
+          toast.success('Certificate file deleted successfully');
         }
       } else {
         // Fallback to existing doc system
@@ -363,31 +375,39 @@ const Certificates = ({ form, setForm, vesselId, validation, loading }) => {
           ...prev,
           noExpiryDocs: (prev.noExpiryDocs || []).filter(doc => doc.id !== id)
         }));
+        toast.success('Certificate deleted successfully');
       }
     } else if (category === 'expiry') {
-      // Handle deletion from expiryCertificates array
+      // Handle deletion from expiryCertificates array - remove file only
       setForm(prev => ({
         ...prev,
         expiryCertificates: (prev.expiryCertificates || []).map((cert, index) => {
           // If this is the certificate to delete (by id or index)
           if (cert.id === id || index === id) {
             // Remove file information but keep the certificate structure
-            const { certificateFile, certificateFileUrl, certificateFileName, ...certWithoutFile } = cert;
+            const { certificateFile, certificateFileUrl, certificateFileName, file, fileUrl, url, downloadURL, cloudinaryUrl, ...certWithoutFile } = cert;
             return {
               ...certWithoutFile,
               certificateFile: undefined,
               certificateFileUrl: undefined,
-              certificateFileName: undefined
+              certificateFileName: undefined,
+              file: undefined,
+              fileUrl: undefined,
+              url: undefined,
+              downloadURL: undefined,
+              cloudinaryUrl: undefined
             };
           }
           return cert;
         })
       }));
+      toast.success('Certificate file removed successfully');
     } else {
       setForm(prev => ({
         ...prev,
         endorsementDocs: (prev.endorsementDocs || []).filter(doc => doc.id !== id)
       }));
+      toast.success('Document deleted successfully');
     }
   };
 

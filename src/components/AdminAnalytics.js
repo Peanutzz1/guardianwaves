@@ -2,184 +2,333 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import '../styles/admin-analytics.css';
+import AdminMenu from './admin/AdminMenu';
 
 const AdminAnalytics = () => {
   const { user } = useAuth();
-  const [analytics, setAnalytics] = useState({
-    totalSubmissions: 0,
-    approvedCount: 0,
-    rejectedCount: 0,
-    pendingCount: 0,
-    approvalRate: 0,
-    rejectionRate: 0,
-    commonRejectionReasons: [],
-    certificateValidationStats: {
-      totalValidations: 0,
-      successfulValidations: 0,
-      failedValidations: 0,
-      successRate: 0
-    },
-    recentActivity: []
-  });
   const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState('30'); // days
+  
+  // Graph date filters - preset ranges
+  const [approvedVesselsRange, setApprovedVesselsRange] = useState('30');
+  const [deletedVesselsRange, setDeletedVesselsRange] = useState('30');
+  const [clientAccountsRange, setClientAccountsRange] = useState('30');
+  
+  // Custom date ranges
+  const [approvedVesselsCustomDates, setApprovedVesselsCustomDates] = useState({ startDate: '', endDate: '' });
+  const [deletedVesselsCustomDates, setDeletedVesselsCustomDates] = useState({ startDate: '', endDate: '' });
+  const [clientAccountsCustomDates, setClientAccountsCustomDates] = useState({ startDate: '', endDate: '' });
+  
+  // Filter mode: 'preset' or 'custom'
+  const [approvedVesselsFilterMode, setApprovedVesselsFilterMode] = useState('preset');
+  const [deletedVesselsFilterMode, setDeletedVesselsFilterMode] = useState('preset');
+  const [clientAccountsFilterMode, setClientAccountsFilterMode] = useState('preset');
+  
+  // Graph data
+  const [approvedVesselsData, setApprovedVesselsData] = useState([]);
+  const [deletedVesselsData, setDeletedVesselsData] = useState([]);
+  const [clientAccountsData, setClientAccountsData] = useState([]);
 
   useEffect(() => {
     if (user) {
-      fetchAnalytics();
+      fetchGraphData();
     }
-  }, [user, timeRange]);
-
-  const fetchAnalytics = async () => {
+  }, [
+    user, 
+    approvedVesselsRange, 
+    deletedVesselsRange, 
+    clientAccountsRange,
+    approvedVesselsCustomDates,
+    deletedVesselsCustomDates,
+    clientAccountsCustomDates,
+    approvedVesselsFilterMode,
+    deletedVesselsFilterMode,
+    clientAccountsFilterMode
+  ]);
+  
+  // Helper function to group data by date
+  const groupDataByDate = (data, dateField, dateRange, customStartDate = null, customEndDate = null) => {
+    let startDate, endDate;
+    
+    if (customStartDate && customEndDate) {
+      // Use custom date range
+      startDate = new Date(customStartDate);
+      startDate.setHours(0, 0, 0, 0);
+      endDate = new Date(customEndDate);
+      endDate.setHours(23, 59, 59, 999);
+    } else {
+      // Use preset range
+      startDate = new Date();
+      startDate.setDate(startDate.getDate() - parseInt(dateRange));
+      startDate.setHours(0, 0, 0, 0);
+      endDate = new Date();
+      endDate.setHours(23, 59, 59, 999);
+    }
+    
+    const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+    
+    // Initialize date buckets
+    const buckets = {};
+    
+    // Determine grouping interval based on date range
+    let interval = 'day'; // default
+    if (days <= 7) interval = 'day';
+    else if (days <= 30) interval = 'day';
+    else if (days <= 90) interval = 'week';
+    else interval = 'month';
+    
+    if (interval === 'day') {
+      // Create daily buckets
+      for (let i = 0; i < days; i++) {
+        const date = new Date(startDate);
+        date.setDate(date.getDate() + i);
+        const key = date.toISOString().split('T')[0];
+        buckets[key] = 0;
+      }
+    } else if (interval === 'week') {
+      // Create weekly buckets
+      const currentWeekStart = new Date(startDate);
+      currentWeekStart.setDate(currentWeekStart.getDate() - currentWeekStart.getDay());
+      while (currentWeekStart <= endDate) {
+        const key = currentWeekStart.toISOString().split('T')[0];
+        buckets[key] = 0;
+        currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+      }
+    } else {
+      // Create monthly buckets
+      const currentMonth = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+      while (currentMonth <= endDate) {
+        const key = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}`;
+        buckets[key] = 0;
+        currentMonth.setMonth(currentMonth.getMonth() + 1);
+      }
+    }
+    
+    // Populate buckets
+    data.forEach(item => {
+      let date;
+      if (item[dateField]) {
+        date = item[dateField].toDate ? item[dateField].toDate() : new Date(item[dateField]);
+      } else {
+        return; // Skip if no date
+      }
+      
+      if (date >= startDate) {
+        let key;
+        if (interval === 'day') {
+          key = date.toISOString().split('T')[0];
+        } else if (interval === 'week') {
+          const weekStart = new Date(date);
+          weekStart.setDate(date.getDate() - date.getDay());
+          key = weekStart.toISOString().split('T')[0];
+        } else {
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+        
+        if (buckets[key] !== undefined) {
+          buckets[key]++;
+        }
+      }
+    });
+    
+    // Convert to array format for chart
+    return Object.keys(buckets)
+      .sort()
+      .map(key => {
+        let label;
+        if (interval === 'day') {
+          const date = new Date(key);
+          label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        } else if (interval === 'week') {
+          const date = new Date(key);
+          label = `Week of ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        } else {
+          // Month key is in format "YYYY-MM"
+          const [year, month] = key.split('-');
+          const date = new Date(parseInt(year), parseInt(month) - 1, 1);
+          label = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        }
+        return {
+          date: key,
+          label: label,
+          count: buckets[key]
+        };
+      });
+  };
+  
+  const fetchGraphData = async () => {
     try {
       setLoading(true);
       
-      // Calculate date range
-      const endDate = new Date();
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - parseInt(timeRange));
-
-      console.log('Fetching analytics data...', { startDate, endDate, timeRange });
-
-      // Fetch all vessel submissions - try without orderBy first
-      const vesselsRef = collection(db, 'vessels');
-      let snapshot;
-      
-      try {
-        // Try with orderBy first - use 'submittedAt' field like AdminReview
-        const q = query(vesselsRef, orderBy('submittedAt', 'desc'));
-        snapshot = await getDocs(q);
-        console.log('Successfully fetched with orderBy');
-      } catch (orderByError) {
-        console.log('orderBy failed, trying without:', orderByError);
-        // Fallback without orderBy
-        snapshot = await getDocs(vesselsRef);
+      // Fetch approved vessels over time
+      let approvedStartDate, approvedEndDate;
+      if (approvedVesselsFilterMode === 'custom' && approvedVesselsCustomDates.startDate && approvedVesselsCustomDates.endDate) {
+        approvedStartDate = new Date(approvedVesselsCustomDates.startDate);
+        approvedStartDate.setHours(0, 0, 0, 0);
+        approvedEndDate = new Date(approvedVesselsCustomDates.endDate);
+        approvedEndDate.setHours(23, 59, 59, 999);
+      } else {
+        approvedStartDate = new Date();
+        approvedStartDate.setDate(approvedStartDate.getDate() - parseInt(approvedVesselsRange));
+        approvedStartDate.setHours(0, 0, 0, 0);
+        approvedEndDate = new Date();
+        approvedEndDate.setHours(23, 59, 59, 999);
       }
       
-      const submissions = snapshot.docs.map(doc => ({
+      let vesselsSnapshot;
+      try {
+        const vesselsRef = collection(db, 'vessels');
+        const vesselsQ = query(vesselsRef, orderBy('submittedAt', 'desc'));
+        vesselsSnapshot = await getDocs(vesselsQ);
+      } catch (error) {
+        const vesselsRef = collection(db, 'vessels');
+        vesselsSnapshot = await getDocs(vesselsRef);
+      }
+      
+      const allVessels = vesselsSnapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data(),
+        submittedAt: doc.data().submittedAt,
+        reviewedAt: doc.data().reviewedAt
       }));
-
-      console.log('Total submissions fetched:', submissions.length);
-      console.log('Sample submission:', submissions[0]);
-
-      // Filter by date range - be more flexible with date fields
-      const filteredSubmissions = submissions.filter(submission => {
-        // Try different possible date field names
-        let submissionDate = null;
+      
+      // Filter approved vessels
+      const approvedVessels = allVessels.filter(v => {
+        if (v.submissionStatus !== 'approved' || v.isSoftDeleted) return false;
         
-        if (submission.submittedAt) {
-          submissionDate = submission.submittedAt.toDate ? submission.submittedAt.toDate() : new Date(submission.submittedAt);
-        } else if (submission.submissionDate) {
-          submissionDate = submission.submissionDate.toDate ? submission.submissionDate.toDate() : new Date(submission.submissionDate);
-        } else if (submission.createdAt) {
-          submissionDate = submission.createdAt.toDate ? submission.createdAt.toDate() : new Date(submission.createdAt);
-        } else if (submission.timestamp) {
-          submissionDate = submission.timestamp.toDate ? submission.timestamp.toDate() : new Date(submission.timestamp);
+        let approvalDate = null;
+        if (v.reviewedAt) {
+          approvalDate = v.reviewedAt.toDate ? v.reviewedAt.toDate() : new Date(v.reviewedAt);
+        } else if (v.submittedAt) {
+          approvalDate = v.submittedAt.toDate ? v.submittedAt.toDate() : new Date(v.submittedAt);
         }
         
-        // If no date found, include it anyway for now
-        if (!submissionDate) {
-          console.log('No date found for submission:', submission.id, Object.keys(submission));
-          return true; // Include it for now
-        }
-        
-        return submissionDate >= startDate;
+        return approvalDate && approvalDate >= approvedStartDate && approvalDate <= approvedEndDate;
       });
-
-      console.log('Filtered submissions:', filteredSubmissions.length);
-      console.log('Date filtering stats:', {
-        total: submissions.length,
-        filtered: filteredSubmissions.length,
-        startDate: startDate.toISOString()
-      });
-
-      // Calculate basic stats
-      const totalSubmissions = filteredSubmissions.length;
-      const approvedCount = filteredSubmissions.filter(s => s.submissionStatus === 'approved').length;
-      const rejectedCount = filteredSubmissions.filter(s => s.submissionStatus === 'declined').length;
-      const pendingCount = filteredSubmissions.filter(s => s.submissionStatus === 'pending').length;
-
-      console.log('Status counts:', {
-        total: totalSubmissions,
-        approved: approvedCount,
-        rejected: rejectedCount,
-        pending: pendingCount
-      });
-
-      // Debug: show all unique statuses
-      const uniqueStatuses = [...new Set(filteredSubmissions.map(s => s.submissionStatus))];
-      console.log('Unique submission statuses found:', uniqueStatuses);
-
-      const approvalRate = totalSubmissions > 0 ? (approvedCount / totalSubmissions * 100) : 0;
-      const rejectionRate = totalSubmissions > 0 ? (rejectedCount / totalSubmissions * 100) : 0;
-
-      // Analyze rejection reasons
-      const rejectionReasons = {};
-      filteredSubmissions
-        .filter(s => s.submissionStatus === 'declined' && s.reviewComments)
-        .forEach(submission => {
-          const reason = submission.reviewComments.toLowerCase();
-          // Simple keyword matching for common reasons
-          if (reason.includes('document') || reason.includes('certificate')) {
-            rejectionReasons['Incomplete Documentation'] = (rejectionReasons['Incomplete Documentation'] || 0) + 1;
-          } else if (reason.includes('certificate') || reason.includes('expired') || reason.includes('invalid')) {
-            rejectionReasons['Certificate Issues'] = (rejectionReasons['Certificate Issues'] || 0) + 1;
-          } else if (reason.includes('information') || reason.includes('missing') || reason.includes('incomplete')) {
-            rejectionReasons['Missing Information'] = (rejectionReasons['Missing Information'] || 0) + 1;
-          } else if (reason.includes('quality') || reason.includes('unclear') || reason.includes('resolution')) {
-            rejectionReasons['Poor Document Quality'] = (rejectionReasons['Poor Document Quality'] || 0) + 1;
-          } else {
-            rejectionReasons['Other'] = (rejectionReasons['Other'] || 0) + 1;
+      
+      const approvedData = groupDataByDate(
+        approvedVessels, 
+        'reviewedAt', 
+        approvedVesselsRange,
+        approvedVesselsFilterMode === 'custom' ? approvedVesselsCustomDates.startDate : null,
+        approvedVesselsFilterMode === 'custom' ? approvedVesselsCustomDates.endDate : null
+      );
+      if (approvedData.length === 0) {
+        approvedData.push({ date: new Date().toISOString().split('T')[0], label: 'Today', count: 0 });
+      }
+      setApprovedVesselsData(approvedData);
+      
+      // Fetch deleted vessels over time
+      let deletedStartDate, deletedEndDate;
+      if (deletedVesselsFilterMode === 'custom' && deletedVesselsCustomDates.startDate && deletedVesselsCustomDates.endDate) {
+        deletedStartDate = new Date(deletedVesselsCustomDates.startDate);
+        deletedStartDate.setHours(0, 0, 0, 0);
+        deletedEndDate = new Date(deletedVesselsCustomDates.endDate);
+        deletedEndDate.setHours(23, 59, 59, 999);
+      } else {
+        deletedStartDate = new Date();
+        deletedStartDate.setDate(deletedStartDate.getDate() - parseInt(deletedVesselsRange));
+        deletedStartDate.setHours(0, 0, 0, 0);
+        deletedEndDate = new Date();
+        deletedEndDate.setHours(23, 59, 59, 999);
+      }
+      
+      let archivedSnapshot;
+      try {
+        const archivedRef = collection(db, 'archivedVessels');
+        const archivedQ = query(archivedRef, orderBy('deletedAt', 'desc'));
+        archivedSnapshot = await getDocs(archivedQ);
+      } catch (error) {
+        console.log('orderBy failed for archivedVessels, trying without:', error);
+        const archivedRef = collection(db, 'archivedVessels');
+        archivedSnapshot = await getDocs(archivedRef);
+      }
+      
+      const archivedVessels = archivedSnapshot.docs
+        .map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+          deletedAt: doc.data().deletedAt,
+          entityType: doc.data().entityType
+        }))
+        .filter(v => {
+          // Only include vessels (not other entity types like certificates)
+          if (v.entityType !== 'vessels') return false;
+          
+          let archiveDate = null;
+          if (v.deletedAt) {
+            archiveDate = v.deletedAt.toDate ? v.deletedAt.toDate() : new Date(v.deletedAt);
           }
+          return archiveDate && archiveDate >= deletedStartDate && archiveDate <= deletedEndDate;
         });
-
-      const commonRejectionReasons = Object.entries(rejectionReasons)
-        .map(([reason, count]) => ({ reason, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 5);
-
-      // Certificate validation stats (simplified - would need actual validation data)
-      const certificateValidationStats = {
-        totalValidations: filteredSubmissions.length,
-        successfulValidations: approvedCount,
-        failedValidations: rejectedCount,
-        successRate: totalSubmissions > 0 ? (approvedCount / totalSubmissions * 100) : 0
-      };
-
-      // Recent activity (last 10 submissions)
-      const recentActivity = filteredSubmissions.slice(0, 10).map(submission => ({
-        id: submission.id,
-        vesselName: submission.vesselName || 'Unknown Vessel',
-        status: submission.submissionStatus,
-        date: submission.submittedAt?.toDate ? submission.submittedAt.toDate() : 
-              submission.submissionDate?.toDate ? submission.submissionDate.toDate() :
-              submission.createdAt?.toDate ? submission.createdAt.toDate() :
-              submission.timestamp?.toDate ? submission.timestamp.toDate() : null,
-        reviewer: submission.reviewedBy || 'Unknown'
-      }));
-
-      setAnalytics({
-        totalSubmissions,
-        approvedCount,
-        rejectedCount,
-        pendingCount,
-        approvalRate,
-        rejectionRate,
-        commonRejectionReasons,
-        certificateValidationStats,
-        recentActivity
+      
+      console.log('Deleted vessels found:', archivedVessels.length);
+      console.log('Sample deleted vessel:', archivedVessels[0]);
+      
+      const deletedData = groupDataByDate(
+        archivedVessels, 
+        'deletedAt', 
+        deletedVesselsRange,
+        deletedVesselsFilterMode === 'custom' ? deletedVesselsCustomDates.startDate : null,
+        deletedVesselsFilterMode === 'custom' ? deletedVesselsCustomDates.endDate : null
+      );
+      if (deletedData.length === 0) {
+        deletedData.push({ date: new Date().toISOString().split('T')[0], label: 'Today', count: 0 });
+      }
+      setDeletedVesselsData(deletedData);
+      
+      // Fetch client accounts over time
+      let clientsStartDate, clientsEndDate;
+      if (clientAccountsFilterMode === 'custom' && clientAccountsCustomDates.startDate && clientAccountsCustomDates.endDate) {
+        clientsStartDate = new Date(clientAccountsCustomDates.startDate);
+        clientsStartDate.setHours(0, 0, 0, 0);
+        clientsEndDate = new Date(clientAccountsCustomDates.endDate);
+        clientsEndDate.setHours(23, 59, 59, 999);
+      } else {
+        clientsStartDate = new Date();
+        clientsStartDate.setDate(clientsStartDate.getDate() - parseInt(clientAccountsRange));
+        clientsStartDate.setHours(0, 0, 0, 0);
+        clientsEndDate = new Date();
+        clientsEndDate.setHours(23, 59, 59, 999);
+      }
+      
+      let clientsSnapshot;
+      try {
+        const clientsRef = collection(db, 'client');
+        const clientsQ = query(clientsRef, orderBy('createdAt', 'desc'));
+        clientsSnapshot = await getDocs(clientsQ);
+      } catch (error) {
+        const clientsRef = collection(db, 'client');
+        clientsSnapshot = await getDocs(clientsRef);
+      }
+      
+      const allClients = clientsSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAt: doc.data().createdAt || doc.data().timestamp
+      })).filter(c => {
+        let createdDate = null;
+        if (c.createdAt) {
+          createdDate = c.createdAt.toDate ? c.createdAt.toDate() : new Date(c.createdAt);
+        }
+        return createdDate && createdDate >= clientsStartDate && createdDate <= clientsEndDate;
       });
-
+      
+      const clientsData = groupDataByDate(
+        allClients, 
+        'createdAt', 
+        clientAccountsRange,
+        clientAccountsFilterMode === 'custom' ? clientAccountsCustomDates.startDate : null,
+        clientAccountsFilterMode === 'custom' ? clientAccountsCustomDates.endDate : null
+      );
+      if (clientsData.length === 0) {
+        clientsData.push({ date: new Date().toISOString().split('T')[0], label: 'Today', count: 0 });
+      }
+      setClientAccountsData(clientsData);
+      
     } catch (error) {
-      console.error('Error fetching analytics:', error);
-      console.error('Error details:', {
-        message: error.message,
-        code: error.code,
-        stack: error.stack
-      });
+      console.error('Error fetching graph data:', error);
     } finally {
       setLoading(false);
     }
@@ -196,132 +345,207 @@ const AdminAnalytics = () => {
 
   return (
     <div className="admin-analytics">
+      <AdminMenu />
       <div className="analytics-header">
-        <h2>Review Analytics</h2>
-        <div className="time-range-selector">
-          <label htmlFor="timeRange">Time Range:</label>
-          <select 
-            id="timeRange" 
-            value={timeRange} 
-            onChange={(e) => setTimeRange(e.target.value)}
-            className="time-range-select"
-          >
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-            <option value="365">Last year</option>
-          </select>
-        </div>
+        <h2>Analytics</h2>
       </div>
 
       <div className="analytics-grid">
-        {/* Overview Stats */}
-        <div className="analytics-card overview-stats">
-          <h3>Overview</h3>
-          <div className="stats-grid">
-            <div className="stat-item">
-              <div className="stat-number">{analytics.totalSubmissions}</div>
-              <div className="stat-label">Total Submissions</div>
+        {/* Approved Vessels Graph */}
+        <div className="analytics-card graph-card">
+          <div className="graph-header">
+            <h3>Approved Vessels Over Time</h3>
+            <div className="graph-filter-controls">
+              <select 
+                value={approvedVesselsFilterMode} 
+                onChange={(e) => setApprovedVesselsFilterMode(e.target.value)}
+                className="graph-filter-mode"
+              >
+                <option value="preset">Preset</option>
+                <option value="custom">Custom Range</option>
+              </select>
+              {approvedVesselsFilterMode === 'preset' ? (
+                <select 
+                  value={approvedVesselsRange} 
+                  onChange={(e) => setApprovedVesselsRange(e.target.value)}
+                  className="graph-filter-select"
+                >
+                  <option value="7">Last 7 days</option>
+                  <option value="30">Last 30 days</option>
+                  <option value="90">Last 90 days</option>
+                  <option value="365">Last year</option>
+                </select>
+              ) : (
+                <div className="custom-date-range">
+                  <input
+                    type="date"
+                    value={approvedVesselsCustomDates.startDate}
+                    onChange={(e) => setApprovedVesselsCustomDates(prev => ({ ...prev, startDate: e.target.value }))}
+                    className="date-input"
+                    placeholder="Start Date"
+                  />
+                  <span className="date-separator">to</span>
+                  <input
+                    type="date"
+                    value={approvedVesselsCustomDates.endDate}
+                    onChange={(e) => setApprovedVesselsCustomDates(prev => ({ ...prev, endDate: e.target.value }))}
+                    className="date-input"
+                    placeholder="End Date"
+                    max={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
+              )}
             </div>
-            <div className="stat-item approved">
-              <div className="stat-number">{analytics.approvedCount}</div>
-              <div className="stat-label">Approved</div>
-            </div>
-            <div className="stat-item rejected">
-              <div className="stat-number">{analytics.rejectedCount}</div>
-              <div className="stat-label">Rejected</div>
-            </div>
-            <div className="stat-item pending">
-              <div className="stat-number">{analytics.pendingCount}</div>
-              <div className="stat-label">Pending</div>
-            </div>
+          </div>
+          <div className="graph-container">
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={approvedVesselsData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line 
+                  type="monotone" 
+                  dataKey="count" 
+                  stroke="#10b981" 
+                  strokeWidth={2}
+                  name="Approved Vessels"
+                  dot={{ fill: '#10b981', r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Approval vs Rejection Rates */}
-        <div className="analytics-card rates-card">
-          <h3>Approval vs Rejection Rates</h3>
-          <div className="rates-container">
-            <div className="rate-bar">
-              <div className="rate-label">
-                <span>Approval Rate</span>
-                <span className="rate-percentage">{analytics.approvalRate.toFixed(1)}%</span>
-              </div>
-              <div className="progress-bar">
-                <div 
-                  className="progress-fill approved" 
-                  style={{ width: `${analytics.approvalRate}%` }}
-                ></div>
-              </div>
+        {/* Deleted Vessels Graph */}
+        <div className="analytics-card graph-card">
+          <div className="graph-header">
+            <h3>Deleted Vessels Over Time</h3>
+            <div className="graph-filter-controls">
+              <select 
+                value={deletedVesselsFilterMode} 
+                onChange={(e) => setDeletedVesselsFilterMode(e.target.value)}
+                className="graph-filter-mode"
+              >
+                <option value="preset">Preset</option>
+                <option value="custom">Custom Range</option>
+              </select>
+              {deletedVesselsFilterMode === 'preset' ? (
+                <select 
+                  value={deletedVesselsRange} 
+                  onChange={(e) => setDeletedVesselsRange(e.target.value)}
+                  className="graph-filter-select"
+                >
+                  <option value="7">Last 7 days</option>
+                  <option value="30">Last 30 days</option>
+                  <option value="90">Last 90 days</option>
+                  <option value="365">Last year</option>
+                </select>
+              ) : (
+                <div className="custom-date-range">
+                  <input
+                    type="date"
+                    value={deletedVesselsCustomDates.startDate}
+                    onChange={(e) => setDeletedVesselsCustomDates(prev => ({ ...prev, startDate: e.target.value }))}
+                    className="date-input"
+                    placeholder="Start Date"
+                  />
+                  <span className="date-separator">to</span>
+                  <input
+                    type="date"
+                    value={deletedVesselsCustomDates.endDate}
+                    onChange={(e) => setDeletedVesselsCustomDates(prev => ({ ...prev, endDate: e.target.value }))}
+                    className="date-input"
+                    placeholder="End Date"
+                    max={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
+              )}
             </div>
-            <div className="rate-bar">
-              <div className="rate-label">
-                <span>Rejection Rate</span>
-                <span className="rate-percentage">{analytics.rejectionRate.toFixed(1)}%</span>
-              </div>
-              <div className="progress-bar">
-                <div 
-                  className="progress-fill rejected" 
-                  style={{ width: `${analytics.rejectionRate}%` }}
-                ></div>
-              </div>
-            </div>
+          </div>
+          <div className="graph-container">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={deletedVesselsData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar 
+                  dataKey="count" 
+                  fill="#ef4444" 
+                  name="Deleted Vessels"
+                />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Common Rejection Reasons */}
-        <div className="analytics-card rejection-reasons">
-          <h3>Common Rejection Reasons</h3>
-          {analytics.commonRejectionReasons.length > 0 ? (
-            <div className="reasons-list">
-              {analytics.commonRejectionReasons.map((reason, index) => (
-                <div key={index} className="reason-item">
-                  <div className="reason-text">{reason.reason}</div>
-                  <div className="reason-count">{reason.count}</div>
+        {/* Total Client Accounts Graph */}
+        <div className="analytics-card graph-card">
+          <div className="graph-header">
+            <h3>Total Client Accounts Over Time</h3>
+            <div className="graph-filter-controls">
+              <select 
+                value={clientAccountsFilterMode} 
+                onChange={(e) => setClientAccountsFilterMode(e.target.value)}
+                className="graph-filter-mode"
+              >
+                <option value="preset">Preset</option>
+                <option value="custom">Custom Range</option>
+              </select>
+              {clientAccountsFilterMode === 'preset' ? (
+                <select 
+                  value={clientAccountsRange} 
+                  onChange={(e) => setClientAccountsRange(e.target.value)}
+                  className="graph-filter-select"
+                >
+                  <option value="7">Last 7 days</option>
+                  <option value="30">Last 30 days</option>
+                  <option value="90">Last 90 days</option>
+                  <option value="365">Last year</option>
+                </select>
+              ) : (
+                <div className="custom-date-range">
+                  <input
+                    type="date"
+                    value={clientAccountsCustomDates.startDate}
+                    onChange={(e) => setClientAccountsCustomDates(prev => ({ ...prev, startDate: e.target.value }))}
+                    className="date-input"
+                    placeholder="Start Date"
+                  />
+                  <span className="date-separator">to</span>
+                  <input
+                    type="date"
+                    value={clientAccountsCustomDates.endDate}
+                    onChange={(e) => setClientAccountsCustomDates(prev => ({ ...prev, endDate: e.target.value }))}
+                    className="date-input"
+                    placeholder="End Date"
+                    max={new Date().toISOString().split('T')[0]}
+                  />
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="no-data">No rejection data available</div>
-          )}
-        </div>
-
-        {/* Certificate Validation Stats */}
-        <div className="analytics-card certificate-stats">
-          <h3>Certificate Validation</h3>
-          <div className="cert-stats">
-            <div className="cert-stat-item">
-              <div className="cert-stat-number">{analytics.certificateValidationStats.successRate.toFixed(1)}%</div>
-              <div className="cert-stat-label">Success Rate</div>
-            </div>
-            <div className="cert-stat-item">
-              <div className="cert-stat-number">{analytics.certificateValidationStats.successfulValidations}</div>
-              <div className="cert-stat-label">Successful</div>
-            </div>
-            <div className="cert-stat-item">
-              <div className="cert-stat-number">{analytics.certificateValidationStats.failedValidations}</div>
-              <div className="cert-stat-label">Failed</div>
+              )}
             </div>
           </div>
-        </div>
-
-        {/* Recent Activity */}
-        <div className="analytics-card recent-activity">
-          <h3>Recent Activity</h3>
-          <div className="activity-list">
-            {analytics.recentActivity.map((activity, index) => (
-              <div key={index} className="activity-item">
-                <div className="activity-info">
-                  <div className="activity-vessel">{activity.vesselName}</div>
-                  <div className="activity-date">
-                    {activity.date ? activity.date.toLocaleDateString() : 'Unknown date'}
-                  </div>
-                </div>
-                <div className={`activity-status ${activity.status}`}>
-                  {activity.status}
-                </div>
-              </div>
-            ))}
+          <div className="graph-container">
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={clientAccountsData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line 
+                  type="monotone" 
+                  dataKey="count" 
+                  stroke="#3b82f6" 
+                  strokeWidth={2}
+                  name="New Clients"
+                  dot={{ fill: '#3b82f6', r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </div>

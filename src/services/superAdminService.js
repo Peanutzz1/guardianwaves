@@ -11,7 +11,8 @@ import {
   where,
   orderBy,
   limit as firestoreLimit,
-  serverTimestamp 
+  serverTimestamp,
+  writeBatch
 } from 'firebase/firestore';
 
 const SUPER_ADMIN_PERMISSIONS = {
@@ -420,22 +421,10 @@ const superAdminService = {
     try {
       console.log('🔍 Fetching audit logs with filters:', filters);
       
-      // Try to get from audit_logs collection first
-      let q = query(collection(db, 'audit_logs'));
-      let auditLogsCount = 0;
-      
-      try {
-        const auditQuerySnapshot = await getDocs(q);
-        auditLogsCount = auditQuerySnapshot.size;
-      } catch (e) {
-        console.log('⚠️ No audit_logs collection found, using system_logs');
-      }
-      
-      // If audit_logs is empty, fall back to system_logs
-      if (auditLogsCount === 0) {
-        console.log('📋 Fetching from system_logs collection instead...');
-        q = query(collection(db, 'system_logs'));
-      }
+      // Always use system_logs collection since logAdminEvent creates logs there
+      // The audit_logs collection might have old data, but new admin logs go to system_logs
+      console.log('📋 Fetching from system_logs collection (where admin logs are created)...');
+      let q = query(collection(db, 'system_logs'));
       
       // Try to order by timestamp (newest first)
       try {
@@ -445,8 +434,8 @@ const superAdminService = {
         // Don't order if it fails
       }
       
-      // Limit results
-      const limitValue = filters.limit || 100;
+      // Increase limit to fetch more logs for filtering
+      const limitValue = filters.limit || 1000; // Increased to 1000 to get more logs
       q = query(q, firestoreLimit(limitValue));
       
       const querySnapshot = await getDocs(q);
@@ -464,6 +453,168 @@ const superAdminService = {
         };
       });
       
+      console.log(`📊 Total logs fetched: ${logs.length}`);
+      
+      // Debug: Show all unique roles and categories
+      const uniqueRoles = [...new Set(logs.map(log => log.userRole).filter(Boolean))];
+      const uniqueCategories = [...new Set(logs.map(log => log.category).filter(Boolean))];
+      const uniqueActions = [...new Set(logs.map(log => log.action).filter(Boolean))];
+      console.log(`📊 Unique roles found:`, uniqueRoles);
+      console.log(`📊 Unique categories found:`, uniqueCategories);
+      console.log(`📊 Unique actions found (first 30):`, uniqueActions.slice(0, 30));
+      
+      // Show sample logs for debugging
+      if (logs.length > 0) {
+        console.log(`📊 Sample logs (first 5):`, logs.slice(0, 5).map(log => ({
+          id: log.id,
+          action: log.action,
+          userRole: log.userRole,
+          category: log.category,
+          userEmail: log.userEmail,
+          timestamp: log.timestamp
+        })));
+      }
+      
+      // Vessel management actions that admins perform
+      const adminVesselActions = [
+        'VESSEL_APPROVED', 
+        'VESSEL_REJECTED', 
+        'VESSEL_STEP_APPROVED',
+        'VESSEL_COAST_GUARD_VERIFIED', 
+        'VESSEL_AWAITING_FINAL_APPROVAL',
+        'VESSEL_APPROVAL_STEP_UPDATED',
+        'VESSEL_ACCESS_GRANTED', 
+        'VESSEL_ACCESS_REVOKED',
+        'VESSEL_DELETED',
+        'VESSEL_RESTORED',
+        'DOCUMENT_APPROVED',
+        'DOCUMENT_REJECTED'
+      ];
+      
+      // Filter for admin actions - be more inclusive to catch all admin-related actions
+      // This is for the admin side audit logs - only show actions made by regular admins
+      logs = logs.filter(log => {
+        const userRole = (log.userRole || '').toLowerCase().trim();
+        const category = (log.category || '').toUpperCase();
+        const action = (log.action || '').toUpperCase();
+        const userEmail = (log.userEmail || '').toLowerCase();
+        
+        // Exclude super_admin actions
+        if (userRole === 'super_admin') {
+          return false;
+        }
+        
+        // Include logs that:
+        // 1. Have userRole === 'admin' (regular admin)
+        // 2. OR have category === 'ADMIN' (admin actions category)
+        // 3. OR are specific vessel management actions (approvals, rejections, access grants/revokes)
+        // 4. OR have admin-related keywords in email (for debugging - can be removed later)
+        const isAdminRole = userRole === 'admin';
+        const isAdminCategory = category === 'ADMIN';
+        const isAdminVesselAction = adminVesselActions.includes(action);
+        
+        // Also check if email contains 'admin' (temporary - for debugging)
+        // This helps catch logs that might have been created with different role formats
+        const hasAdminEmail = userEmail.includes('admin') && !userEmail.includes('super');
+        
+        const shouldInclude = isAdminRole || isAdminCategory || isAdminVesselAction || hasAdminEmail;
+        
+        return shouldInclude;
+      });
+      
+      console.log(`📊 Filtered admin logs: ${logs.length}`);
+      
+      // If still no logs found, try a very permissive fallback
+      if (logs.length === 0 && querySnapshot.docs.length > 0) {
+        console.warn('⚠️ No admin logs found after filtering.');
+        console.warn('📋 Showing ALL logs from database for debugging:');
+        querySnapshot.docs.forEach((doc, index) => {
+          const data = doc.data();
+          const logInfo = {
+            id: doc.id,
+            action: data.action,
+            userRole: data.userRole,
+            category: data.category,
+            userEmail: data.userEmail,
+            userId: data.userId,
+            description: data.description,
+            timestamp: data.timestamp,
+            severity: data.severity,
+            metadata: data.metadata,
+            allFields: Object.keys(data)
+          };
+          console.warn(`Log ${index + 1}:`, JSON.stringify(logInfo, null, 2));
+          
+          // Also log why it's excluded
+          if (data.userRole?.toLowerCase() === 'super_admin') {
+            console.warn(`   ⚠️ This log is from super_admin (${data.userEmail}) and is correctly excluded from admin audit logs.`);
+          }
+        });
+        
+        // Very permissive fallback: show any logs with ADMIN category or admin-related actions
+        // This helps when logs exist but role field might be missing or different
+        console.warn('🔄 Trying very permissive filter - showing any logs with ADMIN category or vessel management actions...');
+        const permissiveLogs = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          const logRole = (data.userRole || '').toLowerCase();
+          const logCategory = (data.category || '').toUpperCase();
+          const logAction = (data.action || '').toUpperCase();
+          const logEmail = (data.userEmail || '').toLowerCase();
+          
+          console.log(`🔍 Checking log:`, {
+            action: logAction,
+            role: logRole,
+            category: logCategory,
+            email: logEmail,
+            isAdminCategory: logCategory === 'ADMIN',
+            isAdminAction: adminVesselActions.includes(logAction),
+            hasAdminEmail: logEmail.includes('admin') && !logEmail.includes('super'),
+            isAdminRole: logRole === 'admin'
+          });
+          
+          // Exclude super_admin
+          if (logRole === 'super_admin') {
+            console.log('❌ Excluded: super_admin role');
+            return null;
+          }
+          
+          // Very permissive: include if:
+          // 1. Category is ADMIN
+          // 2. Action is admin-related (vessel approvals, etc.)
+          // 3. Email contains 'admin' (but not 'super')
+          // 4. Role is admin (even if case is different)
+          // 5. OR if role is missing but email has admin (for debugging)
+          const shouldInclude = logCategory === 'ADMIN' || 
+              adminVesselActions.includes(logAction) ||
+              (logEmail.includes('admin') && !logEmail.includes('super')) ||
+              logRole === 'admin' ||
+              (!logRole && logEmail.includes('admin') && !logEmail.includes('super'));
+          
+          if (shouldInclude) {
+            console.log('✅ Including log with permissive filter');
+            // Convert timestamp
+            const logData = { id: doc.id, ...data };
+            if (logData.timestamp && typeof logData.timestamp.toDate === 'function') {
+              logData.timestamp = logData.timestamp.toDate();
+            } else if (logData.timestamp && typeof logData.timestamp === 'string') {
+              logData.timestamp = new Date(logData.timestamp);
+            }
+            return logData;
+          } else {
+            console.log('❌ Log does not match permissive filter criteria');
+          }
+          return null;
+        }).filter(Boolean);
+        
+        if (permissiveLogs.length > 0) {
+          console.warn(`✅ Found ${permissiveLogs.length} logs with permissive filter - using these`);
+          logs = permissiveLogs;
+        } else {
+          console.warn('❌ No logs found even with permissive filter.');
+          console.warn('💡 Suggestion: The log might need to be created with proper admin role. Check the log structure above.');
+        }
+      }
+      
       // Apply all filters in memory to avoid index requirements
       if (filters.category) {
         logs = logs.filter(log => log.category === filters.category);
@@ -474,8 +625,28 @@ const superAdminService = {
       if (filters.action) {
         logs = logs.filter(log => log.action === filters.action);
       }
+      if (filters.adminEmail) {
+        logs = logs.filter(log => 
+          log.userEmail?.toLowerCase() === filters.adminEmail.toLowerCase()
+        );
+      }
+      if (filters.startDate) {
+        const startDate = new Date(filters.startDate);
+        logs = logs.filter(log => {
+          const logDate = new Date(log.timestamp?.toDate?.() || log.timestamp);
+          return logDate >= startDate;
+        });
+      }
+      if (filters.endDate) {
+        const endDate = new Date(filters.endDate);
+        endDate.setHours(23, 59, 59, 999); // Include entire end date
+        logs = logs.filter(log => {
+          const logDate = new Date(log.timestamp?.toDate?.() || log.timestamp);
+          return logDate <= endDate;
+        });
+      }
       
-      console.log(`✅ Found ${logs.length} audit logs`);
+      console.log(`✅ Found ${logs.length} admin audit logs`);
       return logs;
     } catch (error) {
       console.error('❌ Error getting audit logs:', error);
@@ -667,6 +838,256 @@ const superAdminService = {
       return admins;
     } catch (error) {
       console.error('❌ Error fetching admins:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Clear all logs from system_logs and audit_logs collections
+   * WARNING: This operation is irreversible!
+   * @returns {Promise<Object>} Result object with deletion counts
+   */
+  async clearAllLogs() {
+    try {
+      console.log('🚀 Starting log cleanup process...');
+      console.log('⚠️  WARNING: This will permanently delete all admin audit logs and system logs!');
+      
+      const results = {
+        system_logs: { success: false, deleted: 0 },
+        audit_logs: { success: false, deleted: 0 }
+      };
+
+      // Helper function to delete a collection
+      const deleteCollection = async (collectionName) => {
+        console.log(`\n🗑️  Starting deletion of '${collectionName}' collection...`);
+        
+        try {
+          const collectionRef = collection(db, collectionName);
+          let totalDeleted = 0;
+          let batchCount = 0;
+          
+          // Keep fetching and deleting in batches until no more documents
+          while (true) {
+            // Fetch documents (up to 500 per batch)
+            const snapshot = await getDocs(collectionRef);
+            
+            if (snapshot.empty) {
+              console.log(`✅ No more documents in '${collectionName}' collection`);
+              break;
+            }
+            
+            console.log(`📊 Found ${snapshot.size} documents in batch ${batchCount + 1}`);
+            
+            // Create a batch for deletion (max 500 operations per batch)
+            const batch = writeBatch(db);
+            let batchSize = 0;
+            
+            snapshot.docs.forEach((docSnapshot) => {
+              if (batchSize < 500) {
+                batch.delete(doc(db, collectionName, docSnapshot.id));
+                batchSize++;
+              }
+            });
+            
+            // Commit the batch
+            await batch.commit();
+            totalDeleted += batchSize;
+            batchCount++;
+            
+            console.log(`✅ Deleted ${batchSize} documents (Total: ${totalDeleted})`);
+            
+            // If we got less than 500 documents, we're done
+            if (snapshot.size < 500) {
+              break;
+            }
+          }
+          
+          console.log(`\n✅ Successfully deleted ${totalDeleted} documents from '${collectionName}' collection`);
+          return { success: true, deleted: totalDeleted };
+          
+        } catch (error) {
+          if (error.code === 'not-found' || error.message?.includes('not found')) {
+            console.log(`ℹ️  Collection '${collectionName}' does not exist or is empty`);
+            return { success: true, deleted: 0, message: 'Collection does not exist' };
+          }
+          
+          console.error(`❌ Error deleting '${collectionName}' collection:`, error);
+          return { success: false, error: error.message };
+        }
+      };
+
+      // Delete from system_logs collection
+      results.system_logs = await deleteCollection('system_logs');
+      
+      // Delete from audit_logs collection (if it exists)
+      results.audit_logs = await deleteCollection('audit_logs');
+      
+      // Summary
+      const totalDeleted = (results.system_logs.deleted || 0) + (results.audit_logs.deleted || 0);
+      
+      console.log('\n' + '='.repeat(60));
+      console.log('📊 CLEANUP SUMMARY');
+      console.log('='.repeat(60));
+      console.log(`system_logs: ${results.system_logs.success ? '✅' : '❌'} ${results.system_logs.deleted || 0} documents deleted`);
+      console.log(`audit_logs: ${results.audit_logs.success ? '✅' : '❌'} ${results.audit_logs.deleted || 0} documents deleted`);
+      console.log(`\n🎉 Total documents deleted: ${totalDeleted}`);
+      console.log('='.repeat(60));
+      
+      return {
+        success: results.system_logs.success && results.audit_logs.success,
+        system_logs: results.system_logs,
+        audit_logs: results.audit_logs,
+        totalDeleted
+      };
+      
+    } catch (error) {
+      console.error('❌ Fatal error clearing logs:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Clear all notifications from the notifications collection
+   * WARNING: This operation is irreversible!
+   * @returns {Promise<Object>} Result object with deletion count
+   */
+  async clearAllNotifications() {
+    try {
+      console.log('🚀 Starting notifications cleanup process...');
+      console.log('⚠️  WARNING: This will permanently delete all notifications!');
+      
+      const collectionName = 'notifications';
+      console.log(`\n🗑️  Starting deletion of '${collectionName}' collection...`);
+      
+      try {
+        const collectionRef = collection(db, collectionName);
+        let totalDeleted = 0;
+        let batchCount = 0;
+        
+        // Keep fetching and deleting in batches until no more documents
+        while (true) {
+          // Fetch documents (up to 500 per batch)
+          const snapshot = await getDocs(collectionRef);
+          
+          if (snapshot.empty) {
+            console.log(`✅ No more documents in '${collectionName}' collection`);
+            break;
+          }
+          
+          console.log(`📊 Found ${snapshot.size} documents in batch ${batchCount + 1}`);
+          
+          // Create a batch for deletion (max 500 operations per batch)
+          const batch = writeBatch(db);
+          let batchSize = 0;
+          
+          snapshot.docs.forEach((docSnapshot) => {
+            if (batchSize < 500) {
+              batch.delete(doc(db, collectionName, docSnapshot.id));
+              batchSize++;
+            }
+          });
+          
+          // Commit the batch
+          await batch.commit();
+          totalDeleted += batchSize;
+          batchCount++;
+          
+          console.log(`✅ Deleted ${batchSize} documents (Total: ${totalDeleted})`);
+          
+          // If we got less than 500 documents, we're done
+          if (snapshot.size < 500) {
+            break;
+          }
+        }
+        
+        console.log(`\n✅ Successfully deleted ${totalDeleted} documents from '${collectionName}' collection`);
+        return { success: true, deleted: totalDeleted };
+        
+      } catch (error) {
+        if (error.code === 'not-found' || error.message?.includes('not found')) {
+          console.log(`ℹ️  Collection '${collectionName}' does not exist or is empty`);
+          return { success: true, deleted: 0, message: 'Collection does not exist' };
+        }
+        
+        console.error(`❌ Error deleting '${collectionName}' collection:`, error);
+        return { success: false, error: error.message };
+      }
+      
+    } catch (error) {
+      console.error('❌ Fatal error clearing notifications:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Clear all vessel access requests from the vesselAccessRequests collection
+   * WARNING: This operation is irreversible!
+   * @returns {Promise<Object>} Result object with deletion count
+   */
+  async clearAllAccessRequests() {
+    try {
+      console.log('🚀 Starting access requests cleanup process...');
+      console.log('⚠️  WARNING: This will permanently delete all vessel access requests!');
+      
+      const collectionName = 'vesselAccessRequests';
+      console.log(`\n🗑️  Starting deletion of '${collectionName}' collection...`);
+      
+      try {
+        const collectionRef = collection(db, collectionName);
+        let totalDeleted = 0;
+        let batchCount = 0;
+        
+        // Keep fetching and deleting in batches until no more documents
+        while (true) {
+          // Fetch documents (up to 500 per batch)
+          const snapshot = await getDocs(collectionRef);
+          
+          if (snapshot.empty) {
+            console.log(`✅ No more documents in '${collectionName}' collection`);
+            break;
+          }
+          
+          console.log(`📊 Found ${snapshot.size} documents in batch ${batchCount + 1}`);
+          
+          // Create a batch for deletion (max 500 operations per batch)
+          const batch = writeBatch(db);
+          let batchSize = 0;
+          
+          snapshot.docs.forEach((docSnapshot) => {
+            if (batchSize < 500) {
+              batch.delete(doc(db, collectionName, docSnapshot.id));
+              batchSize++;
+            }
+          });
+          
+          // Commit the batch
+          await batch.commit();
+          totalDeleted += batchSize;
+          batchCount++;
+          
+          console.log(`✅ Deleted ${batchSize} documents (Total: ${totalDeleted})`);
+          
+          // If we got less than 500 documents, we're done
+          if (snapshot.size < 500) {
+            break;
+          }
+        }
+        
+        console.log(`\n✅ Successfully deleted ${totalDeleted} documents from '${collectionName}' collection`);
+        return { success: true, deleted: totalDeleted };
+        
+      } catch (error) {
+        if (error.code === 'not-found' || error.message?.includes('not found')) {
+          console.log(`ℹ️  Collection '${collectionName}' does not exist or is empty`);
+          return { success: true, deleted: 0, message: 'Collection does not exist' };
+        }
+        
+        console.error(`❌ Error deleting '${collectionName}' collection:`, error);
+        return { success: false, error: error.message };
+      }
+      
+    } catch (error) {
+      console.error('❌ Fatal error clearing access requests:', error);
       throw error;
     }
   }

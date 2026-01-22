@@ -119,7 +119,11 @@ const ManningRequirements = ({ form, setForm, validation, loading }) => {
                 <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
                 <option value="MAJOR PATRON">MAJOR PATRON</option>
                 <option value="MINOR PATRON">MINOR PATRON</option>
+                <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
                 <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+                <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+                <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+                <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
                 <option value="MOTORMAN">MOTORMAN</option>
                 <option value="MASTER MARINER">MASTER MARINER</option>
               </select>
@@ -187,7 +191,11 @@ const ManningRequirements = ({ form, setForm, validation, loading }) => {
               <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
               <option value="MAJOR PATRON">MAJOR PATRON</option>
               <option value="MINOR PATRON">MINOR PATRON</option>
+              <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
               <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+              <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+              <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+              <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
               <option value="MOTORMAN">MOTORMAN</option>
               <option value="MASTER MARINER">MASTER MARINER</option>
             </select>
@@ -274,7 +282,11 @@ const ManningRequirements = ({ form, setForm, validation, loading }) => {
                 <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
                 <option value="MAJOR PATRON">MAJOR PATRON</option>
                 <option value="MINOR PATRON">MINOR PATRON</option>
+                <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
                 <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+                <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+                <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+                <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
                 <option value="MOTORMAN">MOTORMAN</option>
                 <option value="MASTER MARINER">MASTER MARINER</option>
               </select>
@@ -342,7 +354,11 @@ const ManningRequirements = ({ form, setForm, validation, loading }) => {
               <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
               <option value="MAJOR PATRON">MAJOR PATRON</option>
               <option value="MINOR PATRON">MINOR PATRON</option>
+              <option value="MARINE DIESEL MECHANIC 2">MARINE DIESEL MECHANIC 2</option>
               <option value="MARINE DIESEL MECHANIC 1">MARINE DIESEL MECHANIC 1</option>
+              <option value="MARINE ENGINE MECHANIC 3">MARINE ENGINE MECHANIC 3</option>
+              <option value="MARINE ENGINE MECHANIC 2">MARINE ENGINE MECHANIC 2</option>
+              <option value="MARINE ENGINE MECHANIC 1">MARINE ENGINE MECHANIC 1</option>
               <option value="MOTORMAN">MOTORMAN</option>
               <option value="MASTER MARINER">MASTER MARINER</option>
             </select>

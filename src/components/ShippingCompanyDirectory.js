@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useAuthState } from 'react-firebase-hooks/auth';
 import { useNavigate } from 'react-router-dom';
-import { auth, db } from '../firebase';
+import { db } from '../firebase';
 import { collection, getDocs, query, orderBy, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { toast } from 'react-toastify';
+import { useAuth } from '../contexts/AuthContext';
 import archiveService from '../services/archiveService';
 import '../styles/shipping-company-directory.css';
+import AdminMenu from './admin/AdminMenu';
 
 const ShippingCompanyDirectory = () => {
-  const [user] = useAuthState(auth);
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [companies, setCompanies] = useState([]);
@@ -171,9 +172,8 @@ const ShippingCompanyDirectory = () => {
 
     const deletionReason = prompt(
       'Please provide a reason for deleting this shipping company (optional):\n\n' +
-      `Company Name: ${company.companyName || 'Unknown'}\n` +
-      `Registration Number: ${company.registrationNumber || 'N/A'}\n` +
-      `Contact Person: ${company.contactPerson || 'Unknown'}`
+      `Company Name: ${company.name || company.companyName || 'Unknown'}\n` +
+      `Company Code: ${company.code || company.registrationNumber || 'N/A'}`
     );
 
     if (!window.confirm('Are you sure you want to delete this shipping company?\n\nThis will archive the company and it can be recovered anytime.')) {
@@ -185,9 +185,9 @@ const ShippingCompanyDirectory = () => {
 
       // Archive the shipping company (soft delete)
       const adminInfo = {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName || user.email
+        uid: user?.uid || user?.email || 'admin',
+        email: user?.email || 'admin@guardianwaves.com',
+        displayName: user?.displayName || user?.username || user?.email || 'Admin'
       };
 
       await archiveService.archiveEntity(
@@ -197,10 +197,8 @@ const ShippingCompanyDirectory = () => {
         deletionReason || 'Deleted by admin',
         adminInfo,
         {
-          companyName: company.companyName || 'Unknown',
-          registrationNumber: company.registrationNumber || 'N/A',
-          contactPerson: company.contactPerson || 'Unknown',
-          email: company.email || 'Unknown'
+          companyName: company.name || company.companyName || 'Unknown',
+          code: company.code || company.registrationNumber || 'N/A'
         }
       );
 
@@ -224,6 +222,7 @@ const ShippingCompanyDirectory = () => {
 
   return (
     <div className="shipping-company-container">
+      <AdminMenu />
       {/* Sticky Header Container */}
       <div className="sticky-header-container">
         <div className="sticky-header-content">

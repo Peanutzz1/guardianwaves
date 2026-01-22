@@ -7,6 +7,7 @@ import EnhancedImagePreprocessingService from './enhancedImagePreprocessingServi
 class OCRService {
   constructor() {
     this.settings = ocrConfig.settings;
+    this.ocrSpaceConfig = ocrConfig.ocrSpace;
     this.preprocessingService = new EnhancedImagePreprocessingService();
     // Cache for processed files to avoid re-scanning
     this.processedFilesCache = new Map();
@@ -142,13 +143,17 @@ class OCRService {
         /decision\s+dated\s+(\d{1,2}\s+\w+\s+\d{4})/i
       ],
       expiry: [
-        // "07 September 2042" format for expiry
-        /(?:valid\s+until|expires?\s+on|expiry\s+date|until\s+)(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})/i,
+        // "07 September 2042" format for expiry - handle OCR typos
+        /(?:valid\s+until|expires?\s+on|expiry\s+date|until\s+)(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|Soptember|Soptembor|Septembor|October|November|December)\s+\d{4})/i,
+        // Look for "to operate the ships" followed by date (common in CPC certificates)
+        /to\s+operate\s+the\s+ships[^.]*?(\d{1,2}\s+\w+\s+\d{4})/i,
+        // Look for "until" followed by date (common pattern)
+        /until\s+(\d{1,2}\s+\w+\s+\d{4})/i,
+        // Look for "from date thereof or until" pattern (CPC specific)
+        /from\s+date\s+thereof\s+or\s+until\s+(\d{1,2}\s+\w+\s+\d{4})/i,
         // Standard expiry formats
         /(?:expiry\s+date|expires\s+on|valid\s+until|expiry)[\s:]*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/i,
-        /(?:valid\s+until)[\s:]*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/i,
-        // Look for "to operate the ships" followed by date
-        /to\s+operate\s+the\s+ships[^.]*?(\d{1,2}\s+\w+\s+\d{4})/i
+        /(?:valid\s+until)[\s:]*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/i
       ]
     };
 
@@ -200,14 +205,15 @@ class OCRService {
     
     console.log('Normalizing date:', dateString);
     
-    // Handle Philippine format: "07 September 2017"
+    // Handle Philippine format: "07 September 2017" - also handle OCR typos
     const monthNames = {
       'january': '01', 'february': '02', 'march': '03', 'april': '04',
       'may': '05', 'june': '06', 'july': '07', 'august': '08',
-      'september': '09', 'october': '10', 'november': '11', 'december': '12'
+      'september': '09', 'soptember': '09', 'soptembor': '09', 'septembor': '09', // Handle OCR typos
+      'october': '10', 'november': '11', 'december': '12'
     };
 
-    const monthNamePattern = /(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})/i;
+    const monthNamePattern = /(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|soptember|soptembor|septembor|october|november|december)\s+(\d{4})/i;
     const monthNameMatch = dateString.match(monthNamePattern);
     
     if (monthNameMatch) {
@@ -248,8 +254,122 @@ class OCRService {
     return dateString; // Return original if no format matched
   }
 
-  // Main OCR method using Tesseract.js (optimized)
-  async processDocument(file) {
+  // Convert file to base64 for OCR.space API
+  async fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = reader.result.split(',')[1]; // Remove data:image/jpeg;base64, prefix
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // OCR using OCR.space API (fallback for difficult documents)
+  async extractTextWithOCRspace(file) {
+    try {
+      console.log('🌐 Using OCR.space API for OCR processing...');
+      
+      // Convert file to base64
+      const base64Image = await this.fileToBase64(file);
+      
+      // Prepare form data
+      const formData = new FormData();
+      formData.append('apikey', this.ocrSpaceConfig.apiKey);
+      formData.append('base64Image', `data:${file.type};base64,${base64Image}`);
+      formData.append('language', this.ocrSpaceConfig.language);
+      formData.append('OCREngine', this.ocrSpaceConfig.ocrEngine);
+      formData.append('detectOrientation', this.ocrSpaceConfig.detectOrientation ? 'true' : 'false');
+      formData.append('scale', this.ocrSpaceConfig.scale ? 'true' : 'false');
+      formData.append('isOverlayRequired', this.ocrSpaceConfig.overlayRequired ? 'true' : 'false');
+      
+      // Make API request
+      const response = await fetch(this.ocrSpaceConfig.apiUrl, {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        throw new Error(`OCR.space API error: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      
+      // Check for API errors
+      if (data.OCRExitCode !== 1) {
+        throw new Error(`OCR.space API returned error code: ${data.OCRExitCode}`);
+      }
+      
+      // Extract text from all parsed results
+      let extractedText = '';
+      if (data.ParsedResults && data.ParsedResults.length > 0) {
+        extractedText = data.ParsedResults.map(result => result.ParsedText || '').join('\n');
+      }
+      
+      if (!extractedText || extractedText.trim().length === 0) {
+        throw new Error('OCR.space API returned no text');
+      }
+      
+      console.log('✅ OCR.space OCR completed. Text length:', extractedText.length);
+      console.log('📝 Extracted text preview:', extractedText.substring(0, 200) + '...');
+      
+      return {
+        success: true,
+        text: extractedText,
+        method: 'ocrspace',
+        confidence: data.ParsedResults?.[0]?.TextOverlay?.HasOverlay ? 0.9 : 0.7 // Estimate confidence
+      };
+    } catch (error) {
+      console.error('❌ OCR.space OCR error:', error);
+      return {
+        success: false,
+        text: '',
+        error: error.message,
+        method: 'ocrspace'
+      };
+    }
+  }
+
+  // Calculate text quality/confidence score
+  calculateTextQuality(text) {
+    if (!text || text.length < 50) return 0;
+    
+    // Check for common certificate keywords
+    const certificateKeywords = [
+      'certificate', 'maritime', 'authority', 'marina', 'public', 'convenience',
+      'issued', 'expiry', 'valid', 'date', 'number', 'holder', 'vessel'
+    ];
+    
+    const lowerText = text.toLowerCase();
+    const keywordMatches = certificateKeywords.filter(keyword => 
+      lowerText.includes(keyword)
+    ).length;
+    
+    // Check for date patterns
+    const datePatterns = [
+      /\d{1,2}\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}/i,
+      /\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}/g
+    ];
+    
+    const hasDates = datePatterns.some(pattern => pattern.test(text));
+    
+    // Calculate confidence based on:
+    // - Text length (longer is better, up to a point)
+    // - Keyword matches
+    // - Presence of dates
+    const lengthScore = Math.min(text.length / 500, 1); // Normalize to 500 chars
+    const keywordScore = keywordMatches / certificateKeywords.length;
+    const dateScore = hasDates ? 0.3 : 0;
+    
+    const confidence = (lengthScore * 0.3) + (keywordScore * 0.4) + dateScore;
+    
+    return Math.min(confidence, 1);
+  }
+
+  // Main OCR method with hybrid approach (Tesseract.js + OCR.space fallback)
+  async processDocument(file, options = {}) {
     console.log('Starting OCR processing for file:', file.name);
     
     // Validate file
@@ -272,22 +392,72 @@ class OCRService {
       };
     }
     
-    // Use Tesseract.js directly (optimized)
-    console.log('⚡ Using Tesseract.js for OCR processing');
-    const result = await this.extractTextWithTesseract(file);
+    const useHybrid = this.settings.useHybridApproach !== false;
+    const preferOCRspace = this.settings.preferOCRspace || options.preferOCRspace;
     
-    if (result.success) {
-      // Extract certificate dates if this is a certificate
-      const certificateDates = this.extractCertificateDates(result.text);
+    // Step 1: Try primary OCR method
+    let primaryResult;
+    let fallbackResult;
+    
+    if (preferOCRspace) {
+      // Use OCR.space first, Tesseract as fallback
+      console.log('🌐 Using OCR.space as primary OCR method...');
+      primaryResult = await this.extractTextWithOCRspace(file);
       
-      return { 
-        ...result, 
-        method: 'tesseract',
-        certificateDates: certificateDates
+      if (!primaryResult.success && useHybrid) {
+        console.log('⚠️ OCR.space failed, falling back to Tesseract.js...');
+        fallbackResult = await this.extractTextWithTesseract(file);
+      }
+    } else {
+      // Use Tesseract first (default), OCR.space as fallback
+      console.log('⚡ Using Tesseract.js as primary OCR method...');
+      primaryResult = await this.extractTextWithTesseract(file);
+      
+      // Check if we should use fallback
+      if (useHybrid) {
+        const textQuality = primaryResult.success ? this.calculateTextQuality(primaryResult.text) : 0;
+        const shouldUseFallback = !primaryResult.success || 
+                                 textQuality < this.settings.tesseractConfidenceThreshold;
+        
+        if (shouldUseFallback) {
+          console.log(`⚠️ Tesseract quality (${(textQuality * 100).toFixed(1)}%) below threshold, trying OCR.space fallback...`);
+          fallbackResult = await this.extractTextWithOCRspace(file);
+        }
+      }
+    }
+    
+    // Step 2: Choose best result
+    let bestResult = primaryResult;
+    
+    if (fallbackResult && fallbackResult.success) {
+      const primaryQuality = primaryResult.success ? this.calculateTextQuality(primaryResult.text) : 0;
+      const fallbackQuality = this.calculateTextQuality(fallbackResult.text);
+      
+      if (fallbackQuality > primaryQuality) {
+        console.log(`✅ OCR.space result (${(fallbackQuality * 100).toFixed(1)}%) better than Tesseract (${(primaryQuality * 100).toFixed(1)}%), using OCR.space result`);
+        bestResult = fallbackResult;
+      } else {
+        console.log(`✅ Tesseract result (${(primaryQuality * 100).toFixed(1)}%) is sufficient, using Tesseract result`);
+      }
+    }
+    
+    // Step 3: Extract certificate dates if successful
+    if (bestResult.success) {
+      const certificateDates = this.extractCertificateDates(bestResult.text);
+      
+      return {
+        ...bestResult,
+        certificateDates: certificateDates,
+        methods: {
+          primary: primaryResult.method,
+          fallback: fallbackResult?.method,
+          used: bestResult.method
+        },
+        quality: this.calculateTextQuality(bestResult.text)
       };
     }
     
-    return result;
+    return bestResult;
   }
 
   // Validate file for OCR processing
