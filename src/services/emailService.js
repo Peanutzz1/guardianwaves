@@ -156,8 +156,8 @@ const sendOTPEmailViaResend = async (email, otpCode) => {
   try {
     console.log('📧 sendOTPEmailViaResend - Starting...');
     // Option 2: Using Resend (Fallback - Free tier: 100 emails/day)
-    // Try environment variable first, then fallback to hardcoded key for immediate testing
-    const RESEND_API_KEY = process.env.REACT_APP_RESEND_API_KEY || 're_crd8tq6E_HUAwUZQX95tnLcoFMJrNaNog';
+    // Only use environment variable - never hardcode API keys
+    const RESEND_API_KEY = process.env.REACT_APP_RESEND_API_KEY;
     
     console.log('📧 Attempting to send OTP email via Resend to:', email);
     console.log('🔑 Resend API Key exists:', !!RESEND_API_KEY);
@@ -507,7 +507,8 @@ const sendPasswordResetCodeEmailViaEmailJS = async (email, resetCode) => {
  */
 const sendPasswordResetCodeEmailViaResend = async (email, resetCode) => {
   try {
-    const RESEND_API_KEY = process.env.REACT_APP_RESEND_API_KEY || 're_crd8tq6E_HUAwUZQX95tnLcoFMJrNaNog';
+    // Only use environment variable - never hardcode API keys
+    const RESEND_API_KEY = process.env.REACT_APP_RESEND_API_KEY;
     
     console.log('📧 Attempting to send password reset code email via Resend to:', email);
     

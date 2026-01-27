@@ -164,76 +164,55 @@ function LoginForm({ onRegisterClick = null }) {
   };
 
   return (
-    <section className="fb-login-section">
-      <div className="fb-login-content">
-        <div className="fb-login-left">
-          <div className="logo-section">
-            <img src="/waveslogo.png" alt="Guardian Waves" className="logo" />
-            <h1>Guardian Waves</h1>
-          </div>
-          
-          <div className="tagline-section">
-            <h2>Secure Maritime File Management</h2>
-            <p>Exclusive access for Philippine Coast Guard personnel</p>
-          </div>
-
-          <div className="features-preview">
-            <div className="feature-item">
-              <i className="fas fa-shield-alt"></i>
-              <span>Secure Document Storage</span>
-            </div>
-            <div className="feature-item">
-              <i className="fas fa-ship"></i>
-              <span>Vessel Management</span>
-            </div>
-            <div className="feature-item">
-              <i className="fas fa-certificate"></i>
-              <span>Certificate Tracking</span>
+    <div className="simple-login-container">
+      {/* Left Decorative Panel */}
+      <div className="login-left-panel">
+        <div className="left-panel-content">
+          <div className="decorative-illustration">
+            <div className="illustration-placeholder">
+              <img src="/cgssnagalogo.jpg" alt="CGSS Naga" className="pcg-left-logo" onError={(e) => {
+                // Fallback if logo doesn't exist
+                e.target.style.display = 'none';
+              }} />
             </div>
           </div>
-
-          <div className="access-info">
-            <i className="fas fa-lock"></i>
-            <span>Authorized Personnel Only</span>
+          <div className="left-panel-text">
+            <h2>CGSS Naga Vessel Information System</h2>
+            <p>Streamlined vessel management and documentation for Philippine Coast Guard operations.</p>
+          </div>
+          <div className="pagination-dots">
+            <span className="dot active"></span>
+            <span className="dot"></span>
+            <span className="dot"></span>
           </div>
         </div>
-        
-        <div className="gov-card-form">
-          <div className="gov-card-header">
-            <h2 className="gov-card-title">Marine Personnel Portal</h2>
-            <p className="gov-card-subtitle">Philippine Coast Guard File Management System</p>
-            <div className="access-badge">
-              <i className="fas fa-shield-alt"></i>
-              <span>Exclusive Access</span>
-            </div>
+      </div>
+
+      {/* Right Login Form Panel */}
+      <div className="login-right-panel">
+        <div className="login-form-wrapper">
+          {/* Logo */}
+          <div className="login-logo">
+            <img src="/cgssnagalogo.jpg" alt="CGSS Naga" className="pcg-logo" onError={(e) => {
+              // Fallback if logo doesn't exist
+              e.target.style.display = 'none';
+            }} />
           </div>
-          
-          {/* ERROR DISPLAY - Only show when there's an error */}
+
+          {/* Welcome Message */}
+          <h1 className="welcome-title">Welcome to CGSS Naga</h1>
+
+          {/* ERROR DISPLAY */}
           {errorMessage && (
-            <div style={{ 
-              backgroundColor: '#ffcdd2', 
-              color: '#d32f2f', 
-              padding: '12px', 
-              borderRadius: '6px', 
-              marginBottom: '15px',
-              border: '2px solid #f44336',
-              fontSize: '14px',
-              fontWeight: 'bold',
-              textAlign: 'center',
-              minHeight: '40px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              animation: 'shake 0.5s ease-in-out'
-            }}>
-              <i className="fas fa-exclamation-triangle" style={{ marginRight: '8px' }}></i>
+            <div className="error-message-simple">
+              <i className="fas fa-exclamation-triangle"></i>
               {errorMessage}
             </div>
           )}
-          
-          
+
+          {/* Login Form */}
           <form 
-            className="login-form" 
+            className="simple-login-form" 
             onSubmit={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -242,36 +221,33 @@ function LoginForm({ onRegisterClick = null }) {
             }}
             noValidate
           >
-            <div className="form-group">
-              <label>Email Address</label>
-              <div className="input-wrapper">
-                <i className="fas fa-envelope"></i>
-                <input
-                  type="email"
-                  placeholder="Enter your official email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (errorMessage) setGlobalError('');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleSubmit(e);
-                    }
-                  }}
-                  disabled={loading}
-                />
-              </div>
+            <div className="simple-form-group">
+              <label htmlFor="email">Users name or Email</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errorMessage) setGlobalError('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSubmit(e);
+                  }
+                }}
+                disabled={loading}
+                placeholder="Enter your email"
+              />
             </div>
 
-            <div className="form-group">
-              <label>Password</label>
-              <div className="input-wrapper">
-                <i className="fas fa-lock"></i>
+            <div className="simple-form-group">
+              <label htmlFor="password">Password</label>
+              <div className="password-input-wrapper">
                 <input
+                  id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -284,10 +260,11 @@ function LoginForm({ onRegisterClick = null }) {
                     }
                   }}
                   disabled={loading}
+                  placeholder="Enter your password"
                 />
                 <button
                   type="button"
-                  className="password-toggle"
+                  className="password-toggle-simple"
                   onClick={() => setShowPassword(!showPassword)}
                   disabled={loading}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -297,26 +274,21 @@ function LoginForm({ onRegisterClick = null }) {
               </div>
             </div>
 
-            <div className="form-options">
-              <label className="remember-me">
-                <input type="checkbox" />
-                <span>Remember me</span>
-              </label>
+            <div className="forgot-password-link">
               <a 
                 href="/forgot-password" 
-                className="forgot-password"
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('/forgot-password');
                 }}
               >
-                Forgot Password?
+                Forgot password?
               </a>
             </div>
 
             <button 
               type="button" 
-              className="login-btn" 
+              className="sign-in-btn" 
               disabled={loading}
               onClick={(e) => {
                 e.preventDefault();
@@ -324,46 +296,35 @@ function LoginForm({ onRegisterClick = null }) {
                 handleSubmit(e);
               }}
             >
-              {loading ? (
-                <>
-                  <i className="fas fa-spinner fa-spin"></i>
-                  Authenticating...
-                </>
-              ) : (
-                <>
-                  <i className="fas fa-sign-in-alt"></i>
-                  Access Portal
-                </>
-              )}
+              {loading ? 'Signing in...' : 'Sign in'}
             </button>
 
+            {/* Divider */}
+            <div className="form-divider">
+              <div className="divider-line"></div>
+              <span className="divider-text">or</span>
+              <div className="divider-line"></div>
+            </div>
+
             {/* Google Login Button */}
-            <div className="google-login-container">
-              <button 
-                type="button" 
-                className="gov-google-btn" 
-                disabled={loading}
-                onClick={handleGoogleLogin}
-              >
-                <img src="/googlelogo.jpeg" alt="Google" className="google-logo" />
-                <span className="button-text">Continue with Google</span>
-              </button>
+            <button 
+              type="button" 
+              className="google-signin-btn" 
+              disabled={loading}
+              onClick={handleGoogleLogin}
+            >
+              <img src="/googlelogo.jpeg" alt="Google" className="google-icon" />
+              <span>Sign in with Google</span>
+            </button>
+
+            {/* Sign Up Link */}
+            <div className="signup-link-simple">
+              <p>New user? <a href="/register" onClick={(e) => { e.preventDefault(); navigate('/register'); }}>Create Account</a></p>
             </div>
           </form>
-
-          <div className="login-footer">
-            <div className="security-notice">
-              <i className="fas fa-info-circle"></i>
-              <span>Authorized Personnel Only</span>
-            </div>
-            <div className="signup-link">
-              <p>Don't have an account? <a href="/register" onClick={(e) => { e.preventDefault(); navigate('/register'); }}>Sign Up</a></p>
-            </div>
-            <p className="gov-official-note">Official Philippine Coast Guard Portal</p>
-          </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 

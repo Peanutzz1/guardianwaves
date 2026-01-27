@@ -108,8 +108,12 @@ const AdminDashboard = () => {
         
         archivedSnapshot.docs.forEach(doc => {
           const data = doc.data();
-          if (data.status === 'archived' && data.originalEntityId) {
-            archivedVesselIds.add(data.originalEntityId);
+          if (data.status === 'archived') {
+            // Check both field names - declined vessels use originalVesselId, others use originalEntityId
+            const originalId = data.originalEntityId || data.originalVesselId;
+            if (originalId) {
+              archivedVesselIds.add(originalId);
+            }
           }
         });
         
@@ -144,10 +148,17 @@ const AdminDashboard = () => {
             id: doc.id,
             vesselName: vessel.vesselName,
             status: status,
+            isDraft: vessel.isDraft,
             userId: vessel.userId,
             submittedAt: vessel.submittedAt,
             allFields: Object.keys(vessel) // Log all fields to debug
           });
+          
+          // Exclude drafts - they're work-in-progress, not submissions to review
+          if (vessel.isDraft) {
+            console.log(`🚫 Excluding draft vessel from counts: ${vessel.vesselName} (${doc.id})`);
+            return; // Skip this vessel
+          }
           
           // Make status check case-insensitive
           const normalizedStatus = status.toLowerCase();
@@ -386,8 +397,8 @@ const AdminDashboard = () => {
       {/* Sidebar */}
       <div className="sidebar">
         <div className="sidebar-header">
-          <img src="/waveslogo.png" alt="Guardian Waves Logo" className="sidebar-logo" />
-          <h3>Guardian Waves</h3>
+          <img src="/cgssnagalogo.jpg" alt="CGSS NAGA Logo" className="sidebar-logo" />
+          <h3>CGSS NAGA</h3>
         </div>
         
         <div className="sidebar-scroll-container">

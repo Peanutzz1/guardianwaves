@@ -24,14 +24,23 @@ const DeletePendingSubmissions = () => {
       
       archivedSnapshot.docs.forEach(doc => {
         const data = doc.data();
-        if (data.status === 'archived' && data.originalEntityId) {
-          archivedVesselIds.add(data.originalEntityId);
+        if (data.status === 'archived') {
+          // Check both field names - declined vessels use originalVesselId, others use originalEntityId
+          const originalId = data.originalEntityId || data.originalVesselId;
+          if (originalId) {
+            archivedVesselIds.add(originalId);
+          }
         }
       });
       
-      // Filter out archived vessels
+      // Filter out archived vessels and drafts
       const nonArchivedPending = snapshot.docs.filter(doc => {
-        return !archivedVesselIds.has(doc.id) && !doc.data().isSoftDeleted;
+        const vesselData = doc.data();
+        // Exclude drafts - they're work-in-progress, not submissions to review
+        if (vesselData.isDraft) {
+          return false;
+        }
+        return !archivedVesselIds.has(doc.id) && !vesselData.isSoftDeleted;
       });
       
       setPendingCount(nonArchivedPending.length);
@@ -99,6 +108,13 @@ const DeletePendingSubmissions = () => {
       snapshot.forEach((docSnapshot) => {
         const vesselData = docSnapshot.data();
         const vesselId = docSnapshot.id;
+        
+        // Skip drafts - they're work-in-progress, not submissions to review
+        if (vesselData.isDraft) {
+          console.log(`🚫 Skipping draft vessel: ${vesselId} - ${vesselData.vesselName || 'Unknown'}`);
+          return;
+        }
+        
         console.log(`🗑️ Archiving vessel: ${vesselId} - ${vesselData.vesselName || 'Unknown'}`);
         
         archivePromises.push(

@@ -73,9 +73,9 @@ const SuperAdminDashboard = () => {
     <div className="super-admin-container">
       <div className="super-admin-sidebar">
         <div className="super-admin-logo">
-          <img src="/waveslogo.png" alt="Guardian Waves Logo" />
+          <img src="/cgssnagalogo.jpg" alt="CGSS NAGA Logo" />
           <div>
-            <div className="super-admin-logo-text">Guardian Waves</div>
+            <div className="super-admin-logo-text">CGSS NAGA</div>
             <div className="super-admin-badge">SUPER ADMIN</div>
           </div>
         </div>

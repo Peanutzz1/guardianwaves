@@ -144,10 +144,72 @@
   }
 }
 
+/* Full-width white background wrapper for vessel list page */
+.vessel-list-page-wrapper {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #ffffff !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* Vessel list container - centered content */
 .vessel-list-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 2rem;
+  background-color: transparent;
+}
+
+/* White background for vessel information page - scoped to client layout */
+.client-main-content .vessel-list-container {
+  background-color: #ffffff;
+  min-height: calc(100vh - 60px);
+  border-radius: 0;
+}
+
+/* Ensure all child elements have proper backgrounds when inside client layout */
+.client-main-content .vessel-list-header {
+  background-color: transparent;
+}
+
+.client-main-content .vessel-list-header h2 {
+  color: #1a237e;
+}
+
+.client-main-content .vessel-list-header p {
+  color: #64748b;
+}
+
+/* White background for admin vessel list page */
+.vessel-list-container {
+  background-color: #ffffff !important;
+  min-height: calc(100vh - 60px);
+}
+
+/* Ensure the entire page area has white background for vessel information */
+body:has(.vessel-list-container) {
+  background-color: #ffffff !important;
+}
+
+/* Alternative approach - target the container directly */
+.vessel-list-container {
+  background-color: #ffffff !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* Ensure header has proper styling on white background */
+.vessel-list-header {
+  background-color: transparent;
+}
+
+.vessel-list-header h2 {
+  color: #1a237e;
+}
+
+.vessel-list-header p {
+  color: #64748b;
 }
 
 /* Notification Highlight Animation for Vessel Info */

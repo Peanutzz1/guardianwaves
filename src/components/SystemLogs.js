@@ -245,9 +245,10 @@ const SystemLogs = () => {
   const infoCoverage = totalEvents ? Math.round((infoCount / totalEvents) * 100) : 0;
 
   return (
-    <div className="system-logs-container">
-      <AdminMenu />
-      <header className="system-logs-header">
+    <div className="system-logs-page-wrapper">
+      <div className="system-logs-container">
+        <AdminMenu />
+        <header className="system-logs-header">
         <div className="system-logs-title">
           <span className="section-eyebrow">Security &amp; Compliance</span>
           <div className="title-row">
@@ -475,6 +476,7 @@ const SystemLogs = () => {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 };

@@ -1,12 +1,11 @@
 import React, { useState } from "react";
-import LoginForm from "../LoginForm";
-import RegisterForm from "../RegisterForm";
+import { useNavigate } from "react-router-dom";
 import "../style.css";
 import "../styles/features.css";
 
 const LandingPage = () => {
-  const [showRegister, setShowRegister] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -18,7 +17,15 @@ const LandingPage = () => {
       <header>
         <nav className="navbar">
           <a href="#" className="nav-logo">
-            <h2 className="logo-text">Guardian Waves</h2>
+            <img src="/pcg-logo.png.jpg" alt="Philippine Coast Guard" className="pcg-header-logo" onError={(e) => {
+              // Fallback if logo doesn't exist - try alternative names
+              if (e.target.src.includes('.png.jpg')) {
+                e.target.src = '/pcg-logo.jpg';
+              } else {
+                e.target.style.display = 'none';
+              }
+            }} />
+            <h2 className="logo-text">CGSS Naga Vessel Information System</h2>
           </a>
           <ul className={`nav-menu ${isMenuOpen ? 'active' : ''}`}>
             <li className="nav-item">
@@ -66,25 +73,61 @@ const LandingPage = () => {
 
       {/* Main Content */}
       <main className="main-wrapper">
-        {/* Home/Login Section */}
+        {/* Home/Hero Section */}
         <section id="home" className="home-section">
-          {!showRegister ? (
-            <LoginForm onRegisterClick={() => setShowRegister(true)} />
-          ) : (
-            <RegisterForm onClose={() => setShowRegister(false)} />
-          )}
+          <div className="centered-hero">
+            <h1 className="main-title">Secure Maritime File Management</h1>
+            <p className="main-tagline">Exclusive access for Philippine Naga Coast Guard personnel</p>
+            
+            <div className="feature-blocks">
+              <div className="feature-block">
+                <i className="fas fa-shield-alt"></i>
+                <span>Secure Document Storage</span>
+              </div>
+              <div className="feature-block">
+                <i className="fas fa-ship"></i>
+                <span>Vessel Management</span>
+              </div>
+              <div className="feature-block">
+                <i className="fas fa-certificate"></i>
+                <span>Certificate Tracking</span>
+              </div>
+            </div>
+
+            <div className="auth-buttons">
+              <button 
+                className="auth-btn sign-in-btn" 
+                onClick={() => navigate('/login')}
+              >
+                Sign In
+              </button>
+              <button 
+                className="auth-btn sign-up-btn" 
+                onClick={() => navigate('/register')}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <div className="access-footer">
+              <i className="fas fa-lock"></i>
+              <span>Authorized Personnel Only</span>
+            </div>
+          </div>
         </section>
 
         {/* About section with modern layout */}
         <section id="about" className="about-section">
           <div className="section-content">
             <div className="about-image-wrapper">
-              <img src="waveslogo.png" alt="About Guardian Waves" className="about-image" />
+              <img src="/cgssnagalogo.jpg" alt="CGSS Naga" className="about-image" onError={(e) => {
+                e.target.style.display = 'none';
+              }} />
             </div>
             <div className="about-details">
               <h2 className="section-title">About Us</h2>
               <p className="text">
-                Guardian Waves is a cutting-edge mobile and web-based file management system 
+                CGSS Naga Vessel Information System is a cutting-edge mobile and web-based file management system 
                 designed to modernize the documentation process of maritime operations for the 
                 Philippine Coast Guard and beyond. Our platform combines security, efficiency, 
                 and ease of use to streamline maritime documentation.
@@ -131,7 +174,7 @@ const LandingPage = () => {
               </div>
               <div className="feature-item">
                 <div className="feature-icon">
-                  <img src="/waveslogo.png" alt="Real-time Access" className="feature-image" />
+                  <img src="/cgssnagalogo.jpg" alt="CGSS NAGA" className="feature-image" />
                 </div>
                 <h3 className="feature-title">Instant Access</h3>
                 <p className="feature-text">
@@ -215,7 +258,7 @@ const LandingPage = () => {
                 </div>
                 <div className="info-item">
                   <i className="fa-regular fa-envelope"></i>
-                  <p>info@guardianwaves.ph</p>
+                  <p>info@cgssnaga.ph</p>
                 </div>
                 <div className="info-item">
                   <i className="fa-solid fa-phone"></i>
@@ -256,7 +299,7 @@ const LandingPage = () => {
         {/* Modern Footer */}
         <footer className="footer">
           <div className="footer-content">
-            <p className="copyright">© 2024 Guardian Waves. All rights reserved.</p>
+            <p className="copyright">© 2024 CGSS Naga Vessel Information System. All rights reserved.</p>
             <div className="social-links">
               <a href="#" className="social-link" aria-label="Facebook">
                 <i className="fa-brands fa-facebook"></i>

@@ -1,9 +1,18 @@
 /* System Logs Styles */
+/* Full-width white background wrapper for system logs pages */
+.system-logs-page-wrapper {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #ffffff !important;
+  position: relative;
+  z-index: 1;
+}
+
 .system-logs-container {
   padding: 2.5rem 3rem;
   max-width: 1240px;
   margin: 0 auto;
-  background: #f5f7fb;
+  background: transparent;
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -605,6 +614,10 @@
 }
 
 @media (max-width: 1024px) {
+  .system-logs-page-wrapper {
+    width: 100%;
+  }
+
   .system-logs-container {
     padding: 2rem 1.5rem;
   }
@@ -620,6 +633,10 @@
 }
 
 @media (max-width: 768px) {
+  .system-logs-page-wrapper {
+    width: 100%;
+  }
+
   .system-logs-container {
     padding: 1.5rem 1rem;
   }

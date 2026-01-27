@@ -23,6 +23,7 @@ import ClientAccounts from './components/ClientAccounts';
 import ClientDashboard from './components/ClientDashboard';
 import ClientArchiveRecords from './components/ClientArchiveRecords';
 import VesselDepartureLog from './components/VesselDepartureLog';
+import VesselArrivalLog from './components/VesselArrivalLog';
 import ClientLayout from './components/ClientLayout';
 import RequestVesselAccess from './pages/RequestVesselAccess';
 import AdminDashboard from './components/AdminDashboard';
@@ -229,6 +230,17 @@ function AppContent() {
               <ClientRoute>
                 <ClientLayout>
                   <VesselDepartureLog />
+                </ClientLayout>
+              </ClientRoute>
+            } 
+          />
+
+          <Route 
+            path="/arrival-log" 
+            element={
+              <ClientRoute>
+                <ClientLayout>
+                  <VesselArrivalLog />
                 </ClientLayout>
               </ClientRoute>
             } 

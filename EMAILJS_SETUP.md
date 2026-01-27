@@ -78,7 +78,7 @@ REACT_APP_EMAILJS_PUBLIC_KEY=xxxxxxx_xxxxxxxxxxxx
 REACT_APP_EMAILJS_SERVICE_ID=service_abc123
 REACT_APP_EMAILJS_TEMPLATE_ID=template_xyz789
 REACT_APP_EMAILJS_PUBLIC_KEY=user_abcdefghijklmnop
-REACT_APP_RESEND_API_KEY=re_crd8tq6E_HUAwUZQX95tnLcoFMJrNaNog
+REACT_APP_RESEND_API_KEY=re_your_api_key_here
 ```
 
 ### Step 6: Restart React App

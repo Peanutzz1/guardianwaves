@@ -330,11 +330,12 @@ const AuditLogs = () => {
   }
 
   return (
-    <div className="system-logs-container">
-      <AdminMenu />
-      
-      {/* Header Section */}
-      <header className="system-logs-header">
+    <div className="system-logs-page-wrapper">
+      <div className="system-logs-container">
+        <AdminMenu />
+        
+        {/* Header Section */}
+        <header className="system-logs-header">
         <div className="system-logs-title">
           <span className="section-eyebrow">Admin Activity Monitor</span>
           <div className="title-row">
@@ -990,6 +991,7 @@ const AuditLogs = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

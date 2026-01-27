@@ -209,5 +209,15 @@ service cloud.firestore {
       allow read: if true;
       allow write: if true;
     }
+    
+    // Vessel Arrival Logs collection - Allow for custom auth
+    match /vesselArrivalLogs/{logId} {
+      // Allow authenticated users to read/write their own logs
+      allow read, write: if isAuthenticated() && 
+                        (resource == null || resource.data.userId == request.auth.uid || isAdminOrSuperAdmin());
+      // Allow reads/writes for custom auth compatibility
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }
