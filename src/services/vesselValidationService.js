@@ -1,5 +1,5 @@
 import { db } from '../config/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 
 /**
  * Enhanced Vessel Validation Service

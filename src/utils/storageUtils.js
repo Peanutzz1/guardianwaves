@@ -88,7 +88,7 @@ export const clearExpiredStorageData = () => {
     // Check sessionStorage
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const key = sessionStorage.key(i);
-      if (key && key.includes('temp') || key.includes('upload')) {
+      if (key && (key.includes('temp') || key.includes('upload'))) {
         const data = safeStorageGet(key, sessionStorage);
         if (data && data.timestamp && (now - data.timestamp > maxAge)) {
           sessionStorage.removeItem(key);

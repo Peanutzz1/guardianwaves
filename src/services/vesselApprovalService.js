@@ -1,5 +1,5 @@
 import { db } from '../firebase';
-import { doc, updateDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import loggingService from './loggingService';
 import { sendVesselApprovalEmail } from './vesselApprovalEmailService';
 

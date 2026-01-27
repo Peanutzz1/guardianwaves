@@ -56,38 +56,68 @@ const AdminDepartureLog = () => {
       } else {
         setLoading(true);
       }
-      const logsRef = collection(db, 'vesselArrivalDepartureLogs');
       
-      // Fetch ALL logs (no user filter for admin)
-      // Use getDocsFromServer when refreshing to bypass cache and get fresh data
-      let querySnapshot;
-      try {
-        const q = query(logsRef, orderBy('createdAt', 'desc'));
-        // Force fetch from server to bypass cache for accurate real-time stats
-        if (forceServer || isRefresh) {
-          querySnapshot = await getDocsFromServer(q);
-        } else {
-          querySnapshot = await getDocs(q);
-        }
-      } catch (orderError) {
-        // If ordering fails (e.g., no index), fetch without ordering
-        console.warn('Could not order by createdAt, fetching all logs:', orderError);
-        if (forceServer || isRefresh) {
-          querySnapshot = await getDocsFromServer(logsRef);
-        } else {
-          querySnapshot = await getDocs(logsRef);
-        }
-      }
+      // Fetch from both collections: separate arrival logs and combined departure logs
+      const arrivalLogsRef = collection(db, 'vesselArrivalLogs');
+      const departureLogsRef = collection(db, 'vesselArrivalDepartureLogs');
       
-      let logsData = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-        ata: doc.data().ata,
-        etd: doc.data().etd
-      }));
+      // Fetch from both collections in parallel
+      const fetchCollection = async (logsRef, collectionName) => {
+        try {
+          const q = query(logsRef, orderBy('createdAt', 'desc'));
+          if (forceServer || isRefresh) {
+            return await getDocsFromServer(q);
+          } else {
+            return await getDocs(q);
+          }
+        } catch (orderError) {
+          // If ordering fails (e.g., no index), fetch without ordering
+          console.warn(`Could not order ${collectionName} by createdAt, fetching all logs:`, orderError);
+          if (forceServer || isRefresh) {
+            return await getDocsFromServer(logsRef);
+          } else {
+            return await getDocs(logsRef);
+          }
+        }
+      };
 
-      // Sort by creation date (newest first) in memory if ordering failed
+      const [arrivalSnapshot, departureSnapshot] = await Promise.all([
+        fetchCollection(arrivalLogsRef, 'vesselArrivalLogs'),
+        fetchCollection(departureLogsRef, 'vesselArrivalDepartureLogs')
+      ]);
+      
+      // Combine logs from both collections
+      let logsData = [];
+      
+      // Process arrival logs
+      arrivalSnapshot.docs.forEach(doc => {
+        const data = doc.data();
+        logsData.push({
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt?.toDate() || new Date(),
+          ata: data.ata,
+          etd: data.etd,
+          movementType: 'arrival', // Mark as arrival from separate collection
+          collectionSource: 'vesselArrivalLogs' // Track which collection it came from
+        });
+      });
+      
+      // Process departure/combined logs
+      departureSnapshot.docs.forEach(doc => {
+        const data = doc.data();
+        logsData.push({
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt?.toDate() || new Date(),
+          ata: data.ata,
+          etd: data.etd,
+          movementType: data.movementType || 'departure', // Use existing movementType or default to departure
+          collectionSource: 'vesselArrivalDepartureLogs' // Track which collection it came from
+        });
+      });
+
+      // Sort by creation date (newest first) in memory
       logsData.sort((a, b) => {
         const dateA = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
         const dateB = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
@@ -130,13 +160,18 @@ const AdminDepartureLog = () => {
       const now = new Date();
       let isDeparture = false;
       
-      // Check if log should be considered a departure
-      if (log.movementType === 'departure') {
-        isDeparture = true;
-      } else if (log.etd) {
-        // Even if originally logged as arrival, if ETD has passed, it's a departure
-        const etdDate = log.etd.toDate ? log.etd.toDate() : new Date(log.etd);
-        isDeparture = etdDate < now;
+      // Logs from vesselArrivalLogs collection are always arrivals
+      if (log.collectionSource === 'vesselArrivalLogs') {
+        isDeparture = false;
+      } else {
+        // Check if log should be considered a departure
+        if (log.movementType === 'departure') {
+          isDeparture = true;
+        } else if (log.etd) {
+          // Even if originally logged as arrival, if ETD has passed, it's a departure
+          const etdDate = log.etd.toDate ? log.etd.toDate() : new Date(log.etd);
+          isDeparture = etdDate < now;
+        }
       }
       
       if (movementTypeFilter === 'departure' && !isDeparture) return false;
@@ -755,7 +790,11 @@ const AdminDepartureLog = () => {
   const getMovementStatus = (log) => {
     const now = new Date();
     
-    if (log.movementType === 'arrival') {
+    // Logs from separate arrival collection are always arrivals
+    const isArrival = log.collectionSource === 'vesselArrivalLogs' || log.movementType === 'arrival';
+    const isDeparture = log.collectionSource !== 'vesselArrivalLogs' && log.movementType === 'departure';
+    
+    if (isArrival) {
       if (log.ata) {
         const ataDate = log.ata.toDate ? log.ata.toDate() : new Date(log.ata);
         if (ataDate < now) {
@@ -765,7 +804,7 @@ const AdminDepartureLog = () => {
         }
       }
       return { status: 'pending', label: 'Pending', color: '#6c757d' };
-    } else if (log.movementType === 'departure') {
+    } else if (isDeparture) {
       if (log.etd) {
         const etdDate = log.etd.toDate ? log.etd.toDate() : new Date(log.etd);
         if (etdDate < now) {
@@ -785,8 +824,13 @@ const AdminDepartureLog = () => {
     const total = logs.length;
     const now = new Date();
     
-    // Count arrivals: logs that are arrivals or have ATA but ETD hasn't passed yet
+    // Count arrivals: logs from vesselArrivalLogs collection OR logs that are arrivals with ETD hasn't passed yet
     const arrivals = logs.filter(log => {
+      // Logs from separate arrival collection are always arrivals
+      if (log.collectionSource === 'vesselArrivalLogs') {
+        return true;
+      }
+      
       if (log.movementType === 'arrival') {
         // If it's an arrival, check if ETD has passed
         if (log.etd) {
@@ -800,7 +844,13 @@ const AdminDepartureLog = () => {
     }).length;
     
     // Count departures: logs that are departures OR have ETD that has passed
+    // (but NOT logs from vesselArrivalLogs collection, those are always arrivals)
     const departures = logs.filter(log => {
+      // Logs from separate arrival collection are never departures
+      if (log.collectionSource === 'vesselArrivalLogs') {
+        return false;
+      }
+      
       if (log.movementType === 'departure') {
         return true; // Explicitly marked as departure
       }

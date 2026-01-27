@@ -145,7 +145,8 @@ export const sendVesselApprovalEmail = async (vesselId, vesselName, clientEmail,
   }
 };
 
-export default {
+const vesselApprovalEmailService = {
   sendVesselApprovalEmail
 };
+export default vesselApprovalEmailService;
 
