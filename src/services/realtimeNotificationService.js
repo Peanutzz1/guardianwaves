@@ -12,7 +12,6 @@ import {
   onSnapshot, 
   limit,
   doc,
-  getDoc,
   getDocs,
   addDoc,
   deleteDoc,
@@ -22,7 +21,6 @@ import { db } from '../firebase';
 import { 
   createVesselStatusNotification, 
   createCertificateExpiryNotification,
-  createMissingDocumentNotification,
   sortNotifications 
 } from '../utils/notificationUtils';
 
@@ -746,11 +744,11 @@ class RealtimeNotificationService {
     
     try {
       console.log('🧹 Cleaning up duplicate notifications...');
-      const query = query(
+      const notificationsQuery = query(
         collection(db, 'notifications'),
         where('userId', '==', this.userId)
       );
-      const snapshot = await getDocs(query);
+      const snapshot = await getDocs(notificationsQuery);
       
       const notifications = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -771,7 +769,7 @@ class RealtimeNotificationService {
       
       // Remove duplicates, keeping the most recent one
       let deletedCount = 0;
-      for (const [contentKey, duplicates] of contentGroups) {
+      for (const duplicates of contentGroups.values()) {
         if (duplicates.length > 1) {
           // Sort by timestamp, keep the most recent
           duplicates.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
