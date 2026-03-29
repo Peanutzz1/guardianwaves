@@ -108,8 +108,8 @@ const AdminMenu = ({ variant = 'default' }) => {
         onMouseLeave={handleSidebarLeave}
       >
         <div className="admin-sidebar-header">
-          <img src="/waveslogo.png" alt="Guardian Waves Logo" className="admin-sidebar-logo" />
-          <h3>Guardian Waves</h3>
+          <img src="/cgssnagalogo.jpg" alt="CGSS NAGA Logo" className="admin-sidebar-logo" />
+          <h3>CGSS NAGA</h3>
           <button className="admin-sidebar-close-btn" onClick={toggleMenu} aria-label="Close menu">
             <i className="fas fa-times" />
           </button>

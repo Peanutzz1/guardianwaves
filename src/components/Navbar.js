@@ -21,7 +21,7 @@ function Navbar({ user }) {
       <div className="nav-content">
         <div className="nav-left">
           <a href="/" className="nav-logo">
-            <h2 className="logo-text">Guardian Waves</h2>
+            <h2 className="logo-text">CGSS NAGA</h2>
           </a>
         </div>
 

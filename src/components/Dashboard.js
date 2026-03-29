@@ -297,8 +297,8 @@ const Dashboard = () => {
       {/* Sidebar */}
       <div className="sidebar">
         <div className="sidebar-header">
-          <img src="/waveslogo.png" alt="Guardian Waves Logo" className="sidebar-logo" />
-          <h3>Guardian Waves</h3>
+          <img src="/cgssnagalogo.jpg" alt="CGSS NAGA Logo" className="sidebar-logo" />
+          <h3>CGSS NAGA</h3>
         </div>
         
         <nav className="sidebar-nav">

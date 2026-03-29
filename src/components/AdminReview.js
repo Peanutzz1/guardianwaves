@@ -175,8 +175,12 @@ const AdminReview = () => {
       const archivedSnapshot = await getDocs(collection(db, 'archivedVessels'));
       archivedSnapshot.docs.forEach(doc => {
         const data = doc.data();
-        if (data.status === 'archived' && data.originalEntityId) {
-          archivedVesselIdsRef.current.add(data.originalEntityId);
+        if (data.status === 'archived') {
+          // Check both field names - declined vessels use originalVesselId, others use originalEntityId
+          const originalId = data.originalEntityId || data.originalVesselId;
+          if (originalId) {
+            archivedVesselIdsRef.current.add(originalId);
+          }
         }
       });
       console.log('📊 AdminReview - Initial archived vessel IDs:', Array.from(archivedVesselIdsRef.current));
@@ -189,8 +193,12 @@ const AdminReview = () => {
           archivedVesselIdsRef.current.clear();
           archivedSnapshot.docs.forEach(doc => {
             const data = doc.data();
-            if (data.status === 'archived' && data.originalEntityId) {
-              archivedVesselIdsRef.current.add(data.originalEntityId);
+            if (data.status === 'archived') {
+              // Check both field names - declined vessels use originalVesselId, others use originalEntityId
+              const originalId = data.originalEntityId || data.originalVesselId;
+              if (originalId) {
+                archivedVesselIdsRef.current.add(originalId);
+              }
             }
           });
           console.log('📊 AdminReview - Updated archived vessel IDs:', Array.from(archivedVesselIdsRef.current));
@@ -2494,7 +2502,7 @@ const AdminReview = () => {
               onClick={() => setFilterStatus('pending')}
             >
               <i className="fas fa-clock"></i>
-              Pending ({submissions.filter(s => (s.submissionStatus || 'pending') === 'pending').length})
+              Pending ({submissions.filter(s => (s.submissionStatus || 'pending') === 'pending' && !s.isDraft).length})
             </button>
             <button 
               className={`status-toggle approved ${filterStatus === 'approved' ? 'active' : ''}`}

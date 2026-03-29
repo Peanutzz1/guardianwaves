@@ -96,7 +96,7 @@ const testIndexedDBOperations = () => {
       
       openReq.onupgradeneeded = (event) => {
         const db = event.target.result;
-        const store = db.createObjectStore('test', { keyPath: 'id' });
+        db.createObjectStore('test', { keyPath: 'id' });
       };
       
       openReq.onsuccess = (event) => {

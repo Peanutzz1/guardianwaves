@@ -163,8 +163,8 @@ function ForgotPassword() {
       <div className="fb-login-content">
         <div className="fb-login-left">
           <div className="logo-section">
-            <img src="/waveslogo.png" alt="Guardian Waves" className="logo" />
-            <h1>Guardian Waves</h1>
+            <img src="/cgssnagalogo.jpg" alt="CGSS NAGA" className="logo" />
+            <h1>CGSS NAGA</h1>
           </div>
           
           <div className="tagline-section">

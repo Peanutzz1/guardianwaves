@@ -311,4 +311,5 @@ class UnifiedCloudinaryService {
   }
 }
 
-export default new UnifiedCloudinaryService();
+const unifiedCloudinaryService = new UnifiedCloudinaryService();
+export default unifiedCloudinaryService;

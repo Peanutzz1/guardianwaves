@@ -410,13 +410,13 @@ function VerifyOTP() {
         {/* Left Panel - Branding */}
         <div className="fb-login-left">
           <div className="logo-section">
-            <img src="/waveslogo.png" alt="Guardian Waves" className="logo" />
-            <h1>Guardian Waves</h1>
+            <img src="/cgssnagalogo.jpg" alt="CGSS NAGA" className="logo" />
+            <h1>CGSS NAGA</h1>
           </div>
           
           <div className="tagline-section">
             <h2>Secure Maritime File Management</h2>
-            <p>Exclusive access for Philippine Coast Guard personnel</p>
+            <p>Exclusive access for Philippine Naga Coast Guard personnel</p>
           </div>
 
           <div className="features-preview">

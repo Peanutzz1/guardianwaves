@@ -121,6 +121,11 @@ const ClientLayout = ({ children }) => {
       label: 'Departure Log'
     },
     {
+      path: '/arrival-log',
+      icon: 'fas fa-anchor',
+      label: 'Arrival Log'
+    },
+    {
       path: '/client-archive-records',
       icon: 'fas fa-trash',
       label: 'Trash'
@@ -139,8 +144,8 @@ const ClientLayout = ({ children }) => {
         onMouseLeave={handleSidebarLeave}
       >
         <div className="client-sidebar-header">
-          <img src="/waveslogo.png" alt="Guardian Waves Logo" className="client-sidebar-logo" />
-          <h3>Guardian Waves</h3>
+          <img src="/cgssnagalogo.jpg" alt="CGSS NAGA Logo" className="client-sidebar-logo" />
+          <h3>CGSS NAGA</h3>
         </div>
         
         <nav className="client-sidebar-nav">

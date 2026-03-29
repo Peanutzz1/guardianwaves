@@ -117,8 +117,12 @@ function VesselList() {
             const archivedIds = new Set();
             archivedSnapshot.docs.forEach(doc => {
               const data = doc.data();
-              if (data.status === 'archived' && data.originalEntityId) {
-                archivedIds.add(data.originalEntityId);
+              if (data.status === 'archived') {
+                // Check both field names - declined vessels use originalVesselId, others use originalEntityId
+                const originalId = data.originalEntityId || data.originalVesselId;
+                if (originalId) {
+                  archivedIds.add(originalId);
+                }
               }
             });
             archivedVesselIdsRef.current = archivedIds;
@@ -1190,12 +1194,13 @@ function VesselList() {
   }
 
   return (
-    <div className="vessel-list-container">
-      <AdminMenu />
-      <div className="vessel-list-header">
-        <h2>Vessel Information</h2>
-        <p>Complete registry of maritime vessels with detailed specifications and compliance data</p>
-      </div>
+    <div className="vessel-list-page-wrapper">
+      <div className="vessel-list-container">
+        <AdminMenu />
+        <div className="vessel-list-header">
+          <h2>Vessel Information</h2>
+          <p>Complete registry of maritime vessels with detailed specifications and compliance data</p>
+        </div>
 
       {/* Filter Statistics Section */}
       <div className="vessel-stats-filter">
@@ -1982,6 +1987,7 @@ function VesselList() {
           No approved vessels found. Vessels will appear here once they are approved by an administrator.
         </div>
       )}
+      </div>
     </div>
   );
 }

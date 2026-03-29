@@ -8,7 +8,6 @@ import {
   query, 
   where, 
   orderBy,
-  limit,
   getDoc,
   writeBatch,
   setDoc

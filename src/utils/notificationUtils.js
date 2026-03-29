@@ -352,7 +352,6 @@ export const createDocumentStatusNotification = (document, status, reviewComment
 export const createBatchDocumentNotification = (documents, status, reviewComments = '', reviewedBy = 'Admin', vessel = null) => {
   const currentTimestamp = new Date().toISOString();
   const documentCount = documents.length;
-  const documentTypes = documents.map(d => d.documentType || d.certificateType || 'Document').join(', ');
   
   const baseNotification = {
     userId: documents[0]?.userId || vessel?.userId,
